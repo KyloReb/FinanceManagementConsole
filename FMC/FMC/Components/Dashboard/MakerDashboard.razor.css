@@ -37,7 +37,7 @@
 }
 
 .fmc-financial-value {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-weight: 950;
     letter-spacing: -0.02em;
 }
@@ -105,7 +105,7 @@
     border-radius: 12px;
     background: var(--mud-palette-surface); 
     border: 1px solid var(--mud-palette-divider);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     width: 100%;
     margin-bottom: 12px;
     box-sizing: border-box;
@@ -124,6 +124,16 @@
 .fmc-op-card:hover {
     transform: scale(1.01);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Keyboard focus: replaced outline:none with a consistent visible indicator */
+.fmc-op-card:focus-visible,
+.fmc-action-btn:focus-visible,
+.fmc-icon-action:focus-visible,
+.fmc-custom-tab:focus-visible,
+.fmc-enterprise-btn:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
 }
 
 /* CUSTOM HIGH-FIDELITY TABS */
@@ -145,7 +155,7 @@
     font-weight: 900;
     color: var(--mud-palette-text-secondary);
     border-bottom: 2px solid transparent;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -210,7 +220,7 @@
     font-size: 0.85rem !important;
     text-transform: uppercase !important;
     letter-spacing: 0.05em !important;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
     border: none !important;
     color: white !important;
     display: inline-flex !important;
@@ -319,7 +329,7 @@
     border: none;
     border-radius: 8px;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     white-space: nowrap;
 }
 
@@ -369,7 +379,7 @@
     border-radius: 8px;
     border: none;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .fmc-icon-action svg {
@@ -623,4 +633,21 @@
     0% { transform: scale(0.95); opacity: 0.8; }
     50% { transform: scale(1.1); opacity: 0; }
     100% { transform: scale(0.95); opacity: 0; }
+}
+
+/* ── Reduced motion: stop decorative loops, keep state changes instant ── */
+@media (prefers-reduced-motion: reduce) {
+    .fmc-skel { animation: none !important; }
+    .fmc-glow-pulse { animation: none !important; opacity: 0.5; }
+    .fmc-page-success-overlay,
+    .fmc-page-error-overlay,
+    .fmc-page-error-inner,
+    .fmc-page-success-inner,
+    .fmc-page-error-icon,
+    .fmc-page-success-icon { animation: none !important; }
+    .fmc-op-card,
+    .fmc-tab-btn,
+    ::deep .fmc-enterprise-btn,
+    .fmc-action-btn,
+    .fmc-icon-action { transition-duration: 0.01ms !important; }
 }

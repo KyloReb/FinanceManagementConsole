@@ -126,12 +126,18 @@ public class IdentityService : IIdentityService
                 ?? await _userManager.FindByNameAsync(request.Identifier);
 
         // Don't leak whether user exists for security
-        if (user == null || string.IsNullOrEmpty(user.Email)) 
+        if (user == null || string.IsNullOrEmpty(user.Email))
+        {
+            _logger.LogWarning("[ForgotPassword] No matching user (or no email) for identifier '{Identifier}'.", request.Identifier);
             return null;
+        }
 
         var otp = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
         var cacheKey = $"fp_otp_{user.Id}";
         await _cacheService.SetAsync(cacheKey, otp, TimeSpan.FromMinutes(10));
+
+        _logger.LogInformation("[ForgotPassword] OTP cached. Key={CacheKey}, UserId={UserId}, Email={Email}, Otp={Otp}",
+            cacheKey, user.Id, user.Email, otp);
 
         var logoBytes = Convert.FromBase64String(BrandingConstants.NationlinkLogoBase64);
         var attachments = new Dictionary<string, byte[]> { { "nlklogo", logoBytes } };
@@ -180,13 +186,30 @@ public class IdentityService : IIdentityService
     public async Task<bool> ResetPasswordAsync(ResetPasswordRequestDto request)
     {
         var cacheKey = $"fp_otp_{request.UserId}";
+        _logger.LogInformation("[ResetPassword] Request received. UserId={UserId}, OtpLength={OtpLength}, NewPasswordLength={PwdLength}",
+            request.UserId, request.Otp?.Length ?? 0, request.NewPassword?.Length ?? 0);
+
         var storedOtp = await _cacheService.GetAsync<string>(cacheKey);
 
-        if (string.IsNullOrEmpty(storedOtp) || storedOtp != request.Otp)
+        if (string.IsNullOrEmpty(storedOtp))
+        {
+            _logger.LogWarning("[ResetPassword] No OTP found in cache for key {CacheKey} (expired or never issued).", cacheKey);
             return false;
+        }
+
+        if (storedOtp != request.Otp)
+        {
+            _logger.LogWarning("[ResetPassword] OTP MISMATCH for {UserId}. ProvidedLength={ProvidedLength}, StoredLength={StoredLength}.",
+                request.UserId, request.Otp?.Length ?? 0, storedOtp.Length);
+            return false;
+        }
 
         var user = await _userManager.FindByIdAsync(request.UserId);
-        if (user == null) return false;
+        if (user == null)
+        {
+            _logger.LogWarning("[ResetPassword] User not found for UserId={UserId}.", request.UserId);
+            return false;
+        }
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var result = await _userManager.ResetPasswordAsync(user, token, request.NewPassword);
@@ -194,8 +217,12 @@ public class IdentityService : IIdentityService
         if (result.Succeeded)
         {
             await _cacheService.RemoveAsync(cacheKey);
+            _logger.LogInformation("[ResetPassword] SUCCESS for user {Email} (Id={UserId}).", user.Email, user.Id);
             return true;
         }
+
+        foreach (var error in result.Errors)
+            _logger.LogWarning("[ResetPassword] Failed for user {UserId}: {Code} - {Description}", user.Id, error.Code, error.Description);
         return false;
     }
 
@@ -564,6 +591,9 @@ public class IdentityService : IIdentityService
             await _cacheService.RemoveAsync(cacheKey);
             return true;
         }
+
+        foreach (var error in result.Errors)
+            _logger.LogWarning("[ChangePassword] Failed for user {UserId}: {Code} - {Description}", user.Id, error.Code, error.Description);
 
         return false;
     }

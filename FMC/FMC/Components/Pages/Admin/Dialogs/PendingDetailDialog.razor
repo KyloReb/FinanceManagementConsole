@@ -169,7 +169,7 @@
             <div class="mt-6 mb-2">
                 <div class="mb-3">
                     <div class="fmc-flow-section-title">Liquidity Flow</div>
-                    <div class="fmc-flow-subtitle">Directional movement of funds between the corporate float and subscriber wallet(s).</div>
+                    <div class="fmc-flow-subtitle">How money moves between the available balance and subscriber wallets.</div>
                 </div>
 
                 @* Desktop: horizontal flow *@
@@ -320,7 +320,7 @@
                                 <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6; text-align:center; width:100px;">STATUS</MudTh>
                             </HeaderContent>
                             <RowTemplate Context="sub">
-                                <MudTd Style="opacity:0.5; font-size:0.75rem; font-family:'JetBrains Mono',monospace;">
+                                <MudTd Style="opacity:0.5; font-size:0.75rem; font-family:'Roboto Mono',monospace;">
                                     @((Transaction.SubTransactions!.IndexOf(sub) + 1).ToString("D2"))
                                 </MudTd>
                                 <MudTd>
@@ -371,7 +371,7 @@
                                             @sub.Amount.ToString("C2")
                                         </span>
                                     </div>
-                                    <div style="font-family:'JetBrains Mono',monospace; font-size:0.6rem; color:var(--mud-palette-text-secondary); opacity:0.7; margin-top:4px; margin-left:28px;">
+                                    <div style="font-family:'Roboto Mono',monospace; font-size:0.6rem; color:var(--mud-palette-text-secondary); opacity:0.7; margin-top:4px; margin-left:28px;">
                                         @GetMaskedAccount(sub.AccountNumber)
                                     </div>
                                     <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@GetStatusColor(sub.Status)"
@@ -603,12 +603,12 @@
         {
             var isBatch = Transaction.SubTransactions?.Any() == true;
             var listToExport = isBatch ? Transaction.SubTransactions! : new List<TransactionDto> { Transaction };
-            var title = isBatch ? "Batch Breakdown Report" : "Forensic Settlement Detail";
+            var title = isBatch ? "Batch Breakdown Report" : "Transaction details";
             var fileName = $"FMC_{(isBatch ? "BatchBreakdown" : "SettlementDetail")}_{Transaction.Id.ToString()[..8]}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
             var bytes = await Task.Run(() => ReportService.GeneratePdf(title, listToExport));
             using var streamRef = new DotNetStreamReference(new MemoryStream(bytes));
             await JS.InvokeVoidAsync("fmc_downloadFile", fileName, "application/pdf", streamRef);
-            Snackbar.Add("Forensic report downloaded successfully.", Severity.Success);
+            Snackbar.Add("Report downloaded successfully.", Severity.Success);
         }
         catch { Snackbar.Add("Failed to generate PDF report.", Severity.Error); }
         finally { _isDownloadingPdf = false; StateHasChanged(); }
@@ -718,7 +718,7 @@
             if (isLiquidityError)
             {
                 var batchCount = (Transaction.SubTransactions?.Any() == true) ? Transaction.SubTransactions.Count : 0;
-                ShowErrorOverlay("INSUFFICIENT LIQUIDITY", $"The organization's corporate float does not have enough balance to cover this settlement{(batchCount > 0 ? $" ({batchCount} settlements)" : "")}. Contact your SuperAdmin to top-up the wallet.");
+                ShowErrorOverlay("INSUFFICIENT LIQUIDITY", $"The organization's available balance is too low to cover this settlement{(batchCount > 0 ? $" ({batchCount} settlements)" : "")}. Contact your SuperAdmin to top-up the wallet.");
             }
             else ShowErrorOverlay("AUTHORIZATION FAILED", ex.Message);
         }

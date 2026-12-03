@@ -132,7 +132,11 @@
         {
             @foreach (var org in FilteredOrganizations)
             {
-                <div class="fmc-mobile-card" @onclick="@(() => OrgRowClickedMobile(org.Id))">
+                var orgLabel = $"Open organization profile for {org.Name}, CEO {org.CeoName ?? "unassigned"}";
+                var adjustLabel = $"Adjust balance for {org.Name}";
+                <div class="fmc-mobile-card" role="button" tabindex="0" aria-label="@orgLabel"
+                     @onclick="@(() => OrgRowClickedMobile(org.Id))"
+                     @onkeydown="@(e => OnOrgCardKeyDown(e, org.Id))">
                     <div class="fmc-mobile-row-main">
                         <div class="d-flex align-center gap-3">
                             <MudAvatar Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" Style="font-weight:800;">@org.Name?[0]</MudAvatar>
@@ -158,12 +162,14 @@
                         </div>
                         <div class="mobile-detail-group">
                             <MudText Typo="Typo.caption" Class="mud-text-secondary">BALANCE</MudText>
-                            <MudText Style="font-weight:900; font-family:'JetBrains Mono',monospace;" Color="@(org.RemainingBalance < 100000 ? Color.Error : Color.Default)">
+                            <MudText Style="font-weight:900; font-family:'Roboto Mono',monospace;" Color="@(org.RemainingBalance < 100000 ? Color.Error : Color.Default)">
                                 @(org.RemainingBalance.ToString("C0"))
                             </MudText>
                         </div>
                         <div class="mobile-action-group ml-auto">
-                            <MudIconButton Icon="@Icons.Material.Filled.AddCircle" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => OpenAdjustmentDialog(org, true))" />
+                            <div @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+                                <MudIconButton Icon="@Icons.Material.Filled.AddCircle" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => OpenAdjustmentDialog(org, true))" aria-label="@adjustLabel" />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -196,6 +202,14 @@
     private void OrgRowClickedMobile(Guid orgId)
     {
         Navigation.NavigateTo($"/admin/organizations/{orgId}");
+    }
+
+    private void OnOrgCardKeyDown(KeyboardEventArgs e, Guid orgId)
+    {
+        if (e.Key is "Enter" or " ")
+        {
+            OrgRowClickedMobile(orgId);
+        }
     }
 
     private async Task OpenAdjustmentDialog(OrganizationDto org, bool isCredit)
@@ -233,5 +247,22 @@
         .fmc-premium-table .mud-text-body1, .fmc-premium-table .mud-text-body2 { font-size: 0.7rem !important; }
         .fmc-premium-table .mud-td { padding: 8px 4px !important; }
         .fmc-premium-table .mud-th { padding: 12px 4px !important; font-size: 0.55rem !important; }
+    }
+
+    /* Keyboard focus and touch targets */
+    .fmc-mobile-card:focus-visible,
+    .fmc-premium-table .mud-button-root:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+
+    @@media (max-width: 600px) {
+        .fmc-mobile-card { min-height: 44px; padding: 12px; }
+        .fmc-mobile-card .mud-icon-button,
+        .fmc-premium-table .mud-button-root { min-width: 44px; min-height: 44px; }
+        .fmc-premium-table .mud-text-body1,
+        .fmc-premium-table .mud-text-body2 { font-size: 0.75rem !important; }
+        .fmc-premium-table .mud-td,
+        .fmc-premium-table .mud-th { padding: 8px 6px !important; }
     }
 </style>

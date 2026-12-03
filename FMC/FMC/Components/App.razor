@@ -24,6 +24,17 @@
             letter-spacing: -0.02em !important;
         }
 
+        /* GLOBAL SEMANTIC DATA TOKENS — single source of truth for the
+           credit/debit/security/warning data colors (formerly hardcoded). */
+        :root {
+            --fmc-credit: #10b981;
+            --fmc-debit: #f43f5e;
+            --fmc-security: #818cf8;
+            --fmc-warning: #f59e0b;
+            --fmc-nav-accent: #b8860b;
+            --fmc-nav-accent-rgb: 184, 134, 11;
+        }
+
         /* Prevent the initial flash of unstyled content by setting a default background */
         html {
             background-color: #ffffff; /* Matches default light theme */
@@ -35,6 +46,17 @@
         }
         html.dark {
             background-color: #121212; /* Matches default dark theme */
+        }
+
+        /* Respect users who prefer reduced motion: collapse decorative and
+           entrance animations to near-instant while preserving final state. */
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
     <script>

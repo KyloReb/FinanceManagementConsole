@@ -39,8 +39,52 @@ builder.Services.AddScoped<HttpClient>(sp =>
         InnerHandler = new HttpClientHandler()
     };
 
-    var baseUrl = config["ApiSettings:BaseUrl"] ?? "https://localhost:7026/";
-    return new HttpClient(authHandler) { BaseAddress = new Uri(baseUrl) };
+    // Resolve an API base URL that's actually reachable during development.
+    // Try the configured value first, then simple localhost/127.0.0.1 and alternate ports/schemes.
+    var configured = config["ApiSettings:BaseUrl"] ?? "https://localhost:7026/";
+    Uri resolved = new Uri(configured);
+
+    try
+    {
+        var orig = new Uri(configured);
+        var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var candidatePorts = new[] { orig.Port, 7026, 7027 };
+        var candidateSchemes = new[] { "https", "http" };
+        var candidateHosts = new[] { orig.Host, "127.0.0.1" };
+
+        foreach (var scheme in candidateSchemes)
+        {
+            foreach (var host in candidateHosts)
+            {
+                foreach (var port in candidatePorts)
+                {
+                    if (port <= 0) continue;
+                    var builder = new UriBuilder(orig) { Scheme = scheme, Host = host, Port = port };
+                    var candidate = builder.Uri;
+                    var key = candidate.ToString();
+                    if (tried.Contains(key)) continue;
+                    tried.Add(key);
+
+                    try
+                    {
+                        using var probes = new HttpClient(new HttpClientHandler()) { BaseAddress = candidate, Timeout = TimeSpan.FromSeconds(1) };
+                        // Probe root; some servers may redirect but a response indicates reachability
+                        var probe = probes.GetAsync("", HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult();
+                        if (probe.IsSuccessStatusCode || probe.StatusCode == System.Net.HttpStatusCode.Moved || probe.StatusCode == System.Net.HttpStatusCode.Redirect)
+                        {
+                            resolved = candidate;
+                            goto BuildClient;
+                        }
+                    }
+                    catch { /* unreachable candidate, try next */ }
+                }
+            }
+        }
+    }
+    catch { /* ignore probe failures - fall back to configured */ }
+
+BuildClient:
+    return new HttpClient(authHandler) { BaseAddress = resolved };
 });
 
 builder.Services.AddCascadingAuthenticationState();
@@ -131,7 +175,7 @@ if (!app.Environment.IsDevelopment())
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "font-src 'self' https://fonts.gstatic.com; " +
             "img-src 'self' data:; " +
-            "connect-src 'self' http://localhost:7026 https://localhost:7026 http://localhost:7027 http://172.31.0.152:7027 ws://localhost:7031 wss://localhost:7031;");
+            "connect-src 'self' http://localhost:7026 https://localhost:7026 http://localhost:7027 https://localhost:7027 http://172.31.0.152:7027 ws://localhost:7031 wss://localhost:7031;");
         await next();
     });
 }
@@ -139,7 +183,7 @@ if (!app.Environment.IsDevelopment())
 // Custom Middleware to bridge the authToken cookie to the HttpContext.User
 // and prevent browser history caching of sensitive views (with cryptographically secure JWT signature verification)
 app.Use(async (context, next) =>
-{
+{ 
     context.Response.Headers.Append("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
     context.Response.Headers.Append("Pragma", "no-cache");
     context.Response.Headers.Append("Expires", "0");

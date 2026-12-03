@@ -64,9 +64,9 @@
         }
         .fmc-alert-actions-hub .mud-button {
             font-size: 0.6rem !important;
-            height: 26px !important;
-            padding: 0 8px !important;
-            min-width: 0 !important;
+            min-height: 44px !important;
+            padding: 0 12px !important;
+            min-width: 44px !important;
         }
         .fmc-alert-tag-hub {
             font-size: 0.45rem;
@@ -93,6 +93,33 @@
         }
     }
     
+    .fmc-alert-row-hub .mud-button:focus-visible,
+    .fmc-alert-row-hub .mud-icon-button:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .fmc-alert-row-hub { transition-duration: 0.01ms !important; }
+        .fmc-wf-alert-skel-block { animation: none; }
+    }
+
+    /* Loading skeleton for the Alerts panel */
+    @@keyframes fmc-wf-alert-skel-shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+    .fmc-wf-alert-skel-block {
+        border-radius: 6px;
+        background: linear-gradient(90deg, var(--mud-palette-divider) 25%, rgba(var(--mud-palette-primary-rgb), 0.08) 50%, var(--mud-palette-divider) 75%);
+        background-size: 200% 100%;
+        animation: fmc-wf-alert-skel-shimmer 1.5s ease-in-out infinite;
+    }
+    .fmc-wf-alert-skel-row {
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--mud-palette-divider);
+    }
+    .fmc-wf-alert-skel-row:last-child { border-bottom: none; }
+
     .fmc-alert-indicator-hub { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
     .fmc-alert-indicator-hub.critical { background: var(--mud-palette-error); }
     .fmc-alert-indicator-hub.warning { background: var(--mud-palette-warning); }
@@ -111,7 +138,33 @@
     .fmc-alert-actions-hub { display: flex; align-items: center; gap: 8px; }
 </style>
 
-@if (!_panelDismissed && AnyVisible)
+@if (!_panelDismissed && Loading)
+{
+    <div class="fmc-alert-surface" aria-busy="true">
+        <div class="fmc-alert-header-area">
+            <div class="d-flex align-center gap-3">
+                <div class="fmc-alert-hub-icon">
+                    <MudIcon Icon="@Icons.Material.Filled.AssignmentTurnedIn" Color="Color.Info" Size="Size.Small" />
+                </div>
+                <div>
+                    <MudText Typo="Typo.subtitle1" Style="font-weight: 500; letter-spacing: -0.01em;">Alerts</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Checking required actions...</MudText>
+                </div>
+            </div>
+        </div>
+        @for (int i = 0; i < 3; i++)
+        {
+            <div class="fmc-wf-alert-skel-row">
+                <div class="d-flex align-center gap-2 mb-2">
+                    <div class="fmc-wf-alert-skel-block" style="height: 14px; width: 92px;"></div>
+                    <div class="fmc-wf-alert-skel-block" style="height: 14px; width: 40%;"></div>
+                </div>
+                <div class="fmc-wf-alert-skel-block" style="height: 11px; width: 70%;"></div>
+            </div>
+        }
+    </div>
+}
+else if (!_panelDismissed && AnyVisible)
 {
     <div class="fmc-alert-surface">
         <div class="fmc-alert-header-area">
@@ -121,7 +174,7 @@
                 </div>
                 <div>
                     <div class="d-flex align-center gap-1">
-                        <MudText Typo="Typo.subtitle1" Style="font-weight: 500; letter-spacing: -0.01em;">Intelligence Oversight</MudText>
+                        <MudText Typo="Typo.subtitle1" Style="font-weight: 500; letter-spacing: -0.01em;">Alerts</MudText>
                         <MudIconButton Icon="@(_isExpanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" 
                                        Size="Size.Small" OnClick="@(() => _isExpanded = !_isExpanded)" 
                                        Style="padding: 2px;" />
@@ -195,6 +248,12 @@
     private bool _isExpanded = true;
     private HashSet<string> _dismissed = new();
     private List<SystemAlertDto> _alerts = new();
+
+    // Cancellation scope for this instance; cancelled on dispose/navigation so a
+    // late response cannot render into a component that has already been removed.
+    private readonly CancellationTokenSource _lifetimeCts = new();
+    private CancellationTokenSource? _loadCts;
+    private bool _isUpdatingAlerts;
 
     private bool AnyVisible => _alerts.Any(a => !_dismissed.Contains(a.EntityId ?? ""));
     private int VisibleAlertsCount => _alerts.Count(a => !_dismissed.Contains(a.EntityId ?? ""));
@@ -280,21 +339,46 @@
 
     protected override async Task OnInitializedAsync()
     {
-        OrgService.OnDataChanged += HandleDataChanged;
-        await LoadAlerts();
+        if (!RendererInfo.IsInteractive) return;
+
+        OrgService.OnDataChanged += OnOrgDataChanged;
+        await LoadAlerts(_lifetimeCts.Token);
     }
 
-    private async void HandleDataChanged()
+    // The service event is an Action; bridge it to the Task-returning handler so the
+    // work is never fire-and-forget async void.
+    private void OnOrgDataChanged() => _ = HandleDataChanged();
+
+    private async Task HandleDataChanged()
     {
-        await LoadAlerts();
-        await InvokeAsync(StateHasChanged);
+        if (!RendererInfo.IsInteractive || _isUpdatingAlerts) return;
+
+        // Dedupe the burst of notifications raised by a single user action.
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        var ct = _loadCts.Token;
+
+        try
+        {
+            await Task.Delay(100, ct);
+            if (_isUpdatingAlerts || ct.IsCancellationRequested) return;
+
+            await LoadAlerts(ct);
+            if (ct.IsCancellationRequested) return;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { /* superseded by a newer change or navigation */ }
     }
 
-    private async Task LoadAlerts()
+    private async Task LoadAlerts(CancellationToken ct = default)
     {
+        if (_isUpdatingAlerts) return;
+        _isUpdatingAlerts = true;
         try
         {
             var data = await OrgService.GetWorkflowAlertsAsync();
+            ct.ThrowIfCancellationRequested();
             _alerts = data.ToList();
 
             // If the panel was dismissed but new undismissed alerts have arrived,
@@ -305,11 +389,17 @@
                 try { await JSRuntime.InvokeVoidAsync("localStorage.setItem", "fmc_wf_panel_dismissed", "false"); } catch { }
             }
         }
+        catch (OperationCanceledException) { /* navigation / dispose */ }
         catch { }
+        finally { _isUpdatingAlerts = false; }
     }
 
     public void Dispose()
     {
-        OrgService.OnDataChanged -= HandleDataChanged;
+        OrgService.OnDataChanged -= OnOrgDataChanged;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _lifetimeCts.Cancel();
+        _lifetimeCts.Dispose();
     }
 }

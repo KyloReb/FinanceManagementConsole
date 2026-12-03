@@ -16,7 +16,7 @@
         <div class="d-flex align-center gap-2 gap-sm-3">
             <MudIcon Icon="@GetEventIcon(Log.Action)" Color="@GetEventColor(Log.Action)" Size="Size.Large" />
             <div class="d-flex flex-column" style="min-width:0;">
-                <MudText Typo="Typo.h6" Style="font-weight:900; font-size:clamp(0.85rem, 4vw, 1.25rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Forensic Event Trace</MudText>
+                <MudText Typo="Typo.h6" Style="font-weight:900; font-size:clamp(0.85rem, 4vw, 1.25rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Transaction details</MudText>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size:clamp(0.55rem, 2.5vw, 0.75rem);">ID: #@Log.Id.ToString().PadLeft(6, '0')</MudText>
             </div>
         </div>
@@ -40,7 +40,7 @@
                                 var sign = isCreditToUser ? "+" : "-";
                                 var color = isCreditToUser ? Color.Success : Color.Error;
                             }
-                            <MudText Style="font-weight:900; font-size:clamp(1rem, 5vw, 1.2rem); font-family:'JetBrains Mono',monospace;" Color="@color">
+                            <MudText Style="font-weight:900; font-size:clamp(1rem, 5vw, 1.2rem); font-family:'Roboto Mono',monospace;" Color="@color">
                                 @sign@Math.Abs(Log.Amount.Value).ToString("N2")
                             </MudText>
                             <MudText Typo="Typo.caption" Style="font-size:clamp(0.5rem, 2vw, 0.75rem);">Currency Magnitude</MudText>
@@ -155,7 +155,7 @@
                 <div class="detail-section mb-4 mb-sm-6">
                     <div class="mb-2 mb-sm-3">
                         <MudText Typo="Typo.overline" Style="letter-spacing:0.12em; font-weight:800; opacity:0.55; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Liquidity Flow</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-none d-sm-block" Style="font-style:italic;">Directional movement of funds between the corporate float and subscriber wallet(s).</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-none d-sm-block" Style="font-style:italic;">How money moves between the available balance and subscriber wallets.</MudText>
                     </div>
 
                     @* Desktop: horizontal flow *@
@@ -323,7 +323,7 @@
                                         </div>
                                     </MudTd>
                                     <MudTd Style="text-align: right;">
-                                        <MudText Typo="Typo.body2" Style="font-family:'JetBrains Mono',monospace; font-weight: 800; font-size: 0.85rem;" 
+                                        <MudText Typo="Typo.body2" Style="font-family:'Roboto Mono',monospace; font-weight: 800; font-size: 0.85rem;" 
                                                  Color="@(batchData.IsCredit ? Color.Success : Color.Error)">
                                             @(batchData.IsCredit ? "+" : "-")₱@item.Amount.ToString("N2")
                                         </MudText>
@@ -342,7 +342,7 @@
                                             <MudText Style="font-weight:800; font-size:0.7rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@item.Subscriber</MudText>
                                             <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size:0.55rem;">@MaskAccount(item.CardNumber)</MudText>
                                         </div>
-                                        <MudText Style="font-family:'JetBrains Mono',monospace; font-weight:900; font-size:0.75rem;" Color="@(batchData.IsCredit ? Color.Success : Color.Error)">
+                                        <MudText Style="font-family:'Roboto Mono',monospace; font-weight:900; font-size:0.75rem;" Color="@(batchData.IsCredit ? Color.Success : Color.Error)">
                                             @(batchData.IsCredit ? "+" : "-")₱@item.Amount.ToString("N2")
                                         </MudText>
                                     </div>
@@ -350,7 +350,7 @@
                                 @* Total row *@
                                 <div class="d-flex align-center justify-space-between pa-3" style="border-top:1px solid var(--mud-palette-divider);">
                                     <MudText Style="font-weight:900; font-size:0.65rem; opacity:0.7; letter-spacing:0.05em;">TOTAL</MudText>
-                                    <MudText Style="font-family:'JetBrains Mono',monospace; font-weight:900; font-size:0.8rem;" Color="@(batchData.IsCredit ? Color.Success : Color.Error)">
+                                    <MudText Style="font-family:'Roboto Mono',monospace; font-weight:900; font-size:0.8rem;" Color="@(batchData.IsCredit ? Color.Success : Color.Error)">
                                         @(batchData.IsCredit ? "+" : "-")₱@total.ToString("N2")
                                     </MudText>
                                 </div>
@@ -362,7 +362,7 @@
                                 <div class="d-flex flex-sm-row flex-column justify-sm-space-between align-sm-center gap-3 mb-3">
                                     <div>
                                         <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-weight:800; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">TOTAL MAGNITUDE</MudText>
-                                        <MudText Style="font-weight:900; font-family:'JetBrains Mono',monospace; font-size:clamp(0.85rem, 4vw, 1rem);">@Log.Amount?.ToString("C")</MudText>
+                                        <MudText Style="font-weight:900; font-family:'Roboto Mono',monospace; font-size:clamp(0.85rem, 4vw, 1rem);">@Log.Amount?.ToString("C")</MudText>
                                     </div>
                                     <div class="text-left text-sm-right">
                                         <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-weight:800; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">OPERATION TYPE</MudText>
@@ -371,7 +371,7 @@
                                 </div>
                                 <MudDivider Class="mb-3 opacity-20" />
                                 <MudText Typo="Typo.caption" Style="font-style:italic; opacity:0.7; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">
-                                    Forensic Note: Detailed itemization is available in the primary transactional ledger.
+                                    Note: Detailed itemization is available in the transaction history.
                                 </MudText>
                             </div>
                         }
@@ -396,7 +396,7 @@
 
             @* METADATA / MEMO *@
             <div class="detail-section">
-                <MudText Typo="Typo.overline" Style="letter-spacing:0.1em; font-weight:800; opacity:0.6; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Forensic Metadata</MudText>
+                <MudText Typo="Typo.overline" Style="letter-spacing:0.1em; font-weight:800; opacity:0.6; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Details</MudText>
                 <MudPaper Elevation="0" Class="mt-2 pa-3 pa-sm-4 fmc-memo-box">
                     <MudText Typo="Typo.body2" Style="font-style:italic; font-size:clamp(0.7rem, 3vw, 0.875rem); word-break:break-word;">@GetMemo()</MudText>
                 </MudPaper>
@@ -589,7 +589,7 @@
         
         try
         {
-            var title = "Forensic Event Trace Report";
+            var title = "Transaction details report";
             var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             var fileName = $"FMC_EventTrace_{Log.Id.ToString().PadLeft(6, '0')}_{timestamp}.pdf";
                 
@@ -598,7 +598,7 @@
             using var streamRef = new DotNetStreamReference(new MemoryStream(bytes));
             await JS.InvokeVoidAsync("fmc_downloadFile", fileName, "application/pdf", streamRef);
             
-            Snackbar.Add("Forensic trace report downloaded successfully.", Severity.Success);
+            Snackbar.Add("Transaction details report downloaded successfully.", Severity.Success);
         }
         catch (Exception)
         {
@@ -634,7 +634,7 @@
     /// </summary>
     private string GetMemo()
     {
-        var memo = Log.Label ?? "No forensic metadata recorded.";
+        var memo = Log.Label ?? "No details recorded.";
         if (!string.IsNullOrWhiteSpace(Log.Details) && !Log.Details.Trim().StartsWith("{") && !Log.Details.Contains("@"))
             memo += $" | Additional: {Log.Details}";
         return memo;

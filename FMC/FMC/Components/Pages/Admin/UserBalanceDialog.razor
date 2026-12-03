@@ -70,7 +70,7 @@
                 </div>
                 <div class="d-flex justify-space-between align-center">
                     <MudText Typo="Typo.body1" Style="font-weight: 800;">Resulting Balance:</MudText>
-                    <MudText Typo="Typo.h5" Style="font-weight: 900; font-family: 'JetBrains Mono', monospace;" 
+                    <MudText Typo="Typo.h5" Style="font-weight: 900; font-family: 'Roboto Mono', monospace;" 
                              Color="@((CalculateNewBalance() ?? 0) < 0 ? Color.Error : Color.Success)">
                         @((CalculateNewBalance() ?? 0).ToString("C"))
                     </MudText>

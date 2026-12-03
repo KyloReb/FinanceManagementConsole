@@ -6,7 +6,7 @@
 @inject AuthenticationStateProvider AuthProvider
 @inject OrganizationApiService OrgService
 
-<MudPaper Elevation="0" Class="fmc-main-surface h-100">
+<MudPaper Elevation="0" Class="fmc-main-surface h-100 fmc-personnel-registry">
     <div class="fmc-header-area d-flex flex-wrap gap-4 align-center justify-space-between" style="padding: 24px 32px;">
         <div class="d-flex align-center flex-grow-1" style="min-width: 280px;">
             <div class="fmc-header-icon mr-4"><MudIcon Icon="@Icons.Material.Filled.CreditCard" Color="Color.Primary" /></div>
@@ -219,4 +219,23 @@
     .fmc-premium-table.lean-table .mud-th { padding: 10px 14px !important; font-size: 0.6rem !important; }
     .fmc-premium-table.lean-table .mud-td { padding: 10px 14px !important; }
     .fmc-registry-col-lean { min-width: 140px; }
+
+    .fmc-personnel-registry .fmc-mobile-cards { display: none; }
+    .fmc-personnel-registry .mud-icon-button:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+
+    @@media (max-width: 600px) {
+        .fmc-personnel-registry .fmc-desktop-table { display: none; }
+        .fmc-personnel-registry .fmc-mobile-cards {
+            display: flex; flex-direction: column; gap: 8px; padding: 12px;
+        }
+        .fmc-personnel-registry .fmc-mobile-card {
+            min-height: 44px; padding: 12px;
+            border: 1px solid var(--mud-palette-divider); border-radius: 12px;
+        }
+        .fmc-personnel-registry .fmc-mobile-card .mud-icon-button { min-width: 44px; min-height: 44px; }
+        .fmc-personnel-registry .fmc-header-area { padding: 16px; }
+        .fmc-personnel-registry .fmc-header-area > div,
+        .fmc-personnel-registry .fmc-control-orchestrator { min-width: 0 !important; }
+        .fmc-personnel-registry .fmc-search-box { flex: 1 1 100%; max-width: none; min-width: 0 !important; }
+    }
 </style>

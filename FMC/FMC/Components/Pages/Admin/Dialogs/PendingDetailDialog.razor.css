@@ -26,7 +26,7 @@
 }
 
 .fmc-financial-mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -89,7 +89,7 @@
 }
 
 .fmc-detail-value.mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: clamp(0.6rem, 2.5vw, 0.75rem);
 }
 
@@ -223,7 +223,7 @@
 }
 
 .fmc-flow-acct {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: clamp(0.45rem, 2vw, 0.6rem);
     color: var(--mud-palette-text-secondary);
     opacity: 0.6;
@@ -303,7 +303,7 @@
 }
 
 .fmc-flow-amount {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-weight: 900;
     font-size: clamp(0.55rem, 2.5vw, 0.7rem);
     background: linear-gradient(
@@ -415,7 +415,7 @@
 }
 
 .fmc-batch-card-idx {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: 0.7rem;
     opacity: 0.4;
     font-weight: 700;
@@ -431,14 +431,14 @@
 }
 
 .fmc-batch-card-amount {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-weight: 900;
     font-size: 0.75rem;
     flex-shrink: 0;
 }
 
 .fmc-batch-card-acct {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: 0.6rem;
     color: var(--mud-palette-text-secondary);
     opacity: 0.7;

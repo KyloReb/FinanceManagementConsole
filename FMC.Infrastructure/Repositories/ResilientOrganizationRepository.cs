@@ -104,6 +104,9 @@ public class ResilientOrganizationRepository : IOrganizationRepository
     public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default) =>
         _inner.BeginTransactionAsync(ct);
 
+    public Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> action, CancellationToken ct = default) =>
+        _inner.ExecuteInTransactionAsync(action, ct);
+
     // Passthrough methods (no DB call, state mutation only)
     public void Update(Organization organization) => _inner.Update(organization);
     public void SoftDelete(Organization organization) => _inner.SoftDelete(organization);

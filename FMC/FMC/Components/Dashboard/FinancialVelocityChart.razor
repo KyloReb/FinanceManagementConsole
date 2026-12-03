@@ -29,12 +29,13 @@
                 </div>
                 @if (Series != null && Series.Count > 1)
                 {
-                    <div class="fmc-pill-switcher">
+                    <div class="fmc-pill-switcher" role="group" aria-label="Chart series">
                         @for (int i = 0; i < Series.Count; i++)
                         {
                             var idx = i; // capture for lambda
                             var isActive = _activeSeriesIndex == idx;
-                            <button class="fmc-pill @(isActive ? "active" : "")"
+                            <button type="button" class="fmc-pill @(isActive ? "active" : "")"
+                                    aria-pressed="@isActive"
                                     style="@(isActive ? $"background:{GetColorForIndex(idx)};border-color:{GetColorForIndex(idx)};" : "")"
                                     @onclick="@(() => OnSeriesSelectionChangedMud(idx))">
                                 @Series[idx].Name
@@ -71,9 +72,9 @@
         </div>
     }
 
-    <div class="fmc-timeframe-row">
+    <div class="fmc-timeframe-row" role="group" aria-label="Chart timeframe">
         @foreach (var tf in _timeframes) {
-            <button class="fmc-tf-btn @(SelectedTimeframe == tf.Value ? "active" : "")" @onclick="@(() => OnTimeframeChanged.InvokeAsync(tf.Value))">@tf.Label</button>
+            <button type="button" class="fmc-tf-btn @(SelectedTimeframe == tf.Value ? "active" : "")" aria-pressed="@(SelectedTimeframe == tf.Value)" @onclick="@(() => OnTimeframeChanged.InvokeAsync(tf.Value))">@tf.Label</button>
         }
     </div>
 </div>
@@ -86,7 +87,7 @@
     }
     .fmc-robinhood-chart-container:hover { border-color: rgba(var(--mud-palette-primary-rgb), 0.5); }
     .fmc-chart-label { font-size: 0.75rem !important; opacity: 0.6; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
-    .fmc-chart-val { font-weight: 900 !important; font-family: 'JetBrains Mono', monospace; font-size: 1.5rem !important; }
+    .fmc-chart-val { font-weight: 900 !important; font-family: 'Roboto Mono', monospace; font-size: 1.5rem !important; }
     .fmc-hover-date { padding: 2px 8px; background: var(--mud-palette-background-grey); border-radius: 6px; font-size: 0.7rem; font-weight: 800; color: var(--mud-palette-text-secondary); }
     .fmc-trend-indicator { background: rgba(var(--mud-palette-primary-rgb), 0.1); padding: 4px 10px; border-radius: 20px; color: var(--mud-palette-primary); font-size: 0.55rem; font-weight: 900; }
     
@@ -103,7 +104,7 @@
         background: transparent; border-radius: 99px;
         padding: 3px 10px; font-size: 0.62rem; font-weight: 800;
         color: var(--mud-palette-text-secondary); cursor: pointer;
-        transition: all 0.2s; white-space: nowrap;
+        transition: background-color 0.2s, border-color 0.2s, color 0.2s; white-space: nowrap;
     }
     .fmc-pill:hover { background: var(--mud-palette-action-default-hover); }
     .fmc-pill.active { color: white; }
@@ -115,7 +116,13 @@
     .fmc-tf-btn.active { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
     .fmc-pulse-dot { animation: fmc-dot-pulse 2s infinite; }
     @@keyframes fmc-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .fmc-pill:focus-visible,
+    .fmc-tf-btn:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
     @@media (max-width: 600px) { .fmc-robinhood-chart-container { min-height: 200px; padding: 12px; } .fmc-chart-val { font-size: 1.25rem !important; } }
+    @@media (prefers-reduced-motion: reduce) {
+        .fmc-pill, .fmc-tf-btn { transition-duration: 0.01ms !important; }
+        .fmc-pulse-dot { animation: none !important; }
+    }
 </style>
 
 @code {

@@ -89,7 +89,7 @@
 .sc-window-duration {
     font-size: 22px;
     font-weight: 900;
-    font-family: 'JetBrains Mono', 'Roboto Mono', monospace;
+    font-family: 'Roboto Mono', 'Roboto Mono', monospace;
     letter-spacing: -0.03em;
     background: linear-gradient(135deg, var(--mud-palette-text-primary), rgba(128,128,128,0.6));
     -webkit-background-clip: text;

@@ -92,4 +92,12 @@ public interface IOrganizationRepository
     /// the returned <see cref="IDbContextTransaction"/>.
     /// </summary>
     Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Executes <paramref name="action"/> as a single retriable unit inside an explicit
+    /// transaction using EF Core's <c>CreateExecutionStrategy</c>. This is required when the
+    /// context is configured with <c>EnableRetryOnFailure</c>, because the retrying execution
+    /// strategy does not support user-initiated transactions opened outside of it.
+    /// </summary>
+    Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> action, CancellationToken ct = default);
 }

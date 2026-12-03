@@ -17,22 +17,22 @@ public class ApiFinanceService
 
     public async Task<decimal> GetTotalBalanceAsync()
     {
-        return await _httpClient.GetFromJsonAsync<decimal>($"api/accounts/balance/total?_t={DateTime.UtcNow.Ticks}");
+        return await _httpClient.GetFromJsonAsync<decimal>("api/accounts/balance/total");
     }
 
     public async Task<decimal> GetMonthlyExpensesAsync()
     {
-        return await _httpClient.GetFromJsonAsync<decimal>($"api/transactions/expenses/monthly?_t={DateTime.UtcNow.Ticks}");
+        return await _httpClient.GetFromJsonAsync<decimal>("api/transactions/expenses/monthly");
     }
 
     public async Task<List<TransactionDto>> GetRecentTransactionsAsync(int count)
     {
-        return await _httpClient.GetFromJsonAsync<List<TransactionDto>>($"api/transactions/recent?count={count}&_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<TransactionDto>>($"api/transactions/recent?count={count}") ?? new();
     }
 
     public async Task<List<AccountDto>> GetAccountsAsync()
     {
-        return await _httpClient.GetFromJsonAsync<List<AccountDto>>($"api/accounts?_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<AccountDto>>("api/accounts") ?? new();
     }
 
     public async Task AddTransactionAsync(TransactionDto transaction)

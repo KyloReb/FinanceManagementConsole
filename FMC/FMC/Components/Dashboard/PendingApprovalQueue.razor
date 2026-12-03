@@ -26,7 +26,7 @@
                             @_searchResult.TotalCount RECORDS
                         </MudChip>
                     </div>
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Complete historical ledger of forensic traces and system events</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Complete history of account activity and system events</MudText>
                 </div>
             </div>
             <div class="d-flex align-center gap-2">
@@ -39,17 +39,17 @@
 
     @* ── ORCHESTRATION TOOLBAR ── *@
     <div class="fmc-orchestration-row">
-        <div class="fmc-date-group category-group">
-            <button class="fmc-date-btn @(_activeCategory == null ? "active" : "")" @onclick='() => SetCategory(null)'>ALL CAT</button>
-            <button class="fmc-date-btn @(_activeCategory == "financial" ? "active" : "")" @onclick='() => SetCategory("financial")'>FINANCIAL</button>
-            <button class="fmc-date-btn @(_activeCategory == "security" ? "active" : "")" @onclick='() => SetCategory("security")'>SECURITY</button>
+        <div class="fmc-date-group category-group" role="group" aria-label="Transaction category">
+            <button type="button" class="fmc-date-btn @(_activeCategory == null ? "active" : "")" aria-pressed="@(_activeCategory == null)" @onclick='() => SetCategory(null)'>ALL CAT</button>
+            <button type="button" class="fmc-date-btn @(_activeCategory == "financial" ? "active" : "")" aria-pressed="@(_activeCategory == "financial")" @onclick='() => SetCategory("financial")'>FINANCIAL</button>
+            <button type="button" class="fmc-date-btn @(_activeCategory == "security" ? "active" : "")" aria-pressed="@(_activeCategory == "security")" @onclick='() => SetCategory("security")'>SECURITY</button>
         </div>
-        <div class="fmc-date-group presets-group">
-            <button class="fmc-date-btn @(_activeDateFilter == "all" ? "active" : "")" @onclick='() => SetDateFilter("all")'>ALL</button>
-            <button class="fmc-date-btn @(_activeDateFilter == "today" ? "active" : "")" @onclick='() => SetDateFilter("today")'>TODAY</button>
-            <button class="fmc-date-btn @(_activeDateFilter == "7d" ? "active" : "")" @onclick='() => SetDateFilter("7d")'>7D</button>
-            <button class="fmc-date-btn @(_activeDateFilter == "30d" ? "active" : "")" @onclick='() => SetDateFilter("30d")'>30D</button>
-            <button class="fmc-date-btn @(_activeDateFilter == "1y" ? "active" : "")" @onclick='() => SetDateFilter("1y")'>1Y</button>
+        <div class="fmc-date-group presets-group" role="group" aria-label="Date range">
+            <button type="button" class="fmc-date-btn @(_activeDateFilter == "all" ? "active" : "")" aria-pressed="@(_activeDateFilter == "all")" @onclick='() => SetDateFilter("all")'>ALL</button>
+            <button type="button" class="fmc-date-btn @(_activeDateFilter == "today" ? "active" : "")" aria-pressed="@(_activeDateFilter == "today")" @onclick='() => SetDateFilter("today")'>TODAY</button>
+            <button type="button" class="fmc-date-btn @(_activeDateFilter == "7d" ? "active" : "")" aria-pressed="@(_activeDateFilter == "7d")" @onclick='() => SetDateFilter("7d")'>7D</button>
+            <button type="button" class="fmc-date-btn @(_activeDateFilter == "30d" ? "active" : "")" aria-pressed="@(_activeDateFilter == "30d")" @onclick='() => SetDateFilter("30d")'>30D</button>
+            <button type="button" class="fmc-date-btn @(_activeDateFilter == "1y" ? "active" : "")" aria-pressed="@(_activeDateFilter == "1y")" @onclick='() => SetDateFilter("1y")'>1Y</button>
         </div>
         <div class="fmc-custom-date-wrap range-group">
             <div class="fmc-date-input-box">
@@ -108,7 +108,7 @@
                 <div class="fmc-empty-state pa-8 d-flex flex-column align-center justify-center">
                     <div class="fmc-empty-glow"></div>
                     <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="fmc-premium-empty-icon mb-4" />
-                    <MudText Typo="Typo.h6" Style="font-weight: 900; letter-spacing: -0.02em;">No Matching Forensic Traces</MudText>
+                    <MudText Typo="Typo.h6" Style="font-weight: 900; letter-spacing: -0.02em;">No matching records</MudText>
                     <MudText Typo="Typo.body2" Class="mt-2 mud-text-secondary">No activities recorded within the selected parameters.</MudText>
                 </div>
             </NoRecordsContent>
@@ -146,7 +146,7 @@
                         <div class="fmc-row-tooltip">
                             <div class="tooltip-header @(isCredit ? "credit" : (isDebit ? "debit" : (isSecurity ? "security" : "neutral")))">
                                 <MudIcon Icon="@icon" Size="Size.Small" Class="mr-1" />
-                                <span>FORENSIC TELEMETRY STREAM</span>
+                                <span>RECENT ACTIVITY</span>
                             </div>
                             <div class="tooltip-body">
                                 <div class="tooltip-row">
@@ -176,7 +176,7 @@
                             </div>
                             <div class="tooltip-footer">
                                 <MudIcon Icon="@Icons.Material.Filled.Fingerprint" Size="Size.Small" Class="mr-1" style="font-size: 0.6rem;" />
-                                <span>CLICK ROW FOR FULL EVENT LEDGER TRACE</span>
+                                <span>CLICK ROW FOR TRANSACTION DETAILS</span>
                             </div>
                         </div>
 
@@ -210,7 +210,7 @@
                     <MudTd Style="text-align:right">
                         @if (log.Amount.HasValue)
                         {
-                            <MudText Class="@($"fmc-text-{colorClass}")" Style="font-weight:950; font-family:'JetBrains Mono',monospace; font-size:1.15rem;">
+                            <MudText Class="@($"fmc-text-{colorClass}")" Style="font-weight:950; font-family:'Roboto Mono',monospace; font-size:1.15rem;">
                                 @(isCredit ? "+" : "-")₱@log.Amount.Value.ToString("N2")
                             </MudText>
                         }
@@ -221,7 +221,7 @@
                     </MudTd>
                     <MudTd Style="max-width: 140px;">
                         <div class="d-flex flex-column" style="max-width: 100%;">
-                            <MudText Style="font-size:0.65rem; font-family:'JetBrains Mono',monospace; font-weight:700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@log.IpAddress">@log.IpAddress</MudText>
+                            <MudText Style="font-size:0.65rem; font-family:'Roboto Mono',monospace; font-weight:700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@log.IpAddress">@log.IpAddress</MudText>
                             <MudText Typo="Typo.caption" Style="font-size:0.55rem; opacity:0.6; font-weight:800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@log.Device">@log.Device</MudText>
                         </div>
                     </MudTd>
@@ -235,7 +235,7 @@
                             <div class="fmc-end-of-stream-wrap" style="padding: 20px 0;">
                                 <div class="fmc-end-indicator">
                                     <div class="fmc-end-line"></div>
-                                    <span class="fmc-end-text">END OF FORENSIC AUDIT STREAM</span>
+                                    <span class="fmc-end-text">END OF ACTIVITY</span>
                                     <div class="fmc-end-line"></div>
                                 </div>
                             </div>
@@ -245,7 +245,7 @@
                             <div class="fmc-end-of-stream-wrap" style="padding: 20px 0;">
                                 <div class="fmc-end-indicator">
                                     <div class="fmc-end-line" style="background: linear-gradient(90deg, transparent, var(--mud-palette-info), transparent);"></div>
-                                    <span class="fmc-end-text" style="color: var(--mud-palette-info);">MORE FORENSIC TRACES AVAILABLE</span>
+                                    <span class="fmc-end-text" style="color: var(--mud-palette-info);">MORE ACTIVITY AVAILABLE</span>
                                     <div class="fmc-end-line" style="background: linear-gradient(90deg, transparent, var(--mud-palette-info), transparent);"></div>
                                 </div>
                             </div>
@@ -280,7 +280,7 @@
     {
         var parameters = new DialogParameters<AuditDetailDialog> { { x => x.Log, log } };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
-        DialogService.ShowAsync<AuditDetailDialog>("Forensic Data Trace", parameters, options);
+        DialogService.ShowAsync<AuditDetailDialog>("Transaction details", parameters, options);
     }
 
     private async Task LoadDataAsync()

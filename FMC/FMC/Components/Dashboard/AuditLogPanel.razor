@@ -91,15 +91,21 @@
                     
                     var localTime = log.CreatedAt.ToDisplayTime();
                     var capturedLog = log;
+                    var rowLabel = $"Open transaction details for {FormatAction(log.Action)}, {log.EntityName ?? log.Organization ?? "system"}, at {log.CreatedAt.ToDisplayString("yyyy-MM-dd HH:mm:ss")}";
+                    var detailsLabel = $"Show details for {FormatAction(log.Action)}";
+                    var tooltipId = $"fmc-audit-tooltip-{log.Id}";
 
-                    <div class="fmc-audit-item @clr fmc-audit-item-clickable"
-                         @onclick="@(() => OpenDetail(capturedLog))">
+                    <div class="fmc-audit-item @clr fmc-audit-item-clickable @(log.Id == _dismissedTooltipId ? "fmc-tooltip-dismissed" : "")"
+                         role="button" tabindex="0" aria-label="@rowLabel" aria-describedby="@tooltipId"
+                         @onclick="@(() => OpenDetail(capturedLog))"
+                         @onkeydown="@(e => OnAuditRowKeyDown(e, capturedLog))"
+                         @onmouseenter="@(() => ResetTooltip(log.Id))">
                         
                         <!-- Premium Floating Forensic Tooltip -->
-                        <div class="fmc-row-tooltip">
+                        <div class="fmc-row-tooltip" id="@tooltipId" role="tooltip">
                             <div class="tooltip-header @clr">
                                 <MudIcon Icon="@icon" Size="Size.Small" Class="mr-1" />
-                                <span>FORENSIC TELEMETRY STREAM</span>
+                                <span>RECENT ACTIVITY</span>
                             </div>
                             <div class="tooltip-body">
                                 <div class="tooltip-row">
@@ -133,7 +139,7 @@
                             </div>
                             <div class="tooltip-footer">
                                 <MudIcon Icon="@Icons.Material.Filled.Fingerprint" Size="Size.Small" Class="mr-1" style="font-size: 0.6rem;" />
-                                <span>CLICK ROW FOR FULL EVENT LEDGER TRACE</span>
+                                <span>CLICK ROW FOR TRANSACTION DETAILS</span>
                             </div>
                         </div>
 
@@ -150,12 +156,20 @@
                             {
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary d-block" Style="font-size: 0.6rem; font-weight: 700; line-height: 1.1; margin-top: 2px;">@log.Label</MudText>
                             }
-                            <div class="d-flex justify-space-between mt-1" style="opacity: 0.6;">
+                            <div class="d-flex justify-space-between align-center mt-1" style="opacity: 0.6;">
                                 <span style="font-size: 0.65rem; font-weight: 700;">
                                     <MudIcon Icon="@Icons.Material.Filled.Person" Style="font-size: 0.6rem; margin-right: 2px; vertical-align: middle;" />
                                     @(string.IsNullOrWhiteSpace(log.PerformedBy) ? "System" : log.PerformedBy)
                                 </span>
                                 <span style="font-size: 0.65rem; font-weight: 700;">@localTime.ToString("MMM dd HH:mm")</span>
+                                <button type="button" class="fmc-audit-details-btn" title="Show details"
+                                        aria-label="@detailsLabel"
+                                        @onclick:stopPropagation="true"
+                                        @onkeydown:stopPropagation="true"
+                                         @onkeydown="@(e => OnDetailsKeyDown(e, log.Id))"
+                                        @onclick="@(() => OpenDetail(capturedLog))">
+                                    <MudIcon Icon="@Icons.Material.Filled.PersonSearch" Size="Size.Small" />
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -220,7 +234,7 @@
         width: 100%;
         box-sizing: border-box;
         z-index: 1 !important;
-        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        transition: background-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
     }
     .fmc-audit-item:last-child { border-bottom: none; }
     .fmc-audit-item-clickable { cursor: pointer; }
@@ -237,13 +251,12 @@
         border-radius: 12px !important;
         padding: 14px !important;
         box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(var(--mud-palette-primary-rgb), 0.15) !important;
-        backdrop-filter: blur(25px) saturate(120%) !important;
         color: var(--mud-palette-text-primary) !important;
         z-index: 100 !important;
         opacity: 0 !important;
         visibility: hidden !important;
         transform: translateX(-50%) translateY(8px) scale(0.97) !important;
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
         pointer-events: none !important; /* Breaks hover trap */
         text-align: left !important;
     }
@@ -262,10 +275,19 @@
         color: #64748b !important;
     }
 
-    .fmc-audit-item:hover .fmc-row-tooltip {
+    .fmc-audit-item:hover .fmc-row-tooltip,
+    .fmc-audit-item:focus-visible .fmc-row-tooltip,
+    .fmc-audit-item:focus-within .fmc-row-tooltip {
         opacity: 1 !important;
         visibility: visible !important;
         transform: translateX(-50%) translateY(0) scale(1) !important;
+    }
+
+    /* Escape dismisses the tooltip until the pointer leaves / focus moves away */
+    .fmc-audit-item.fmc-tooltip-dismissed .fmc-row-tooltip {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
     }
 
     /* Downward positioning override for first rows to prevent layout clipping at the top of the feed */
@@ -274,7 +296,9 @@
         top: 115% !important;
         transform: translateX(-50%) translateY(-8px) scale(0.97) !important;
     }
-    .fmc-audit-item:nth-of-type(-n+2):hover .fmc-row-tooltip {
+    .fmc-audit-item:nth-of-type(-n+2):hover .fmc-row-tooltip,
+    .fmc-audit-item:nth-of-type(-n+2):focus-visible .fmc-row-tooltip,
+    .fmc-audit-item:nth-of-type(-n+2):focus-within .fmc-row-tooltip {
         opacity: 1 !important;
         visibility: visible !important;
         transform: translateX(-50%) translateY(0) scale(1) !important;
@@ -290,10 +314,11 @@
         margin-bottom: 8px !important;
         opacity: 0.8 !important;
     }
-    .fmc-row-tooltip .tooltip-header.credit { color: #10b981 !important; }
-    .fmc-row-tooltip .tooltip-header.debit { color: #f43f5e !important; }
-    .fmc-row-tooltip .tooltip-header.info { color: #3b82f6 !important; }
-    .fmc-row-tooltip .tooltip-header.warning { color: #f59e0b !important; }
+    .fmc-row-tooltip .tooltip-header.credit { color: var(--fmc-credit) !important; }
+    .fmc-row-tooltip .tooltip-header.debit { color: var(--fmc-debit) !important; }
+    .fmc-row-tooltip .tooltip-header.info { color: var(--mud-palette-info) !important; }
+    html:not(.dark) .fmc-row-tooltip .tooltip-header.info { color: #1d4ed8 !important; }
+    .fmc-row-tooltip .tooltip-header.warning { color: var(--fmc-warning) !important; }
 
     .fmc-row-tooltip .tooltip-body {
         display: flex !important;
@@ -308,7 +333,7 @@
     }
     .fmc-row-tooltip .tooltip-lbl {
         font-weight: 550 !important;
-        color: rgba(255, 255, 255, 0.38) !important;
+        color: rgba(255, 255, 255, 0.62) !important;
         font-size: 0.68rem !important;
         letter-spacing: 0.02em !important;
     }
@@ -322,12 +347,12 @@
         text-align: right !important;
     }
     .fmc-row-tooltip .tooltip-val.mono {
-        font-family: 'JetBrains Mono', monospace !important;
+        font-family: 'Roboto Mono', monospace !important;
         font-size: 0.68rem !important;
     }
     .fmc-row-tooltip .tooltip-val.highlighted-val {
         font-weight: 950 !important;
-        font-family: 'JetBrains Mono', monospace !important;
+        font-family: 'Roboto Mono', monospace !important;
         font-size: 0.76rem !important;
         color: #ffffff !important;
         text-shadow: 0 0 8px rgba(255, 255, 255, 0.12) !important;
@@ -336,10 +361,11 @@
         color: #000000 !important;
         text-shadow: none !important;
     }
-    .fmc-row-tooltip .tooltip-val.credit { color: #10b981 !important; }
-    .fmc-row-tooltip .tooltip-val.debit { color: #f43f5e !important; }
-    .fmc-row-tooltip .tooltip-val.info { color: #3b82f6 !important; }
-    .fmc-row-tooltip .tooltip-val.warning { color: #f59e0b !important; }
+    .fmc-row-tooltip .tooltip-val.credit { color: var(--fmc-credit) !important; }
+    .fmc-row-tooltip .tooltip-val.debit { color: var(--fmc-debit) !important; }
+    .fmc-row-tooltip .tooltip-val.info { color: var(--mud-palette-info) !important; }
+    html:not(.dark) .fmc-row-tooltip .tooltip-val.info { color: #1d4ed8 !important; }
+    .fmc-row-tooltip .tooltip-val.warning { color: var(--fmc-warning) !important; }
 
     .fmc-row-tooltip .tooltip-footer {
         margin-top: 8px !important;
@@ -365,7 +391,7 @@
     .fmc-audit-item.info .fmc-audit-indicator { background: var(--mud-palette-info); }
     .fmc-audit-item.warning .fmc-audit-indicator { background: var(--mud-palette-warning); }
     .fmc-audit-body-content { flex: 1; }
-    .fmc-audit-amt { font-family: 'JetBrains Mono', monospace; font-weight: 900; font-size: 0.9rem; }
+    .fmc-audit-amt { font-family: 'Roboto Mono', monospace; font-weight: 900; font-size: 0.9rem; }
     .fmc-audit-amt.credit { color: var(--mud-palette-success); }
     .fmc-audit-amt.debit { color: var(--mud-palette-error); }
     .fmc-audit-badge { font-size: 0.55rem; font-weight: 900; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
@@ -415,7 +441,8 @@
         padding: 2px 6px;
         font-size: 0.7rem;
         font-weight: 700;
-        outline: none;
+        outline: 2px solid transparent;
+        outline-offset: 2px;
         cursor: pointer;
     }
     .fmc-pagination-select option {
@@ -427,13 +454,13 @@
         color: var(--mud-palette-text-primary);
         border: 1px solid var(--mud-palette-divider);
         border-radius: 6px;
-        width: 26px;
-        height: 26px;
+        width: 44px;
+        height: 44px;
         display: flex;
-        align-center: center;
+        align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
     }
     .fmc-pager-btn:hover:not(:disabled) {
         background: var(--mud-palette-action-default-hover);
@@ -445,7 +472,67 @@
     .fmc-pagination-info {
         font-size: 0.7rem;
         font-weight: 700;
-        font-family: 'JetBrains Mono', monospace;
+        font-family: 'Roboto Mono', monospace;
+    }
+
+    /* ── Keyboard access & focus visibility ── */
+    .fmc-audit-item-clickable:focus-visible,
+    .fmc-pagination-select:focus-visible,
+    .fmc-pager-btn:focus-visible,
+    .fmc-audit-details-btn:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+    .fmc-audit-details-btn {
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: inherit;
+        cursor: pointer;
+        margin: -10px -8px -10px 0;
+    }
+    .fmc-audit-details-btn:hover { background: var(--mud-palette-action-default-hover); }
+
+    /* ── Reduced motion: keep the state change, drop the decorative motion ── */
+    @@media (prefers-reduced-motion: reduce) {
+        .fmc-audit-item,
+        .fmc-audit-item .fmc-row-tooltip,
+        .fmc-pager-btn { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+        .fmc-audit-item-clickable:hover,
+        .fmc-audit-item-clickable:active { transform: none; }
+        .fmc-audit-skel { animation: none !important; background: var(--mud-palette-divider); }
+    }
+
+    /* ── Reflow at phone widths ── */
+    @@media (max-width: 600px) {
+        .fmc-audit-header, .fmc-audit-section-label { padding-left: 12px; padding-right: 12px; }
+        .fmc-audit-item { padding: 12px; gap: 12px; flex-direction: column; }
+        .fmc-audit-indicator { width: 3px; }
+        .fmc-audit-entity-compact { max-width: 100%; }
+        .fmc-audit-item .fmc-row-tooltip,
+        .fmc-audit-item:nth-of-type(-n+2) .fmc-row-tooltip {
+            left: 8px !important;
+            right: 8px !important;
+            bottom: auto !important;
+            top: 100% !important;
+            width: auto !important;
+            max-width: calc(100vw - 32px) !important;
+        }
+        .fmc-audit-item:hover .fmc-row-tooltip,
+        .fmc-audit-item:focus-visible .fmc-row-tooltip,
+        .fmc-audit-item:focus-within .fmc-row-tooltip,
+        .fmc-audit-item:nth-of-type(-n+2):hover .fmc-row-tooltip,
+        .fmc-audit-item:nth-of-type(-n+2):focus-visible .fmc-row-tooltip,
+        .fmc-audit-item:nth-of-type(-n+2):focus-within .fmc-row-tooltip {
+            transform: none !important;
+        }
+        .fmc-pagination-bar { flex-wrap: wrap; gap: 8px; padding-left: 12px !important; padding-right: 12px !important; }
+        .fmc-pager-btn { flex-shrink: 0; }
     }
 </style>
 
@@ -456,6 +543,40 @@
 
     private int _currentPage = 1;
     private int _pageSize = 10;
+    private long _dismissedTooltipId;
+
+    private void DismissTooltip(long id)
+    {
+        _dismissedTooltipId = id;
+        StateHasChanged();
+    }
+
+    private void ResetTooltip(long id)
+    {
+        if (_dismissedTooltipId == id)
+        {
+            _dismissedTooltipId = 0;
+            StateHasChanged();
+        }
+    }
+
+    private void OnDetailsKeyDown(KeyboardEventArgs e, long logId)
+    {
+        if (e.Key == "Escape") DismissTooltip(logId);
+    }
+
+    private async Task OnAuditRowKeyDown(KeyboardEventArgs e, AuditLogDto log)
+    {
+        if (e.Key == "Escape")
+        {
+            DismissTooltip(log.Id);
+        }
+        else if (e.Key is "Enter" or " ")
+        {
+            ResetTooltip(log.Id);
+            await OpenDetail(log);
+        }
+    }
 
     protected override void OnParametersSet()
     {
@@ -506,7 +627,7 @@
             CloseButton = true,
             CloseOnEscapeKey = true
         };
-        await DialogService.ShowAsync<AuditDetailDialog>("Forensic Event Trace", parameters, options);
+        await DialogService.ShowAsync<AuditDetailDialog>("Transaction details", parameters, options);
     }
 
     private string FormatAction(string? action)

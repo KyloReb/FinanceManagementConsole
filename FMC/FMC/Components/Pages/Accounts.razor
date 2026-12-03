@@ -648,7 +648,7 @@
             {
                 <div class="d-flex align-center justify-center gap-3 my-4" style="opacity:0.5;">
                     <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
-                    <MudText Typo="Typo.caption" Style="font-family:'JetBrains Mono',monospace; font-size:0.55rem; font-weight:950; letter-spacing:0.3em;">END OF CARDHOLDER REGISTRY</MudText>
+                    <MudText Typo="Typo.caption" Style="font-family:'Roboto Mono',monospace; font-size:0.55rem; font-weight:950; letter-spacing:0.3em;">END OF CARDHOLDER REGISTRY</MudText>
                     <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
                 </div>
             }
@@ -687,7 +687,7 @@
                         <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="fmc-premium-empty-icon" />
                     </div>
                     <MudText Typo="Typo.h6" Class="fmc-empty-title fmc-gradient-text" Style="font-weight: 900; letter-spacing: -0.02em;">No Matching Cardholder Records</MudText>
-                    <MudText Typo="Typo.body2" Class="fmc-empty-subtitle mt-2">Your search query did not yield any results in the registry.</MudText>
+                    <MudText Typo="Typo.body2" Class="fmc-empty-subtitle mt-2">No results match your search.</MudText>
                 </div>
             }
         </div>
@@ -795,7 +795,7 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Failed to generate account inventory trace: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Failed to generate account list: {ex.Message}", Severity.Error);
         }
         finally
         {

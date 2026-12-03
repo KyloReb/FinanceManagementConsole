@@ -62,18 +62,22 @@ public class OrganizationService : IOrganizationService
     /// </summary>
     private async Task<T> ExecuteTransactionAsync<T>(Func<Task<T>> action, CancellationToken ct = default)
     {
-        await using var tx = await _repository.BeginTransactionAsync(ct);
-        try
-        {
-            var result = await action();
-            await tx.CommitAsync(ct);
-            return result;
-        }
-        catch
-        {
-            await tx.RollbackAsync(ct);
-            throw;
-        }
+        return await _repository.ExecuteInTransactionAsync(action, ct);
+    }
+
+    /// <summary>
+    /// The Transaction.Label column is limited to 100 characters. Approval labels append
+    /// contextual notes (approver, account names, masked numbers) which can exceed that
+    /// limit and cause "String or binary data would be truncated". Truncate defensively.
+    /// </summary>
+    private const int TransactionLabelMaxLength = 100;
+
+    private static string TruncateLabel(string value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length <= TransactionLabelMaxLength)
+            return value;
+
+        return value[..TransactionLabelMaxLength];
     }
 
     /// <inheritdoc />
@@ -661,7 +665,8 @@ public class OrganizationService : IOrganizationService
                 transaction.Status = "Completed";
                 transaction.ApproverId = approverId;
                 transaction.ActionDate = DateTime.UtcNow;
-                transaction.Label = $"{transaction.Label} — Approved by {approverId}";
+                var approverName = string.IsNullOrWhiteSpace(approver?.DisplayName) ? approverId : approver.DisplayName;
+                transaction.Label = TruncateLabel($"{transaction.Label} — Approved by {approverName}");
                 await _repository.SaveChangesAsync(cancellationToken);
 
                 var approvedOrg = await _repository.GetByIdAsync(transaction.OrganizationId.Value, cancellationToken);
@@ -756,7 +761,7 @@ public class OrganizationService : IOrganizationService
                 ? $"Mother Account ({orgName} - {orgAcc}) Debited by {amountStr} to Credit Cardholder ({userName} - {userAcc})"
                 : $"Cardholder ({userName} - {userAcc}) Debited by {amountStr} to Credit Mother Account ({orgName} - {orgAcc})";
 
-            transaction.Label = $"{transaction.Label.Split(" — ")[0]} — {conciseNote}";
+            transaction.Label = TruncateLabel($"{transaction.Label.Split(" — ")[0]} — {conciseNote}");
 
             await _repository.SaveChangesAsync(cancellationToken);
 
@@ -1328,8 +1333,8 @@ public class OrganizationService : IOrganizationService
                         var payrollThreshold = 250_000m;
                         var isHealthy = orgBalance >= payrollThreshold;
                         var msg = isHealthy 
-                            ? $"Your corporate float of {orgBalance:C0} is sufficient for upcoming payroll operations."
-                            : $"Corporate float is below safety threshold ({orgBalance:C0}). Settlement may be delayed.";
+                            ? $"Your available balance of {orgBalance:C0} is sufficient for upcoming payroll operations."
+                            : $"Available balance is below safety threshold ({orgBalance:C0}). Settlement may be delayed.";
                         
                         alerts.Add(CreateAlert(
                             "Payroll Settlement Status", 

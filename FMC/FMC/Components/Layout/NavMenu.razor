@@ -10,7 +10,7 @@
 
         <AuthorizeView Roles="@($"{Roles.SuperAdmin},{Roles.CEO},{Roles.Maker},{Roles.Approver},{Roles.SuperAdminApprover}")">
             <Authorized>
-                <MudNavLink Href="admin/audit" Icon="@Icons.Material.Filled.Shield" Class="fmc-nav-link" title="Audit Intelligence">Audit Intelligence</MudNavLink>
+                <MudNavLink Href="admin/audit" Icon="@Icons.Material.Filled.Shield" Class="fmc-nav-link" title="Audit Trail">Audit Trail</MudNavLink>
             </Authorized>
         </AuthorizeView>
 
@@ -69,21 +69,21 @@
     }
 
     .fmc-nav-link:hover { 
-        background: rgba(184, 134, 11, 0.08) !important;
-        color: #b8860b !important;
+        background: rgba(var(--fmc-nav-accent-rgb), 0.08) !important;
+        color: var(--fmc-nav-accent) !important;
     }
 
     .mud-nav-link.active { 
-        background: linear-gradient(90deg, rgba(184, 134, 11, 0.1) 0%, rgba(184, 134, 11, 0) 100%) !important;
-        color: #b8860b !important;
+        background: linear-gradient(90deg, rgba(var(--fmc-nav-accent-rgb), 0.1) 0%, rgba(var(--fmc-nav-accent-rgb), 0) 100%) !important;
+        color: var(--fmc-nav-accent) !important;
         font-weight: 800 !important;
         position: relative;
     }
 
     .mud-nav-link.active::before {
         content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px;
-        background: #b8860b; border-radius: 0 3px 3px 0;
-        box-shadow: 2px 0 6px rgba(184, 134, 11, 0.4);
+        background: var(--fmc-nav-accent); border-radius: 0 3px 3px 0;
+        box-shadow: 2px 0 6px rgba(var(--fmc-nav-accent-rgb), 0.4);
     }
 
     .fmc-nav-link .mud-nav-link-icon-default { 

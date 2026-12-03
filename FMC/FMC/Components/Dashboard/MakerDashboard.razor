@@ -10,7 +10,7 @@
 @inject ISnackbar Snackbar
 @inject ThemeService ThemeService
 
-<div class="fmc-maker-root @(ThemeService.IsDarkMode ? "fmc-dark-mode" : "fmc-light-mode")">
+<div class="fmc-maker-root @(ThemeService.IsDarkMode ? "fmc-dark-mode" : "fmc-light-mode")" @ref="_dashboardRoot" tabindex="-1">
 <MudGrid Spacing="4">
     <MudItem xs="12">
         <div class="d-flex flex-wrap align-center justify-space-between mb-4 gap-4">
@@ -202,12 +202,12 @@
 
                     <div style="grid-row: 2; display: flex; flex-direction: column; min-height: 0; overflow: hidden;">
                         @* CUSTOM HIGH-FIDELITY TABS (Replacing MudTabs for strict scroll control) *@
-                        <div class="fmc-custom-tabs-header">
-                            <button class="fmc-tab-btn @(_activeTab == 0 ? "active" : "")" @onclick="@(() => _activeTab = 0)">
+                        <div class="fmc-custom-tabs-header" role="group" aria-label="Queue views">
+                            <button type="button" class="fmc-tab-btn @(_activeTab == 0 ? "active" : "")" aria-pressed="@(_activeTab == 0)" @onclick="@(() => _activeTab = 0)">
                                 <MudIcon Icon="@Icons.Material.Filled.FormatListBulleted" Size="Size.Small" Class="mr-2" />
                                 QUEUE
                             </button>
-                            <button class="fmc-tab-btn @(_activeTab == 1 ? "active" : "")" @onclick="@(() => _activeTab = 1)">
+                            <button type="button" class="fmc-tab-btn @(_activeTab == 1 ? "active" : "")" aria-pressed="@(_activeTab == 1)" @onclick="@(() => _activeTab = 1)">
                                 <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" Class="mr-2" />
                                 TODAY
                             </button>
@@ -252,7 +252,12 @@
                                     {
                                         @if (group.IsBatch)
                                         {
-                                            <div class="fmc-op-card mb-4 status-batch" @onclick="@(() => OpenBatchDetail(group))" style="background: rgba(var(--mud-palette-info-rgb), 0.03); cursor: pointer;">
+                                            var batchLabel = $"Open batch detail: Bulk Credit Allotment, {group.Transactions.Count} items, total {group.TotalAmount:C}";
+                                            <div class="fmc-op-card mb-4 status-batch" role="button" tabindex="0"
+                                                 aria-label="@batchLabel"
+                                                 @onclick="@(() => OpenBatchDetail(group))"
+                                                 @onkeydown="@(e => OnBatchCardKeyDown(e, group))"
+                                                 style="background: rgba(var(--mud-palette-info-rgb), 0.03); cursor: pointer;">
                                                 <div class="d-flex justify-space-between align-start mb-1 gap-2">
                                                     <div class="flex-grow-1" style="min-width: 0;">
                                                         <div class="d-flex align-center gap-2 mb-1">
@@ -297,7 +302,12 @@
                                         else
                                         {
                                             var tx = group.Transactions.First();
-                                            <div class="fmc-op-card mb-4 status-pending" @onclick="@(() => OpenTransactionDetail(tx))" style="cursor: pointer;">
+                                            var txLabel = $"Open pending transaction detail for {tx.Subscriber}, {tx.Amount:C}";
+                                            <div class="fmc-op-card mb-4 status-pending" role="button" tabindex="0"
+                                                 aria-label="@txLabel"
+                                                 @onclick="@(() => OpenTransactionDetail(tx))"
+                                                 @onkeydown="@(e => OnTxCardKeyDown(e, tx))"
+                                                 style="cursor: pointer;">
                                                 <div class="d-flex justify-space-between align-start mb-2">
                                                     <div class="flex-grow-1 mr-2" style="min-width: 0;">
                                                         <MudText Typo="Typo.body2" Style="font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@tx.Subscriber</MudText>
@@ -378,7 +388,12 @@
                                 <div class="fmc-scroll-list">
                                     @foreach (var tx in _todayTransactions)
                                     {
-                                        <div class="fmc-op-card mb-4 status-@tx.Status.ToLower()" @onclick="@(() => OpenTransactionDetail(tx))" style="cursor: pointer;">
+                                        var todayLabel = $"View {tx.Status} transaction detail for {tx.Subscriber}, {tx.Amount:C}";
+                                        <div class="fmc-op-card mb-4 status-@tx.Status.ToLower()" role="button" tabindex="0"
+                                             aria-label="@todayLabel"
+                                             @onclick="@(() => OpenTransactionDetail(tx))"
+                                             @onkeydown="@(e => OnTxCardKeyDown(e, tx))"
+                                             style="cursor: pointer;">
                                             <div class="d-flex justify-space-between align-start mb-2">
                                                 <div class="flex-grow-1 mr-2">
                                                     <MudText Typo="Typo.body2" Style="font-weight: 900;">@tx.Subscriber</MudText>
@@ -466,14 +481,14 @@
                                                 @(ch.IsActive ? "ACTIVE" : "SUSPENDED")
                                             </MudChip>
                                         </div>
-                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'JetBrains Mono',monospace; font-size:0.65rem;">
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'Roboto Mono',monospace; font-size:0.65rem;">
                                             @MaskAccount(ch.AccountNumber)
                                         </MudText>
                                     </div>
                                 </div>
                             </MudTd>
                             <MudTd Style="text-align:right;">
-                                <MudText Style="font-family:'JetBrains Mono',monospace; font-weight:900;"
+                                <MudText Style="font-family:'Roboto Mono',monospace; font-weight:900;"
                                          Color="@(ch.Balance < 0 ? Color.Error : Color.Success)">
                                     @ch.Balance.ToString("C")
                                 </MudText>
@@ -513,13 +528,13 @@
                                                 @(ch.IsActive ? "ACTIVE" : "SUSP")
                                             </MudChip>
                                         </div>
-                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'JetBrains Mono',monospace; font-size:0.65rem;">
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'Roboto Mono',monospace; font-size:0.65rem;">
                                             @MaskAccount(ch.AccountNumber)
                                         </MudText>
                                     </div>
                                 </div>
                                 <div class="text-right">
-                                    <MudText Style="font-family:'JetBrains Mono',monospace; font-weight:900;"
+                                    <MudText Style="font-family:'Roboto Mono',monospace; font-weight:900;"
                                              Color="@(ch.Balance < 0 ? Color.Error : Color.Success)">
                                         @ch.Balance.ToString("C")
                                     </MudText>
@@ -541,34 +556,38 @@
     
     @if (_showSuccessOverlay)
     {
-        <div class="fmc-page-success-overlay">
+        <div class="fmc-page-success-overlay" role="alertdialog" aria-modal="true"
+             aria-label="@_successTitle" aria-describedby="fmc-success-subtext" tabindex="-1"
+             @onkeydown="OnSuccessOverlayKeyDown">
             <div class="fmc-page-success-inner">
                 <div class="fmc-page-success-icon">
                     <div class="fmc-glow-pulse"></div>
                     <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Style="font-size: 3.5rem; color: inherit;" />
                 </div>
                 <MudText Typo="Typo.h5" Style="font-weight: 950; letter-spacing: 0.05em; color: var(--mud-palette-success); margin-bottom: 8px;">@_successTitle</MudText>
-                <MudText Typo="Typo.body1" Style="opacity: 0.75; max-width: 380px; text-align: center; line-height: 1.7;">@_successSubtext</MudText>
-                <MudButton Variant="Variant.Filled"
-                           Style="margin-top: 24px; background-color: #2e7d32; color: #fff; font-weight: 900; text-transform: none; border-radius: 10px; min-width: 140px; height: 44px;"
-                           OnClick="@(() => { _showSuccessOverlay = false; StateHasChanged(); })">Done</MudButton>
+                <div id="fmc-success-subtext" style="opacity: 0.75; max-width: 380px; text-align: center; line-height: 1.7; font-size: 1rem;">@_successSubtext</div>
+                <button type="button" @ref="_successDoneButton"
+                        style="margin-top: 24px; background-color: #2e7d32; color: #fff; font-weight: 900; text-transform: none; border-radius: 10px; min-width: 140px; height: 44px; border: none; cursor: pointer;"
+                        @onclick="DismissSuccessOverlay">Done</button>
             </div>
         </div>
     }
 
     @if (_showErrorOverlay)
     {
-        <div class="fmc-page-error-overlay">
+        <div class="fmc-page-error-overlay" role="alertdialog" aria-modal="true"
+             aria-label="@_errorTitle" aria-describedby="fmc-error-subtext" tabindex="-1"
+             @onkeydown="OnErrorOverlayKeyDown">
             <div class="fmc-page-error-inner">
                 <div class="fmc-page-error-icon">
                     <div class="fmc-glow-pulse"></div>
                     <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Style="font-size: 3rem; color: inherit;" />
                 </div>
                 <MudText Typo="Typo.h5" Style="font-weight: 950; letter-spacing: 0.05em; color: #ef5350; margin-bottom: 8px;">@_errorTitle</MudText>
-                <MudText Typo="Typo.body1" Style="opacity: 0.75; max-width: 380px; text-align: center; line-height: 1.7;">@_errorSubtext</MudText>
-                <MudButton Variant="Variant.Filled"
-                           Style="margin-top: 24px; background-color: #c62828; color: #fff; font-weight: 900; text-transform: none; border-radius: 10px; min-width: 140px; height: 44px;"
-                           OnClick="@(() => { _showErrorOverlay = false; StateHasChanged(); })">Dismiss</MudButton>
+                <div id="fmc-error-subtext" style="opacity: 0.75; max-width: 380px; text-align: center; line-height: 1.7; font-size: 1rem;">@_errorSubtext</div>
+                <button type="button" @ref="_errorDismissButton"
+                        style="margin-top: 24px; background-color: #c62828; color: #fff; font-weight: 900; text-transform: none; border-radius: 10px; min-width: 140px; height: 44px; border: none; cursor: pointer;"
+                        @onclick="DismissErrorOverlay">Dismiss</button>
             </div>
         </div>
     }
@@ -606,6 +625,13 @@
     private bool _showSuccessOverlay;
     private string _successTitle = "";
     private string _successSubtext = "";
+
+    // Overlay accessibility: focus is moved into the alertdialog on open and returned
+    // to the dashboard root when it closes.
+    private ElementReference _dashboardRoot;
+    private ElementReference _successDoneButton;
+    private ElementReference _errorDismissButton;
+    private bool _focusOverlayAction;
 
     private bool FilterCardholders(UserDto user)
     {
@@ -964,7 +990,7 @@
         
         if (isLiquidityError)
         {
-            _errorSubtext = $"The organization's corporate float does not have enough balance to cover this settlement{batchNote}. Contact your SuperAdmin to top-up the wallet.";
+            _errorSubtext = $"The organization's available balance is too low to cover this settlement{batchNote}. Contact your SuperAdmin to top-up the wallet.";
         }
         else
         {
@@ -972,6 +998,7 @@
         }
 
         _showErrorOverlay = true;
+        _focusOverlayAction = true;
         StateHasChanged();
     }
 
@@ -980,7 +1007,60 @@
         _successTitle = title;
         _successSubtext = subtext;
         _showSuccessOverlay = true;
+        _focusOverlayAction = true;
         StateHasChanged();
+    }
+
+    private async Task OnBatchCardKeyDown(KeyboardEventArgs e, TransactionGroup group)
+    {
+        if (e.Key is "Enter" or " ")
+        {
+            await OpenBatchDetail(group);
+        }
+    }
+
+    private async Task OnTxCardKeyDown(KeyboardEventArgs e, TransactionDto tx)
+    {
+        if (e.Key is "Enter" or " ")
+        {
+            await OpenTransactionDetail(tx);
+        }
+    }
+
+    private void DismissSuccessOverlay()
+    {
+        _showSuccessOverlay = false;
+        StateHasChanged();
+        _ = _dashboardRoot.FocusAsync();
+    }
+
+    private void DismissErrorOverlay()
+    {
+        _showErrorOverlay = false;
+        StateHasChanged();
+        _ = _dashboardRoot.FocusAsync();
+    }
+
+    private async Task OnSuccessOverlayKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") DismissSuccessOverlay();
+        else if (e.Key == "Tab") await _successDoneButton.FocusAsync(); // single-action focus trap
+    }
+
+    private async Task OnErrorOverlayKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") DismissErrorOverlay();
+        else if (e.Key == "Tab") await _errorDismissButton.FocusAsync(); // single-action focus trap
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusOverlayAction && (_showSuccessOverlay || _showErrorOverlay))
+        {
+            _focusOverlayAction = false;
+            if (_showSuccessOverlay) await _successDoneButton.FocusAsync();
+            else await _errorDismissButton.FocusAsync();
+        }
     }
 
     #endregion

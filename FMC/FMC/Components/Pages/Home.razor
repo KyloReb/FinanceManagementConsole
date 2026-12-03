@@ -100,14 +100,15 @@
             @if (_isSuperAdmin || _isSuperAdminApprover)
             {
                 <div class="fmc-equal-row">
-                    @if (_showOversightPanel)
+                    @if (_showOversightPanel && _hasOversightAlerts)
                     {
                         <div class="fmc-equal-col">
                             <div class="fmc-oversight-wrapper">
                                 <ExecutiveAlertPanel Organizations="_organizations" 
                                                      Loading="_loading" 
                                                      OnActionCompleted="RefreshDashboard"
-                                                     OnDismissed="HandleOversightDismissed" />
+                                                     OnDismissed="HandleOversightDismissed"
+                                                     OnAlertsChanged="HandleOversightAvailabilityChanged" />
                             </div>
                         </div>
                     }
@@ -117,7 +118,7 @@
                                 <div class="d-flex align-center justify-space-between">
                                     <div class="d-flex align-center">
                                         <div class="fmc-header-icon fmc-warning-icon-bg mr-3" style="display:flex; align-items:center; justify-content:center;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" height="20" width="20" viewBox="0 0 24 24" fill="#f57c00"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                            <svg xmlns="http://www.w3.org/2000/svg" height="20" width="20" viewBox="0 0 24 24" style="fill: var(--fmc-warning);"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                                         </div>
                                         <div>
                                             <div style="font-weight: 900; font-size: 1rem; line-height: 1.5;">Pending Requests</div>
@@ -250,7 +251,7 @@
                 </MudGrid>
             }
             @* ── ROW: SUBSCRIBER WALLET HEALTH + SYSTEM ACTIVITY LOG ── *@
-            <MudGrid Spacing="4">
+            <MudGrid Spacing="4" Class="@((_isSuperAdmin || _isSuperAdminApprover) ? "fmc-home-bottom-row fmc-home-bottom-row--admin" : "fmc-home-bottom-row")">
                 @* ── LEFT: Wallet Health (desktop 8/12, mobile full) ── *@
                 <MudItem xs="12" md="8">
                     <div class="d-flex flex-column gap-6">
@@ -730,7 +731,7 @@
                 </MudItem>
 
                 @* ── RIGHT: System Activity Log (desktop 4/12, mobile full) ── *@
-                <MudItem xs="12" md="4">
+                <MudItem xs="12" md="4" Class="fmc-activity-col">
                 <div class="fmc-audit-surface">
                     <div class="fmc-audit-header">
                             <div class="d-flex align-center justify-space-between w-100">
@@ -790,7 +791,7 @@
                             else
                             {
                                 <div class="fmc-audit-list">
-                                    @foreach (var log in _allAuditLogs.Take(15))
+                                    @foreach (var log in _allAuditLogs)
                                     {
                                         var act = log.Action?.ToUpper() ?? "UNKNOWN";
                                         var isApproved = act == "TRANSACTION_APPROVED" || act == "BATCH_APPROVED" || act == "APPROVE" || act == "APPROVAL_SUCCESS";
@@ -825,7 +826,7 @@
                                             <div class="fmc-row-tooltip">
                                                 <div class="tooltip-header @clr">
                                                     <MudIcon Icon="@icon" Size="Size.Small" Class="mr-1" />
-                                                    <span>FORENSIC TELEMETRY STREAM</span>
+                                                    <span>RECENT ACTIVITY</span>
                                                 </div>
                                                 <div class="tooltip-body">
                                                     <div class="tooltip-row">
@@ -859,7 +860,7 @@
                                                 </div>
                                                 <div class="tooltip-footer">
                                                     <MudIcon Icon="@Icons.Material.Filled.Fingerprint" Size="Size.Small" Class="mr-1" style="font-size: 0.6rem;" />
-                                                    <span>CLICK ROW FOR FULL EVENT LEDGER TRACE</span>
+                                                    <span>CLICK ROW FOR TRANSACTION DETAILS</span>
                                                 </div>
                                             </div>
 
@@ -886,6 +887,17 @@
                                             </div>
                                         </div>
                                     }
+                                </div>
+                                <div class="fmc-activity-pager d-flex align-center justify-space-between">
+                                    <span class="fmc-activity-pager-info">@_activityPage / @ActivityTotalPages · @_activityTotalCount records</span>
+                                    <div class="d-flex align-center gap-1">
+                                        <button class="fmc-activity-pager-btn" title="Previous page" disabled="@(_activityPage <= 1)" @onclick="() => ChangeActivityPage(_activityPage - 1)">
+                                            <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" />
+                                        </button>
+                                        <button class="fmc-activity-pager-btn" title="Next page" disabled="@(_activityPage >= ActivityTotalPages)" @onclick="() => ChangeActivityPage(_activityPage + 1)">
+                                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="fmc-audit-footer">
                                     <MudButton Variant="Variant.Text" 
@@ -1038,6 +1050,7 @@
     private bool _isSuperAdmin;
     private bool _isSuperAdminApprover;
     private bool _showOversightPanel = true;
+    private bool _hasOversightAlerts = true;
     private string _pendingPanelMaxHeight => _isSuperAdminApprover ? "655px" : "475px";
     private string _currentUserName = "Approver";
     private List<OrganizationDto> _organizations = new();
@@ -1060,7 +1073,11 @@
     private bool _homeOverlaySuccess;
     private List<FMC.Shared.DTOs.TransactionDto> _pendingTransactions = new();
     private string _activeAuditRange = "7d";
-    private AuditLogQueryDto _auditQuery = new() { PageSize = 20 };
+    private const int ActivityPageSize = 10;
+    private int _activityPage = 1;
+    private int _activityTotalCount;
+    private AuditLogQueryDto _auditQuery = new() { Page = 1, PageSize = ActivityPageSize };
+    private int ActivityTotalPages => Math.Max(1, (int)Math.Ceiling((double)_activityTotalCount / ActivityPageSize));
     private string _walletSearchQuery = "";
     private int _walletPageSize = 5;
 
@@ -1191,7 +1208,7 @@
                         var orgTask = OrgService.GetByIdAsync(orgId);
                         var usersTask = OrgService.GetUsersAsync(orgId);
                         var auditTask = OrgService.GetRecentAuditLogsAsync(_auditLogLimit, "financial");
-                        var allAuditTask = OrgService.GetRecentAuditLogsAsync(30, null);
+                        var allAuditTask = LoadActivityPageAsync();
                         
                         await Task.WhenAll(orgTask, usersTask, auditTask, allAuditTask);
                         
@@ -1205,14 +1222,13 @@
                         _users = (await usersTask).ToList();
                         _auditLogs = (await auditTask).ToList();
                         _allAuditLogs = (await allAuditTask).ToList();
-                        _allAuditLogs = _allAuditLogs.Where(l => !PendingInitiationActions.Contains(l.Action)).ToList();
                     }
                 }
                 else // SuperAdmin
                 {
                     var orgsTask = OrgService.GetOrganizationsAsync();
                     var auditTask = OrgService.GetRecentAuditLogsAsync(_auditLogLimit, "financial");
-                    var allAuditTask = OrgService.GetRecentAuditLogsAsync(30, null);
+                    var allAuditTask = LoadActivityPageAsync();
                     
                     await Task.WhenAll(orgsTask, auditTask, allAuditTask);
                     
@@ -1287,6 +1303,15 @@
     private async Task HandleOversightDismissed(bool dismissed)
     {
         _showOversightPanel = false;
+        StateHasChanged();
+    }
+
+    // When the alert panel has nothing to show, drop its column so Pending Requests
+    // can take the full row instead of staying half-width on the right.
+    private void HandleOversightAvailabilityChanged(bool hasAlerts)
+    {
+        if (_hasOversightAlerts == hasAlerts) return;
+        _hasOversightAlerts = hasAlerts;
         StateHasChanged();
     }
 
@@ -1392,7 +1417,7 @@
             CloseButton = true,
             CloseOnEscapeKey = true
         };
-        await DialogService.ShowAsync<FMC.Components.Pages.Admin.Dialogs.AuditDetailDialog>("Forensic Event Trace", parameters, options);
+        await DialogService.ShowAsync<FMC.Components.Pages.Admin.Dialogs.AuditDetailDialog>("Transaction details", parameters, options);
     }
 
     private void OnGaugeScrub(ChangeEventArgs e, Guid orgId, decimal totalBalance)
@@ -1444,12 +1469,54 @@
 
         _auditLoading = true;
         StateHasChanged();
+        try
+        {
+            await LoadActivityPageAsync(1);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load activity log: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _auditLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    // Server-side paging: only ActivityPageSize rows are fetched for the initial screen load.
+    private async Task<List<AuditLogDto>> LoadActivityPageAsync(int page = 1)
+    {
+        _auditQuery.Page = page;
+        _auditQuery.PageSize = ActivityPageSize;
         var result = await OrgService.SearchAuditLogsAsync(_auditQuery);
+        _activityTotalCount = result.TotalCount;
+        _activityPage = page;
         _allAuditLogs = result.Items.ToList();
         if (!_isSuperAdmin && !_isSuperAdminApprover)
             _allAuditLogs = _allAuditLogs.Where(l => !PendingInitiationActions.Contains(l.Action)).ToList();
-        _auditLoading = false;
+        return _allAuditLogs;
+    }
+
+    private async Task ChangeActivityPage(int page)
+    {
+        var target = Math.Clamp(page, 1, ActivityTotalPages);
+        if (target == _activityPage) return;
+        _auditLoading = true;
         StateHasChanged();
+        try
+        {
+            await LoadActivityPageAsync(target);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load activity log: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _auditLoading = false;
+            StateHasChanged();
+        }
     }
 
     private IEnumerable<OrganizationDto> GetFilteredSubscribers()

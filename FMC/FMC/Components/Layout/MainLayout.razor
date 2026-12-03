@@ -16,11 +16,13 @@
 <MudLayout>
     <MudAppBar Elevation="0" Dense="true" Color="Color.Inherit" Fixed="true" Style="border-bottom: 1px solid var(--mud-palette-divider);">
         @* Sidebar Toggle Control *@
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" AriaLabel="Toggle navigation menu" OnClick="@((e) => DrawerToggle())" />
 
         @* Desktop View Logo and Title (Clickable) *@
         <MudHidden Breakpoint="Breakpoint.Xs">
-            <div class="d-flex align-center ml-2 mr-4 cursor-pointer brand-link" @onclick='() => NavigationManager.NavigateTo("/", true)' 
+            <div class="d-flex align-center ml-2 mr-4 cursor-pointer brand-link" role="button" tabindex="0" aria-label="Go to dashboard"
+                 @onclick='() => NavigationManager.NavigateTo("/", true)'
+                 @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => Task.Run(() => NavigationManager.NavigateTo("/", true))))"
                  style="user-select: none; transition: opacity 0.2s;">
                 <MudImage Src="favicon.png" Width="30" Height="30" Class="mr-2" />
                 <MudText Typo="Typo.h6">Finance Management Console</MudText>
@@ -29,7 +31,9 @@
 
         @* Mobile View Logo and Title (Clickable) *@
         <MudHidden Breakpoint="Breakpoint.SmAndUp">
-             <div class="d-flex align-center ml-2 cursor-pointer brand-link" @onclick='() => NavigationManager.NavigateTo("/", true)'>
+             <div class="d-flex align-center ml-2 cursor-pointer brand-link" role="button" tabindex="0" aria-label="Go to dashboard"
+                  @onclick='() => NavigationManager.NavigateTo("/", true)'
+                  @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => Task.Run(() => NavigationManager.NavigateTo("/", true))))">
                 <MudImage Src="favicon.png" Width="24" Height="24" Class="mr-2" />
                 <MudText Typo="Typo.h6">FMC</MudText>
             </div>
@@ -41,6 +45,7 @@
         <div class="fmc-theme-toggle-wrap">
             <MudIconButton Icon="@(ThemeService.IsDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" 
                            Color="Color.Inherit"
+                           AriaLabel="@(ThemeService.IsDarkMode ? "Switch to light mode" : "Switch to dark mode")"
                            OnClick="ToggleTheme"
                            Class="fmc-theme-btn" />
         </div>
@@ -51,7 +56,9 @@
                 <MudMenu @bind-Open="_notifOpen" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
                          Dense="true" PopoverClass="fmc-notif-popover mud-elevation-25">
                     <ActivatorContent>
-                        <div class="fmc-bell-wrap @(_notifOpen ? "fmc-bell-active" : "")" @onclick="ToggleNotif" @onclick:stopPropagation="true">
+                        <div class="fmc-bell-wrap @(_notifOpen ? "fmc-bell-active" : "")" role="button" tabindex="0" aria-label="Notifications"
+                             @onclick="ToggleNotif" @onclick:stopPropagation="true"
+                             @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => { ToggleNotif(); return Task.CompletedTask; }))">
                             <MudIcon Icon="@Icons.Material.Filled.NotificationsNone" Class="fmc-bell-icon" />
                             @if (_alertCount > 0)
                             {
@@ -65,11 +72,11 @@
                                 <MudText Typo="Typo.h6" Style="font-weight: 700;">Notification</MudText>
                             </div>
                             
-                            <div class="fmc-notif-tabs">
-                                <div class="fmc-notif-tab @(_selectedTab == "All" ? "active" : "")" @onclick="@(() => _selectedTab = "All")">All</div>
-                                <div class="fmc-notif-tab @(_selectedTab == "Activity" ? "active" : "")" @onclick="@(() => _selectedTab = "Activity")">Activity</div>
-                                <div class="fmc-notif-tab @(_selectedTab == "Thresholds" ? "active" : "")" @onclick="@(() => _selectedTab = "Thresholds")">Thresholds</div>
-                                <div class="fmc-notif-tab @(_selectedTab == "System" ? "active" : "")" @onclick="@(() => _selectedTab = "System")">System</div>
+                            <div class="fmc-notif-tabs" role="tablist">
+                                <div class="fmc-notif-tab @(_selectedTab == "All" ? "active" : "")" role="tab" tabindex="0" aria-selected="@(_selectedTab == "All")" @onclick="@(() => _selectedTab = "All")" @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => { _selectedTab = "All"; return Task.CompletedTask; }))">All</div>
+                                <div class="fmc-notif-tab @(_selectedTab == "Activity" ? "active" : "")" role="tab" tabindex="0" aria-selected="@(_selectedTab == "Activity")" @onclick="@(() => _selectedTab = "Activity")" @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => { _selectedTab = "Activity"; return Task.CompletedTask; }))">Activity</div>
+                                <div class="fmc-notif-tab @(_selectedTab == "Thresholds" ? "active" : "")" role="tab" tabindex="0" aria-selected="@(_selectedTab == "Thresholds")" @onclick="@(() => _selectedTab = "Thresholds")" @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => { _selectedTab = "Thresholds"; return Task.CompletedTask; }))">Thresholds</div>
+                                <div class="fmc-notif-tab @(_selectedTab == "System" ? "active" : "")" role="tab" tabindex="0" aria-selected="@(_selectedTab == "System")" @onclick="@(() => _selectedTab = "System")" @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => { _selectedTab = "System"; return Task.CompletedTask; }))">System</div>
                             </div>
 
                             <div class="fmc-notif-body">
@@ -101,7 +108,7 @@
                                                 @notif.Description
                                             </MudText>
                                             
-                                            <div class="fmc-notif-action" @onclick="@(() => HandleAlertClick(notif))">
+                                            <div class="fmc-notif-action" role="button" tabindex="0" @onclick="@(() => HandleAlertClick(notif))" @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => HandleAlertClick(notif)))">
                                                 <span style="font-weight: 600; font-size: 0.85rem; cursor: pointer;">@actionText</span>
                                             </div>
                                         </div>
@@ -121,7 +128,9 @@
                 <MudMenu @bind-Open="_userMenuOpen" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" 
                          Dense="true" Class="ml-1" PopoverClass="fmc-user-popover mud-elevation-25">
                     <ActivatorContent>
-                        <div class="fmc-user-trigger @(_userMenuOpen ? "active" : "")" @onclick="ToggleUserMenu" @onclick:stopPropagation="true">
+                        <div class="fmc-user-trigger @(_userMenuOpen ? "active" : "")" role="button" tabindex="0" aria-label="Account menu"
+                             @onclick="ToggleUserMenu" @onclick:stopPropagation="true"
+                             @onkeydown="@(e => ActivateOnEnterOrSpace(e, () => { ToggleUserMenu(); return Task.CompletedTask; }))">
                             <div class="fmc-user-info-text mr-3 ml-1">
                                 <MudText Typo="Typo.body2" Class="fmc-user-name">@GetDisplayName(authState.User)</MudText>
                             </div>
@@ -176,7 +185,7 @@
 
                                 <div class="fmc-user-divider"></div>
                                 <MudMenuItem Class="fmc-user-item logout-action" Icon="@Icons.Material.Filled.Logout" OnClick="LogoutAsync">
-                                    <span class="fmc-logout-text">Terminate Session</span>
+                                    <span class="fmc-logout-text">Log out</span>
                                 </MudMenuItem>
                             </div>
                         </div>
@@ -217,7 +226,7 @@
     /* ── Notification Bell ── */
     .fmc-bell-wrap {
         position: relative;
-        width: 38px; height: 38px;
+        width: 44px; height: 44px;
         display: flex; align-items: center; justify-content: center;
         border-radius: 10px;
         cursor: pointer;
@@ -241,6 +250,8 @@
     }
     .fmc-theme-btn {
         border-radius: 10px;
+        min-width: 44px;
+        min-height: 44px;
         transition: all 0.2s ease;
     }
     .fmc-theme-btn .mud-icon-root {
@@ -519,24 +530,60 @@
         StateHasChanged();
     }
 
-    protected override async Task OnInitializedAsync()
+    private async Task ActivateOnEnterOrSpace(KeyboardEventArgs e, Func<Task> action)
     {
+        if (e.Key == "Enter" || e.Key == " " || e.Key == "Spacebar")
+            await action();
+    }
+
+    // Scope for all async work owned by this live layout instance. Cancelled on
+    // dispose (navigation / circuit teardown) so in-flight loads cannot update a
+    // component that is no longer attached to the renderer.
+    private readonly CancellationTokenSource _lifetimeCts = new();
+    private CancellationTokenSource? _debounceCts;
+
+    protected override void OnInitialized()
+    {
+        // Prerendered instances are thrown away; subscribing there leaks handlers and
+        // causes duplicate requests. Only wire up the interactive circuit.
+        if (!RendererInfo.IsInteractive) return;
+
         ThemeService.OnChange += HandleThemeChanged;
-        OrgService.OnDataChanged += HandleDataChanged;
-        await LoadAlerts();
+        OrgService.OnDataChanged += OnOrgDataChanged;
     }
 
     private void HandleThemeChanged() => InvokeAsync(StateHasChanged);
 
-    private async void HandleDataChanged()
+    // OrganizationApiService exposes an Action event; bridge it to the Task-returning
+    // handler without leaving an unobserved async void on the event path.
+    private void OnOrgDataChanged() => _ = HandleDataChanged();
+
+    private async Task HandleDataChanged()
     {
-        await LoadAlerts();
-        await InvokeAsync(StateHasChanged);
+        if (!RendererInfo.IsInteractive || _isUpdatingAlerts) return;
+
+        // Several panels announce changes during the same action. Collapse the burst
+        // into one refresh; the linked source also cancels on navigation/dispose.
+        _debounceCts?.Cancel();
+        _debounceCts?.Dispose();
+        _debounceCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        var ct = _debounceCts.Token;
+
+        try
+        {
+            await Task.Delay(150, ct);
+            if (_isUpdatingAlerts || ct.IsCancellationRequested) return;
+
+            await LoadAlerts(ct);
+            if (ct.IsCancellationRequested) return;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { /* superseded by a newer change or navigation */ }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && RendererInfo.IsInteractive)
         {
             // Dismiss the institutional splash screen once the app is interactive
             try { await JSRuntime.InvokeVoidAsync("fmcPreloader.hide"); } catch { }
@@ -569,8 +616,8 @@
                     try { await JSRuntime.InvokeVoidAsync("localStorage.setItem", "fmc_wf_dismissed", System.Text.Json.JsonSerializer.Serialize(_dismissedNotifications)); } catch { }
                 }
 
-                // Reload alerts with the correct dismissed set and update badge
-                await LoadAlerts();
+                // Single alert load for this page, after the dismissed set is known.
+                await LoadAlerts(_lifetimeCts.Token);
                 StateHasChanged();
             }
             catch { }
@@ -579,16 +626,17 @@
 
 
     private bool _isUpdatingAlerts;
-    private async Task LoadAlerts()
+    private async Task LoadAlerts(CancellationToken ct = default)
     {
         if (_isUpdatingAlerts) return;
+        _isUpdatingAlerts = true;
         try
         {
-            _isUpdatingAlerts = true;
             _notifications.Clear();
             var seenKeys = new HashSet<string>(); 
             
             var authState = await AuthService.GetAuthenticationStateAsync();
+            ct.ThrowIfCancellationRequested();
             var user = authState.User;
             if (user?.Identity?.IsAuthenticated != true) return;
 
@@ -597,6 +645,7 @@
             try
             {
                 var dbAlerts = await OrgService.GetActiveAlertsAsync();
+                ct.ThrowIfCancellationRequested();
                 foreach (var alert in dbAlerts)
                 {
                     var businessKey = $"{alert.EntityId}_{alert.Title}";
@@ -621,6 +670,7 @@
             try
             {
                 var wfAlerts = await OrgService.GetWorkflowAlertsAsync();
+                ct.ThrowIfCancellationRequested();
                 foreach (var alert in wfAlerts)
                 {
                     if (_dismissedNotifications.Contains(alert.EntityId ?? "")) continue;
@@ -657,6 +707,7 @@
 
             _alertCount = _notifications.Count;
         }
+        catch (OperationCanceledException) { /* navigation / dispose */ }
         catch { /* Fallback for pre-rendering */ }
         finally { _isUpdatingAlerts = false; }
     }
@@ -702,6 +753,10 @@
     public void Dispose() 
     { 
         ThemeService.OnChange -= HandleThemeChanged;
-        OrgService.OnDataChanged -= HandleDataChanged;
+        OrgService.OnDataChanged -= OnOrgDataChanged;
+        _debounceCts?.Cancel();
+        _debounceCts?.Dispose();
+        _lifetimeCts.Cancel();
+        _lifetimeCts.Dispose();
     }
 }

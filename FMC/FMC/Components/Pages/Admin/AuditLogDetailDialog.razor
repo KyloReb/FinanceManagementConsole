@@ -43,7 +43,7 @@
                 {
                     <div class="fmc-audit-detail-row highlight" style="@($"border-left: 4px solid {_accentColor}; background:{_accentBg}; border-radius:10px; padding:12px 16px;")">
                         <MudText Typo="Typo.caption" Style="font-weight:900; opacity:0.6; text-transform:uppercase; letter-spacing:0.06em;">Amount</MudText>
-                        <MudText Typo="Typo.h5" Style="@($"font-family:'JetBrains Mono',monospace; font-weight:900; color:{_accentColor};")">
+                        <MudText Typo="Typo.h5" Style="@($"font-family:'Roboto Mono',monospace; font-weight:900; color:{_accentColor};")">
                             @(_isCredit ? "+" : _isDebit ? "−" : "")@Log.Amount?.ToString("N2")
                         </MudText>
                     </div>
@@ -107,7 +107,7 @@
                                 <MudIcon Icon="@Icons.Material.Filled.Router" Style="font-size:0.8rem; margin-right:4px; opacity:0.6;" />
                                 <div>
                                     <MudText Typo="Typo.caption" Style="font-weight:900; opacity:0.5; text-transform:uppercase; font-size:0.6rem; letter-spacing:0.06em;">IP Address</MudText>
-                                    <MudText Typo="Typo.body2" Style="font-weight:800; font-family:'JetBrains Mono',monospace;">@Log.IpAddress</MudText>
+                                    <MudText Typo="Typo.body2" Style="font-weight:800; font-family:'Roboto Mono',monospace;">@Log.IpAddress</MudText>
                                 </div>
                             </div>
                         }
@@ -227,7 +227,7 @@
 
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("═══════════════════════════════════════════════════════");
-        sb.AppendLine("         FORENSIC AUDIT LOG EXPORT — FMC SYSTEM");
+        sb.AppendLine("         ACTIVITY LOG EXPORT — FMC SYSTEM");
         sb.AppendLine("═══════════════════════════════════════════════════════");
         sb.AppendLine();
         sb.AppendLine($"Log ID       : #{Log.Id}");

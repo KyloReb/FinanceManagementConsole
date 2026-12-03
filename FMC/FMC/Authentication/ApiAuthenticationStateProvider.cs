@@ -48,7 +48,7 @@ public class ApiAuthenticationStateProvider : AuthenticationStateProvider
         var currentContext = _httpContextAccessor.HttpContext;
         var hasValidContext = currentContext != null && currentContext.Request != null;
         var location = hasValidContext ? "Server/Pre-render" : "Circuit/WASM";
-        
+
         Console.WriteLine($"[AuthProv] [{_instanceId}] Resolve Context: {location}");
 
         try
@@ -72,7 +72,8 @@ public class ApiAuthenticationStateProvider : AuthenticationStateProvider
             // 1. Priority: Cookies (Only available during Server Pre-rendering)
             if (hasValidContext)
             {
-                try {
+                try
+                {
                     token = currentContext?.Request?.Cookies?["authToken"];
                     if (!string.IsNullOrEmpty(token))
                     {
@@ -88,7 +89,8 @@ public class ApiAuthenticationStateProvider : AuthenticationStateProvider
                             return CreateAuthStateFromToken(token);
                         }
                     }
-                } catch { /* Context might be partially initialized */ }
+                }
+                catch { /* Context might be partially initialized */ }
             }
 
             // 2. Secondary: PersistentComponentState (Bridge between Server -> Client)
@@ -124,7 +126,6 @@ public class ApiAuthenticationStateProvider : AuthenticationStateProvider
         }
     }
 
-    /// <summary>Returns true if the JWT token is expired (with a 10-second buffer).</summary>
     private static bool IsTokenExpired(string token)
     {
         if (string.IsNullOrWhiteSpace(token)) return true;

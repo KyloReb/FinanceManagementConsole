@@ -304,7 +304,7 @@
                                                 <MudTd Style="text-align:right;">
                                                     @if (context.Amount.HasValue)
                                                     {
-                                                        <span class="fmc-amount @(context.Amount >= 0 ? "credit" : "debit")" style="font-family:'JetBrains Mono',monospace; font-weight:800; font-size:0.82rem;">
+                                                        <span class="fmc-amount @(context.Amount >= 0 ? "credit" : "debit")" style="font-family:'Roboto Mono',monospace; font-weight:800; font-size:0.82rem;">
                                                             @(context.Amount >= 0 ? "+" : "")₱@(Math.Abs(context.Amount.Value).ToString("N2"))
                                                         </span>
                                                     }
@@ -400,7 +400,7 @@
                                                     </div>
                                                 @if (e.Amount.HasValue)
                                                 {
-                                                    <span class="fmc-amount @(e.Amount >= 0 ? "credit" : "debit")" style="font-family:'JetBrains Mono',monospace; font-weight:900; font-size:0.85rem;">
+                                                    <span class="fmc-amount @(e.Amount >= 0 ? "credit" : "debit")" style="font-family:'Roboto Mono',monospace; font-weight:900; font-size:0.85rem;">
                                                         @(e.Amount >= 0 ? "+" : "")₱@(Math.Abs(e.Amount.Value).ToString("N2"))
                                                     </span>
                                                 }
@@ -762,7 +762,7 @@
         else if (e.SourceAuditLog != null)
         {
             var parameters = new DialogParameters { ["Log"] = e.SourceAuditLog };
-            await DialogService.ShowAsync<FMC.Components.Pages.Admin.Dialogs.AuditDetailDialog>("Forensic Trace", parameters, new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+            await DialogService.ShowAsync<FMC.Components.Pages.Admin.Dialogs.AuditDetailDialog>("Transaction details", parameters, new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
         }
     }
 

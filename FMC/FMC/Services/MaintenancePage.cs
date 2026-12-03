@@ -59,7 +59,7 @@ body {{ font-family:'Segoe UI',system-ui,-apple-system,sans-serif; display:flex;
 .logo {{ width:140px; height:auto; margin-bottom:24px; opacity:0.9; }}
 h1 {{ font-size:24px; font-weight:900; letter-spacing:-0.02em; margin-bottom:8px; }}
 p {{ font-size:14px; line-height:1.6; opacity:0.55; margin-bottom:12px; }}
-.countdown {{ font-size:48px; font-weight:900; color:#b8860b; font-family:'JetBrains Mono','Roboto Mono',monospace; margin:20px 0; letter-spacing:0.05em; }}
+.countdown {{ font-size:48px; font-weight:900; color:#b8860b; font-family:'Roboto Mono','Roboto Mono',monospace; margin:20px 0; letter-spacing:0.05em; }}
 .label {{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.12em; opacity:0.3; }}
 .contact {{ margin-top:24px; padding:14px 18px; border-radius:14px; border:1px solid; font-size:12px; line-height:1.5; opacity:0.65; }}
 .contact a {{ color:inherit; }}

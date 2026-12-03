@@ -143,7 +143,7 @@
     justify-content: space-between;
 }
 
-/* ── AUDIT FEED PANEL ───────────────────────────────────────── */
+/* â”€â”€ AUDIT FEED PANEL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .fmc-audit-surface {
     border-radius: 20px;
     border: 1px solid var(--mud-palette-divider);
@@ -177,7 +177,7 @@
 .fmc-audit-body { padding: 0; }
 .fmc-audit-list { display: flex; flex-direction: column; }
 
-/* ── Audit Row ── */
+/* â”€â”€ Audit Row â”€â”€ */
 .fmc-audit-item {
     display: flex;
     align-items: center;
@@ -209,10 +209,10 @@
 .fmc-audit-item.info   .fmc-audit-indicator { background: var(--mud-palette-info); }
 .fmc-audit-item.warning .fmc-audit-indicator { background: var(--mud-palette-warning); }
 
-/* ── Direction Icon ── */
+/* â”€â”€ Direction Icon â”€â”€ */
 .fmc-audit-type-icon { width: 22px; flex-shrink: 0; display: flex; justify-content: center; }
 
-/* ── Two-Row Body ── */
+/* â”€â”€ Two-Row Body â”€â”€ */
 .fmc-audit-body-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 
 .fmc-audit-row1 { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
@@ -243,7 +243,7 @@
 
 .fmc-audit-amt {
     font-weight: 900;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: 0.88rem;
     white-space: nowrap;
     flex-shrink: 0;
@@ -253,7 +253,7 @@
 .fmc-audit-amt.info   { color: var(--mud-palette-info)    !important; }
 .fmc-audit-amt.warning { color: var(--mud-palette-warning) !important; }
 
-/* ── Badge ── */
+/* â”€â”€ Badge â”€â”€ */
 .fmc-audit-badge {
     font-size: 0.52rem;
     font-weight: 900;
@@ -268,14 +268,14 @@
 .fmc-audit-badge.info   { background: rgba(var(--mud-palette-info-rgb),    0.12); color: var(--mud-palette-info); }
 .fmc-audit-badge.warning{ background: rgba(var(--mud-palette-warning-rgb), 0.12); color: var(--mud-palette-warning); }
 
-/* ── Footer ── */
+/* â”€â”€ Footer â”€â”€ */
 .fmc-audit-footer {
     padding: 12px;
     background-color: var(--mud-palette-background-grey);
     border-top: 1px solid var(--mud-palette-divider);
 }
 
-/* ── Mobile & Sidebar Overrides ── */
+/* â”€â”€ Mobile & Sidebar Overrides â”€â”€ */
 @media (max-width: 600px) or (min-width: 960px) {
     .fmc-audit-item   { padding: 12px 14px 12px 20px; gap: 10px; }
     .fmc-audit-entity-compact { max-width: 100%; font-size: 0.75rem !important; line-height: 1.2; font-weight: 800; }
@@ -315,7 +315,7 @@
 
 .fmc-suite-element .mud-icon-root { font-size: 1.1rem !important; }
 
-/* ── Premium Wallet Search ── */
+/* â”€â”€ Premium Wallet Search â”€â”€ */
 .fmc-wallet-search-wrapper { position: relative; width: 220px; display: flex; align-items: center; margin-left: 8px; }
 .fmc-wallet-search-icon { position: absolute; left: 14px; color: var(--mud-palette-text-secondary); opacity: 0.5; font-size: 1.1rem !important; z-index: 2; }
 .fmc-wallet-search-input { 
@@ -345,7 +345,7 @@
     box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
 }
 
-/* ── Subscriber Wallet Health Cards ── */
+/* â”€â”€ Subscriber Wallet Health Cards â”€â”€ */
 .fmc-wallet-health-list { 
     display: flex; 
     flex-direction: column; 
@@ -456,7 +456,7 @@
     border-left-style: solid;
 }
 
-/* ── Gauge Scrubber ── */
+/* â”€â”€ Gauge Scrubber â”€â”€ */
 .fmc-gauge-wrapper {
     position: relative;
     width: 100%;
@@ -508,7 +508,7 @@
 }
 .fmc-scrub-tip-amt {
     font-size: 0.8rem; font-weight: 900;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     color: var(--mud-palette-text-primary);
 }
 .fmc-scrub-tip-arrow {
@@ -668,7 +668,7 @@
 .fmc-status-dot.critical { background: var(--mud-palette-error); box-shadow: 0 0 8px var(--mud-palette-error); }
 .fmc-status-dot.warning  { background: var(--mud-palette-warning); box-shadow: 0 0 8px var(--mud-palette-warning); }
 
-/* ── System Activity Log Date Filter Toolbar ── */
+/* â”€â”€ System Activity Log Date Filter Toolbar â”€â”€ */
 .fmc-date-group {
     display: flex;
     gap: 2px;
@@ -795,10 +795,10 @@ html:not(.dark) ::deep .fmc-audit-item .tooltip-lbl {
     margin-bottom: 8px !important;
     opacity: 0.8 !important;
 }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.credit { color: #10b981 !important; }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.debit { color: #f43f5e !important; }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.info { color: #818cf8 !important; }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.warning { color: #f59e0b !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.credit { color: var(--fmc-credit) !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.debit { color: var(--fmc-debit) !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.info { color: var(--fmc-security) !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-header.warning { color: var(--fmc-warning) !important; }
 
 ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-body {
     display: flex !important;
@@ -823,12 +823,12 @@ html:not(.dark) ::deep .fmc-audit-item .tooltip-lbl {
     text-align: right !important;
 }
 ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.mono {
-    font-family: 'JetBrains Mono', monospace !important;
+    font-family: 'Roboto Mono', monospace !important;
     font-size: 0.68rem !important;
 }
 ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.highlighted-val {
     font-weight: 950 !important;
-    font-family: 'JetBrains Mono', monospace !important;
+    font-family: 'Roboto Mono', monospace !important;
     font-size: 0.76rem !important;
     color: #ffffff !important;
     text-shadow: 0 0 8px rgba(255, 255, 255, 0.12) !important;
@@ -837,10 +837,10 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.highlighted
     color: #000000 !important;
     text-shadow: none !important;
 }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.credit { color: #10b981 !important; }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.debit { color: #f43f5e !important; }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.info { color: #818cf8 !important; }
-::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.warning { color: #f59e0b !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.credit { color: var(--fmc-credit) !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.debit { color: var(--fmc-debit) !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.info { color: var(--fmc-security) !important; }
+::deep .fmc-audit-item .fmc-row-tooltip .tooltip-val.warning { color: var(--fmc-warning) !important; }
 
 ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     margin-top: 8px !important;
@@ -860,7 +860,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     color: rgba(0, 0, 0, 0.4) !important;
 }
 
-/* ── Mobile Wallet Health Section ── */
+/* â”€â”€ Mobile Wallet Health Section â”€â”€ */
 @media (max-width: 600px) {
     .fmc-main-surface.pa-8 {
         padding: 12px !important;
@@ -1072,7 +1072,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     }
 }
 
-/* ── Equal-Height Columns (Oversight | Pending) ── */
+/* â”€â”€ Equal-Height Columns (Oversight | Pending) â”€â”€ */
 .fmc-equal-row {
     display: flex;
     gap: 16px;
@@ -1084,6 +1084,12 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     min-height: 0;
     display: flex;
     flex-direction: column;
+}
+/* No oversight alerts: the pending panel takes the whole row instead of idling at half width. */
+.fmc-equal-row > .fmc-equal-col:only-child {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
 }
 .fmc-pending-panel {
 }
@@ -1133,7 +1139,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     margin-bottom: 0;
 }
 
-/* ── Premium Pending Panel ── */
+/* â”€â”€ Premium Pending Panel â”€â”€ */
 .fmc-pending-list {
     scrollbar-width: thin;
     scrollbar-color: var(--mud-palette-divider) transparent;
@@ -1228,7 +1234,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     color: inherit;
 }
 
-/* ── Home Dashboard Approve / Reject Buttons (full-width row) ── */
+/* â”€â”€ Home Dashboard Approve / Reject Buttons (full-width row) â”€â”€ */
 .fmc-home-approve-btn,
 .fmc-home-reject-btn {
     display: flex;
@@ -1292,7 +1298,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     font-size: 1rem !important;
 }
 
-/* ── Inline Feedback (Authorized / Rejected) ── */
+/* â”€â”€ Inline Feedback (Authorized / Rejected) â”€â”€ */
 .fmc-home-feedback {
     display: flex;
     align-items: center;
@@ -1378,7 +1384,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     100% { border-width: 2px; border-color: transparent; }
 }
 
-/* ── Premium Approve/Reject Full-Page Overlay ── */
+/* â”€â”€ Premium Approve/Reject Full-Page Overlay â”€â”€ */
 .fmc-home-overlay {
     position: fixed;
     inset: 0;
@@ -1460,7 +1466,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
 .fmc-home-overlay.success .fmc-home-overlay-btn { background-color: #059669 !important; color: #fff !important; }
 .fmc-home-overlay.rejected .fmc-home-overlay-btn { background-color: #BE123C !important; color: #fff !important; }
 
-/* ── Premium Search Pill (Wallet Health) ── */
+/* â”€â”€ Premium Search Pill (Wallet Health) â”€â”€ */
 .fmc-search-pill {
     display: flex;
     align-items: center;
@@ -1513,7 +1519,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     to { transform: scale(1) rotate(0); opacity: 1; }
 }
 
-/* ── Pending Count Badge ── */
+/* â”€â”€ Pending Count Badge â”€â”€ */
 .fmc-pending-count-badge {
     display: flex;
     flex-direction: column;
@@ -1530,7 +1536,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     font-weight: 950;
     line-height: 1;
     color: #B45309;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
 }
 .fmc-pending-count-lbl {
     font-size: 0.4rem;
@@ -1540,7 +1546,7 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
     color: #92400E;
     opacity: 0.5;
 }
-/* ── Pending Skeleton ── */
+/* â”€â”€ Pending Skeleton â”€â”€ */
 .fmc-pending-skel {
     border-radius: 4px;
     background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
@@ -1554,4 +1560,62 @@ html:not(.dark) ::deep .fmc-audit-item .fmc-row-tooltip .tooltip-footer {
 @keyframes pskel-shimmer {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
+}
+
+/* ── Bottom row balance: activity log ends with Infrastructure Health Pulse ── */
+.fmc-home-bottom-row {
+    align-items: stretch;
+}
+.fmc-home-bottom-row .fmc-activity-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.fmc-home-bottom-row .fmc-activity-col > .fmc-audit-surface {
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+}
+.fmc-home-bottom-row--admin .fmc-activity-col > .fmc-audit-surface {
+    max-height: 100%;
+}
+.fmc-home-bottom-row .fmc-activity-col .fmc-audit-scroll-area {
+    flex: 1;
+}
+
+/* ── Activity log page control ── */
+.fmc-activity-pager {
+    border-top: 1px solid var(--mud-palette-divider);
+    padding: 8px 16px;
+    gap: 8px;
+}
+.fmc-activity-pager-info {
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: 'Roboto Mono', monospace;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-activity-pager-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid var(--mud-palette-divider);
+    background: var(--mud-palette-background-grey);
+    color: var(--mud-palette-text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+.fmc-activity-pager-btn:hover:not(:disabled) {
+    background: var(--mud-palette-action-default-hover);
+}
+.fmc-activity-pager-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+.fmc-activity-pager-btn:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
 }

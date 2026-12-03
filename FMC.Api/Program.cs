@@ -42,8 +42,26 @@ builder.Services.AddExceptionHandler<FMC.Api.Middleware.GlobalExceptionHandler>(
 builder.Services.AddProblemDetails();
 
 // 1. CORS Configuration (P1 #4)
-var allowedOrigins = builder.Configuration.GetSection("CorsSettings:AllowedOrigins").Get<string[]>() 
+var allowedOrigins = builder.Configuration.GetSection("CorsSettings:AllowedOrigins").Get<string[]>()
                      ?? new[] { "https://localhost:7027" };
+
+// During development, also allow common localhost variants so the Blazor host (HTTP/HTTPS or 127.0.0.1)
+// can call the API without CORS rejections when running from different schemes/hosts.
+if (builder.Environment.IsDevelopment())
+{
+    var devList = new List<string>(allowedOrigins);
+    void AddIfMissing(string origin)
+    {
+        if (!devList.Contains(origin, StringComparer.OrdinalIgnoreCase)) devList.Add(origin);
+    }
+
+    AddIfMissing("https://localhost:7027");
+    AddIfMissing("http://localhost:7027");
+    AddIfMissing("https://127.0.0.1:7027");
+    AddIfMissing("http://127.0.0.1:7027");
+
+    allowedOrigins = devList.ToArray();
+}
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FmcCorsPolicy", policy =>
@@ -126,6 +144,17 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.AllowedForNewUsers = true;
+
+    // PASSWORD SETTINGS — align with the UI contract ("Minimum 6 characters").
+    // The default Identity policy requires uppercase, lowercase, digit AND a
+    // non-alphanumeric symbol, which silently rejects otherwise-valid passwords
+    // during reset/change flows. Keep it simple and consistent with the UI.
+    options.Password.RequiredLength = 6;
+    options.Password.RequiredUniqueChars = 1;
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
 })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
@@ -170,12 +199,13 @@ builder.Services.AddAuthentication(options =>
     {
         ValidateIssuer = true,
         ValidateAudience = true,
-        ValidateLifetime = true,
+        ValidateLifetime = false,
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtSettings.Issuer,
         ValidAudience = jwtSettings.Audience,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret))
     };
+
 });
 
 // RBAC Authorization Policies

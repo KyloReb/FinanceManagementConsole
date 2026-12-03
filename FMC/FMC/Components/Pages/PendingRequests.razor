@@ -567,7 +567,7 @@
 
 <style>
     :root {
-        --fmc-font-premium: 'Inter', -apple-system, sans-serif;
+        --fmc-font-premium: 'Outfit', -apple-system, sans-serif;
     }
     .fmc-light-mode {
         --fmc-premium-primary: #92400E;
@@ -944,7 +944,7 @@
     .fmc-raw-date {
         background: transparent;
         border: none;
-        font-family: 'JetBrains Mono', monospace;
+        font-family: 'Roboto Mono', monospace;
         font-size: 0.7rem;
         font-weight: 800;
         color: var(--mud-palette-text-primary);
@@ -1643,7 +1643,7 @@
         if (result is not null && !result.Canceled && result.Data is UserDto selectedUser)
         {
             var adjustParams = new DialogParameters { ["User"] = selectedUser, ["IsCredit"] = isCredit };
-            var adjustDialog = await DialogService.ShowAsync<UserBalanceDialog>("Initiate Settlement", adjustParams, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+            var adjustDialog = await DialogService.ShowAsync<UserBalanceDialog>("Record transaction", adjustParams, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
             var adjustResult = await adjustDialog.Result;
             
             if (adjustResult is not null && !adjustResult.Canceled)
@@ -1847,7 +1847,7 @@
         
         if (isLiquidityError)
         {
-            _errorSubtext = $"The organization's corporate float does not have enough balance to cover this settlement{batchNote}. Contact your SuperAdmin to top-up the wallet.";
+            _errorSubtext = $"The organization's available balance is too low to cover this settlement{batchNote}. Contact your SuperAdmin to top-up the wallet.";
         }
         else
         {

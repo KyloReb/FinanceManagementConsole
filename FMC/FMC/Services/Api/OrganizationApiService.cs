@@ -25,7 +25,7 @@ public class OrganizationApiService
     /// </summary>
     public async Task<List<OrganizationDto>> GetOrganizationsAsync()
     {
-        return await _httpClient.GetFromJsonAsync<List<OrganizationDto>>($"api/organizations?_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<OrganizationDto>>("api/organizations") ?? new();
     }
 
     /// <summary>
@@ -38,7 +38,7 @@ public class OrganizationApiService
     /// </summary>
     public async Task<OrganizationDto?> GetByIdAsync(Guid id)
     {
-        var response = await _httpClient.GetAsync($"api/organizations/{id}?_t={DateTime.UtcNow.Ticks}");
+        var response = await _httpClient.GetAsync($"api/organizations/{id}");
         if (!response.IsSuccessStatusCode) return null;
 
         return await response.Content.ReadFromJsonAsync<OrganizationDto>();
@@ -76,7 +76,7 @@ public class OrganizationApiService
     /// </summary>
     public async Task<List<FMC.Shared.DTOs.User.UserDto>> GetUsersAsync(Guid id)
     {
-        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.User.UserDto>>($"api/organizations/{id}/users?_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.User.UserDto>>($"api/organizations/{id}/users") ?? new();
     }
 
     public async Task<bool> AdjustBalanceAsync(Guid id, decimal amount, string label)
@@ -112,7 +112,7 @@ public class OrganizationApiService
     /// </summary>
     public async Task<OrganizationDashboardMetricsDto?> GetOrganizationMetricsAsync(Guid organizationId)
     {
-        var response = await _httpClient.GetAsync($"api/organizations/{organizationId}/dashboard-metrics?_t={DateTime.UtcNow.Ticks}");
+        var response = await _httpClient.GetAsync($"api/organizations/{organizationId}/dashboard-metrics");
         if (!response.IsSuccessStatusCode) return null;
         
         return await response.Content.ReadFromJsonAsync<OrganizationDashboardMetricsDto>();
@@ -123,7 +123,7 @@ public class OrganizationApiService
     /// </summary>
     public async Task<List<FMC.Shared.DTOs.Admin.AuditLogDto>> GetRecentAuditLogsAsync(int count = 20, string? category = null)
     {
-        string url = $"api/audit/logs?count={count}&_t={DateTime.UtcNow.Ticks}";
+        string url = $"api/audit/logs?count={count}";
         if (!string.IsNullOrEmpty(category)) url += $"&category={category}";
         
         return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.Admin.AuditLogDto>>(url) ?? new();
@@ -137,12 +137,12 @@ public class OrganizationApiService
 
     public async Task<List<FMC.Shared.DTOs.Admin.SystemAlertDto>> GetActiveAlertsAsync()
     {
-        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.Admin.SystemAlertDto>>($"api/alerts/active?_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.Admin.SystemAlertDto>>("api/alerts/active") ?? new();
     }
 
     public async Task<int> GetUnresolvedAlertCountAsync()
     {
-        return await _httpClient.GetFromJsonAsync<int>($"api/alerts/count?_t={DateTime.UtcNow.Ticks}");
+        return await _httpClient.GetFromJsonAsync<int>("api/alerts/count");
     }
 
     public async Task<bool> ResolveAlertAsync(long id)
@@ -153,7 +153,7 @@ public class OrganizationApiService
 
     public async Task<List<FMC.Shared.DTOs.Admin.SystemAlertDto>> GetWorkflowAlertsAsync()
     {
-        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.Admin.SystemAlertDto>>($"api/users/workflow-alerts?_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.Admin.SystemAlertDto>>("api/users/workflow-alerts") ?? new();
     }
 
     /// <summary>
@@ -221,7 +221,7 @@ public class OrganizationApiService
     /// </summary>
     public async Task<List<FMC.Shared.DTOs.TransactionDto>> GetOrganizationTransactionsAsync(Guid orgId, string? status = null, int count = 50)
     {
-        string url = $"api/users/organizations/{orgId}/transactions?count={count}&_t={DateTime.UtcNow.Ticks}";
+        string url = $"api/users/organizations/{orgId}/transactions?count={count}";
         if (!string.IsNullOrEmpty(status)) url += $"&status={status}";
         
         return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.TransactionDto>>(url) ?? new();
@@ -229,7 +229,7 @@ public class OrganizationApiService
 
     public async Task<List<FMC.Shared.DTOs.TransactionDto>> SearchTransactionsAsync(Guid orgId, DateTime? fromDate = null, DateTime? toDate = null, string? category = null, string? status = null, int count = 2000)
     {
-        var qb = new List<string> { $"count={count}", $"_t={DateTime.UtcNow.Ticks}" };
+        var qb = new List<string> { $"count={count}" };
         if (!string.IsNullOrEmpty(status)) qb.Add($"status={Uri.EscapeDataString(status)}");
         if (fromDate.HasValue) qb.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
         if (toDate.HasValue) qb.Add($"toDate={toDate.Value:yyyy-MM-dd}");
@@ -240,12 +240,12 @@ public class OrganizationApiService
 
     public async Task<List<FMC.Shared.DTOs.TransactionDto>> GetPendingTransactionsAsync(Guid orgId)
     {
-        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.TransactionDto>>($"api/users/organizations/{orgId}/pending-transactions?_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.TransactionDto>>($"api/users/organizations/{orgId}/pending-transactions") ?? new();
     }
 
     public async Task<List<FMC.Shared.DTOs.TransactionDto>> GetTodayTransactionsAsync(Guid orgId)
     {
-        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.TransactionDto>>($"api/users/organizations/{orgId}/today-transactions?_t={DateTime.UtcNow.Ticks}") ?? new();
+        return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.TransactionDto>>($"api/users/organizations/{orgId}/today-transactions") ?? new();
     }
 
     /// <summary>

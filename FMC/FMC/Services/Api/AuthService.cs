@@ -90,6 +90,7 @@ public class AuthService
     public async Task<ForgotPasswordResponseDto?> ForgotPassword(ForgotPasswordRequestDto request)
     {
         var response = await _httpClient.PostAsJsonAsync("api/auth/forgot-password", request);
+        Console.WriteLine($"[AuthService.ForgotPassword] HTTP {(int)response.StatusCode} {response.ReasonPhrase}");
         if (!response.IsSuccessStatusCode) return null;
         
         var content = await response.Content.ReadFromJsonAsync<ForgotPasswordResponseDto>();
@@ -99,6 +100,8 @@ public class AuthService
     public async Task<bool> ResetPassword(ResetPasswordRequestDto request)
     {
         var response = await _httpClient.PostAsJsonAsync("api/auth/reset-password", request);
+        var body = await response.Content.ReadAsStringAsync();
+        Console.WriteLine($"[AuthService.ResetPassword] HTTP {(int)response.StatusCode} {response.ReasonPhrase} Body={body}");
         return response.IsSuccessStatusCode;
     }
 

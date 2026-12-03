@@ -12,7 +12,7 @@
 @implements IAsyncDisposable
 @implements IBrowserViewportObserver
 
-<PageTitle>Audit Intelligence | FMC</PageTitle>
+<PageTitle>Audit Trail | FMC</PageTitle>
 
 <style>
     /* Absolute Symmetrical Centered Forensic Tooltip - Bypassing Blazor Isolation & CSS Caching */
@@ -30,7 +30,9 @@
         position: absolute !important;
         bottom: 115% !important;
         left: 50% !important;
-        width: 320px !important;
+        width: min(320px, 100%) !important;
+        max-width: calc(100% - 16px) !important;
+        box-sizing: border-box !important;
         background: #1E1E1E !important; /* Solid Premium Dark Background in Dark Mode */
         border: 1px solid rgba(var(--mud-palette-primary-rgb), 0.25) !important;
         border-radius: 12px !important;
@@ -88,9 +90,9 @@
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; 
         display: inline-block !important;
     }
-    .fmc-premium-table .fmc-ledger-bar.credit { background-color: #10b981 !important; }
-    .fmc-premium-table .fmc-ledger-bar.debit { background-color: #f43f5e !important; }
-    .fmc-premium-table .fmc-ledger-bar.security { background-color: #818cf8 !important; }
+    .fmc-premium-table .fmc-ledger-bar.credit { background-color: var(--fmc-credit) !important; }
+    .fmc-premium-table .fmc-ledger-bar.debit { background-color: var(--fmc-debit) !important; }
+    .fmc-premium-table .fmc-ledger-bar.security { background-color: var(--fmc-security) !important; }
     .fmc-premium-table .fmc-ledger-bar.neutral { background-color: #9ca3af !important; }
     
     html:not(.dark) .fmc-premium-table .fmc-ledger-bar.credit { background-color: #059669 !important; }
@@ -117,20 +119,24 @@
         margin-bottom: 8px !important;
         opacity: 0.8 !important;
     }
-    .fmc-row-tooltip .tooltip-header.credit { color: #10b981 !important; }
-    .fmc-row-tooltip .tooltip-header.debit { color: #f43f5e !important; }
-    .fmc-row-tooltip .tooltip-header.security { color: #818cf8 !important; }
+    .fmc-row-tooltip .tooltip-header.credit { color: var(--fmc-credit) !important; }
+    .fmc-row-tooltip .tooltip-header.debit { color: var(--fmc-debit) !important; }
+    .fmc-row-tooltip .tooltip-header.security { color: var(--fmc-security) !important; }
     .fmc-row-tooltip .tooltip-header.neutral { color: #9ca3af !important; }
 
     .fmc-row-tooltip .tooltip-body {
         display: flex !important;
         flex-direction: column !important;
         gap: 5px !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
     }
     .fmc-row-tooltip .tooltip-row {
         display: flex !important;
         justify-content: space-between !important;
         align-items: center !important;
+        gap: 8px !important;
+        min-width: 0 !important;
         font-size: 0.72rem !important;
     }
     .fmc-row-tooltip .tooltip-lbl {
@@ -138,19 +144,24 @@
         color: rgba(255, 255, 255, 0.38) !important;
         font-size: 0.68rem !important;
         letter-spacing: 0.02em !important;
+        flex-shrink: 0 !important;
     }
     .fmc-row-tooltip .tooltip-val {
         font-weight: 750 !important;
         color: rgba(255, 255, 255, 0.9) !important;
         text-align: right !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
     }
     .fmc-row-tooltip .tooltip-val.mono {
-        font-family: 'JetBrains Mono', monospace !important;
+        font-family: 'Roboto Mono', monospace !important;
         font-size: 0.68rem !important;
     }
     .fmc-row-tooltip .tooltip-val.highlighted-val {
         font-weight: 950 !important;
-        font-family: 'JetBrains Mono', monospace !important;
+        font-family: 'Roboto Mono', monospace !important;
         font-size: 0.76rem !important;
         color: #ffffff !important;
         text-shadow: 0 0 8px rgba(255, 255, 255, 0.12) !important;
@@ -159,9 +170,9 @@
         color: #000000 !important;
         text-shadow: none !important;
     }
-    .fmc-row-tooltip .tooltip-val.credit { color: #10b981 !important; }
-    .fmc-row-tooltip .tooltip-val.debit { color: #f43f5e !important; }
-    .fmc-row-tooltip .tooltip-val.security { color: #818cf8 !important; }
+    .fmc-row-tooltip .tooltip-val.credit { color: var(--fmc-credit) !important; }
+    .fmc-row-tooltip .tooltip-val.debit { color: var(--fmc-debit) !important; }
+    .fmc-row-tooltip .tooltip-val.security { color: var(--fmc-security) !important; }
     .fmc-row-tooltip .tooltip-val.neutral { color: #9ca3af !important; }
 
     .fmc-row-tooltip .tooltip-footer {
@@ -190,8 +201,8 @@
         <div class="d-flex align-center">
             <div class="fmc-audit-bar mr-4"></div>
             <div>
-                <MudText Typo="Typo.h4" Class="fmc-audit-hero-text">Audit Intelligence Explorer</MudText>
-                <MudText Typo="Typo.body1" Class="fmc-audit-subtitle d-none d-sm-block">Securing the network through forensic visibility and financial compliance.</MudText>
+                <MudText Typo="Typo.h4" Class="fmc-audit-hero-text">Audit Trail</MudText>
+                <MudText Typo="Typo.body1" Class="fmc-audit-subtitle d-none d-sm-block">Review account activity and financial compliance.</MudText>
             </div>
         </div>
     </div>
@@ -205,8 +216,8 @@
                  <div class="d-flex align-center">
                     <div class="fmc-header-icon mr-4"><MudIcon Icon="@Icons.Material.Filled.Search" Color="Color.Primary" /></div>
                     <div class="mr-6">
-                        <MudText Typo="Typo.h6" Style="font-weight: 800; letter-spacing: -0.01em;">Forensic Query</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Filter the intelligence stream</MudText>
+                        <MudText Typo="Typo.h6" Style="font-weight: 800; letter-spacing: -0.01em;">Recent activity</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Filter activity</MudText>
                     </div>
                 </div>
 
@@ -359,7 +370,7 @@
                         <MudTh><MudTableSortLabel SortBy="new Func<AuditLogDto, object>(x => x.Action)">EVENT IDENTITY</MudTableSortLabel></MudTh>
                         <MudTh><MudTableSortLabel SortBy="new Func<AuditLogDto, object>(x => x.EntityName ?? x.Organization ?? string.Empty)">CONTEXT</MudTableSortLabel></MudTh>
                         <MudTh Style="text-align:right;"><MudTableSortLabel SortBy="new Func<AuditLogDto, object>(x => x.Amount ?? 0m)">MAGNITUDE</MudTableSortLabel></MudTh>
-                        <MudTh>TELEMETRY</MudTh>
+                        <MudTh>IP / DEVICE</MudTh>
                     </HeaderContent>
                     <RowTemplate>
                         @{
@@ -394,7 +405,7 @@
                             <div class="fmc-row-tooltip">
                                 <div class="tooltip-header @(isCredit ? "credit" : (isDebit ? "debit" : (isSecurity ? "security" : "neutral")))">
                                     <MudIcon Icon="@icon" Size="Size.Small" Class="mr-1" />
-                                    <span>FORENSIC TELEMETRY STREAM</span>
+                                    <span>RECENT ACTIVITY</span>
                                 </div>
                                 <div class="tooltip-body">
                                     <div class="tooltip-row">
@@ -406,7 +417,7 @@
                                         <span class="tooltip-val">@(string.IsNullOrWhiteSpace(context.EntityName) || context.EntityName == "N/A" ? (context.Organization ?? "System Core Gateway") : context.EntityName)</span>
                                     </div>
                                     <div class="tooltip-row">
-                                        <span class="tooltip-lbl">TELEMETRY ENDPOINT:</span>
+                                        <span class="tooltip-lbl">IP ADDRESS:</span>
                                         <span class="tooltip-val mono">@(context.IpAddress ?? "::1 (Local Loopback)")</span>
                                     </div>
                                     <div class="tooltip-row">
@@ -428,7 +439,7 @@
                                 </div>
                                 <div class="tooltip-footer">
                                     <MudIcon Icon="@Icons.Material.Filled.Fingerprint" Size="Size.Small" Class="mr-1" style="font-size: 0.6rem;" />
-                                    <span>CLICK ROW FOR FULL EVENT LEDGER TRACE</span>
+                                    <span>CLICK ROW FOR TRANSACTION DETAILS</span>
                                 </div>
                             </div>
 
@@ -458,7 +469,7 @@
                          <MudTd Style="text-align:right">
                             @if (context.Amount.HasValue)
                             {
-                                <MudText Style="font-weight:950; font-family:'JetBrains Mono',monospace; font-size:1.15rem;" 
+                                <MudText Style="font-weight:950; font-family:'Roboto Mono',monospace; font-size:1.15rem;" 
                                          Color="@(isCredit ? Color.Success : Color.Error)">
                                     @(isCredit ? "+" : "-")₱@(Math.Abs(context.Amount.Value).ToString("N2"))
                                 </MudText>
@@ -470,7 +481,7 @@
                         </MudTd>
                         <MudTd>
                             <div class="d-flex flex-column">
-                                <MudText Style="font-size:0.65rem; font-family:'JetBrains Mono',monospace; font-weight:700;">@context.IpAddress</MudText>
+                                <MudText Style="font-size:0.65rem; font-family:'Roboto Mono',monospace; font-weight:700;">@context.IpAddress</MudText>
                                 <MudText Typo="Typo.caption" Style="font-size:0.55rem; opacity:0.6; font-weight:800;" Class="text-truncate">@context.Device</MudText>
                             </div>
                         </MudTd>
@@ -486,7 +497,7 @@
                                 <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="fmc-premium-empty-icon" />
                             </div>
 
-                            <MudText Typo="Typo.h6" Class="fmc-empty-title fmc-gradient-text" Style="font-weight: 900; letter-spacing: -0.02em;">No Matching Forensic Traces</MudText>
+                            <MudText Typo="Typo.h6" Class="fmc-empty-title fmc-gradient-text" Style="font-weight: 900; letter-spacing: -0.02em;">No matching records</MudText>
                             
                             @if (!string.IsNullOrWhiteSpace(_searchString))
                             {
@@ -517,7 +528,7 @@
                             <div class="fmc-end-of-stream-wrap" style="padding: 20px 0;">
                                 <div class="fmc-end-indicator">
                                     <div class="fmc-end-line"></div>
-                                    <span class="fmc-end-text">END OF FORENSIC AUDIT STREAM</span>
+                                    <span class="fmc-end-text">END OF ACTIVITY</span>
                                     <div class="fmc-end-line"></div>
                                 </div>
                             </div>
@@ -540,7 +551,7 @@
                         <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="fmc-premium-empty-icon" />
                     </div>
 
-                    <MudText Typo="Typo.h6" Class="fmc-empty-title fmc-gradient-text" Style="font-weight: 900; letter-spacing: -0.02em;">No Forensic Traces</MudText>
+                    <MudText Typo="Typo.h6" Class="fmc-empty-title fmc-gradient-text" Style="font-weight: 900; letter-spacing: -0.02em;">No matching records</MudText>
                     
                     @if (!string.IsNullOrWhiteSpace(_searchString))
                     {
@@ -606,14 +617,14 @@
                                     <div class="text-right">
                                         @if (log.Amount.HasValue)
                                         {
-                                            <MudText Style="font-weight:950; font-family:'JetBrains Mono',monospace; font-size:0.8rem;" 
+                                            <MudText Style="font-weight:950; font-family:'Roboto Mono',monospace; font-size:0.8rem;" 
                                                      Color="@(isCredit ? Color.Success : Color.Error)">
                                                 @(isCredit ? "+" : "-")₱@(Math.Abs(log.Amount.Value).ToString("N0"))
                                             </MudText>
                                         }
                                         else
                                         {
-                                             <MudText Style="font-size:0.7rem; font-weight:950; opacity:0.3;">TRACE ONLY</MudText>
+                                             <MudText Style="font-size:0.7rem; font-weight:950; opacity:0.3;">DETAILS ONLY</MudText>
                                         }
                                     </div>
                                 </div>
@@ -735,7 +746,7 @@
     {
         var parameters = new DialogParameters<AuditDetailDialog> { { x => x.Log, log } };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
-        DialogService.ShowAsync<AuditDetailDialog>("Forensic Data Trace", parameters, options);
+        DialogService.ShowAsync<AuditDetailDialog>("Transaction details", parameters, options);
     }
 
     private async Task PerformSearch()
@@ -751,7 +762,7 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Forensic Retrieval Error: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Couldn't load activity: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -805,7 +816,7 @@
     private string GetActiveFilterString()
     {
         var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(_searchString)) parts.Add($"Query: '{_searchString.Trim()}'");
+        if (!string.IsNullOrWhiteSpace(_searchString)) parts.Add($"Search: '{_searchString.Trim()}'");
         parts.Add($"Category: {(_query.Category?.ToUpper() ?? "ALL")}");
         parts.Add($"Date: {_dateRange.Start:MM/dd/yyyy} to {(_dateRange.End ?? DateTime.Today):MM/dd/yyyy}");
         return string.Join(" | ", parts);
@@ -815,18 +826,18 @@
     {
         var filteredData = _table?.FilteredItems?.ToList() ?? _searchResult.Items.Where(FilterFunc).ToList();
         if (!filteredData.Any()) return;
-        var bytes = ReportService.GenerateAuditExcel("Forensic Intelligence Log", filteredData, GetActiveFilterString());
-        await DownloadFile("AuditIntelligence.xlsx", bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        Snackbar.Add("Forensic log exported as Excel successfully.", Severity.Success);
+        var bytes = ReportService.GenerateAuditExcel("Activity log", filteredData, GetActiveFilterString());
+        await DownloadFile("AuditTrail.xlsx", bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        Snackbar.Add("Activity log exported as Excel successfully.", Severity.Success);
     }
 
     private async Task ExportPdf()
     {
         var filteredData = _table?.FilteredItems?.ToList() ?? _searchResult.Items.Where(FilterFunc).ToList();
         if (!filteredData.Any()) return;
-        var bytes = ReportService.GenerateAuditPdf("Forensic Intelligence Log", filteredData, GetActiveFilterString());
-        await DownloadFile("AuditIntelligence.pdf", bytes, "application/pdf");
-        Snackbar.Add("Forensic log exported as PDF successfully.", Severity.Success);
+        var bytes = ReportService.GenerateAuditPdf("Activity log", filteredData, GetActiveFilterString());
+        await DownloadFile("AuditTrail.pdf", bytes, "application/pdf");
+        Snackbar.Add("Activity log exported as PDF successfully.", Severity.Success);
     }
 
     private async Task ResetSearchFilters()

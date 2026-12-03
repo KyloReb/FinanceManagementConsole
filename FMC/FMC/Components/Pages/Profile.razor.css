@@ -273,7 +273,7 @@
 /* Account number pill */
 .fmc-acct-chip {
     font-size: 0.7rem;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-weight: 800;
     padding: 5px 14px;
     border-radius: 10px;
@@ -341,7 +341,7 @@
 .fmc-balance-container { padding: 8px 0; }
 
 .fmc-balance-amount {
-    font-family: 'JetBrains Mono', monospace !important;
+    font-family: 'Roboto Mono', monospace !important;
     font-weight: 800 !important;
     line-height: 1.1 !important;
     font-size: clamp(1.2rem, 3.5vw, 2.4rem) !important;
@@ -809,7 +809,7 @@
 .fmc-raw-date {
     background: transparent;
     border: none;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: 0.7rem;
     font-weight: 800;
     color: var(--mud-palette-text-primary);

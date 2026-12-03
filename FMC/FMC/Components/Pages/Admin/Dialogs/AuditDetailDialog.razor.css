@@ -92,7 +92,7 @@
 
 /* Masked account number shown beneath entity name */
 .fmc-flow-acct {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: clamp(0.55rem, 2vw, 0.65rem);
     color: var(--mud-palette-text-secondary);
     opacity: 0.6;
@@ -315,7 +315,7 @@
 
 /* Gradient text for the monetary amount inside the badge */
 .fmc-flow-amount {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-weight: 900;
     font-size: 0.7rem;
     background: linear-gradient(

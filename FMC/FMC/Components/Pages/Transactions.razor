@@ -37,7 +37,7 @@
                  <div class="d-flex align-center">
                     <div class="fmc-header-icon mr-4"><MudIcon Icon="@Icons.Material.Filled.HistoryEdu" Color="Color.Primary" /></div>
                     <div class="mr-6">
-                        <MudText Typo="Typo.h6" Style="font-weight: 800; letter-spacing: -0.01em;">Forensic Settlement History</MudText>
+                        <MudText Typo="Typo.h6" Style="font-weight: 800; letter-spacing: -0.01em;">Recent activity</MudText>
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">Authorized audit stream of financial adjustments</MudText>
                     </div>
                 </div>
@@ -45,7 +45,7 @@
                 <div class="fmc-identity-search ml-auto" style="min-width: 320px;">
                     <div class="fmc-search-pill">
                         <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
-                        <input type="text" class="fmc-search-pill-input" placeholder="Search transactions..." 
+                        <input type="text" class="fmc-search-pill-input" placeholder="Search transactions..." aria-label="Search transactions"
                                value="@_searchString" @oninput="OnSearchChanged" />
                     </div>
                 </div>
@@ -66,12 +66,12 @@
                     <div class="fmc-custom-date-wrap">
                         <div class="fmc-date-input-box">
                             <span class="fmc-date-label">STARTING PERIOD</span>
-                            <input type="date" value="@(_startDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, true)' class="fmc-raw-date" />
+                            <input type="date" aria-label="Start date" value="@(_startDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, true)' class="fmc-raw-date" />
                         </div>
                         <div class="fmc-date-sep"></div>
                         <div class="fmc-date-input-box">
                             <span class="fmc-date-label">ENDING PERIOD</span>
-                            <input type="date" value="@(_endDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, false)' class="fmc-raw-date" />
+                            <input type="date" aria-label="End date" value="@(_endDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, false)' class="fmc-raw-date" />
                         </div>
                     </div>
                 </div>
@@ -192,7 +192,7 @@
                         </div>
                         <div class="tooltip-footer">
                             <MudIcon Icon="@Icons.Material.Filled.Fingerprint" Size="Size.Small" Class="mr-1" style="font-size: 0.6rem;" />
-                            <span>CLICK ROW FOR FULL EVENT LEDGER TRACE</span>
+                            <span>CLICK ROW FOR TRANSACTION DETAILS</span>
                         </div>
                     </div>
 
@@ -231,8 +231,8 @@
                         }
                         @if (!string.IsNullOrEmpty(acc))
                         {
-                            <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em;">
-                                @(acc == "BATCH_SUMMARY" ? "BATCH FORENSIC SUMMARY" : GetMaskedAccount(acc))
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family: 'Roboto Mono', monospace; letter-spacing: 0.05em;">
+                                @(acc == "BATCH_SUMMARY" ? "BATCH SUMMARY" : GetMaskedAccount(acc))
                             </MudText>
                         }
                     </div>
@@ -269,8 +269,8 @@
                 <div class="fmc-empty-state">
                     <div class="fmc-empty-glow"></div>
                     <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="fmc-empty-icon" />
-                    <MudText Typo="Typo.h6" Class="fmc-empty-title">No matching forensic records</MudText>
-                    <MudText Typo="Typo.body2" Class="fmc-empty-subtitle">Your tactical query did not yield any results in the current stream.</MudText>
+                    <MudText Typo="Typo.h6" Class="fmc-empty-title">No matching records</MudText>
+                    <MudText Typo="Typo.body2" Class="fmc-empty-subtitle">No results match your search.</MudText>
                 </div>
             </NoRecordsContent>
 
@@ -284,7 +284,7 @@
                     <div class="fmc-end-of-stream-wrap" style="padding: 20px 0;">
                         <div class="fmc-end-indicator">
                             <div class="fmc-end-line"></div>
-                            <span class="fmc-end-text">END OF FORENSIC AUDIT STREAM</span>
+                            <span class="fmc-end-text">END OF ACTIVITY</span>
                             <div class="fmc-end-line"></div>
                         </div>
                     </div>
@@ -429,7 +429,7 @@
                                     }
                                     @if (!string.IsNullOrEmpty(acc))
                                     {
-                                        <div class="fmc-tx-card-account">@(acc == "BATCH_SUMMARY" ? "BATCH FORENSIC SUMMARY" : GetMaskedAccount(acc))</div>
+                                        <div class="fmc-tx-card-account">@(acc == "BATCH_SUMMARY" ? "BATCH SUMMARY" : GetMaskedAccount(acc))</div>
                                     }
                                 </div>
                                 <div class="fmc-tx-card-footer @creditClass">
@@ -444,7 +444,7 @@
                         {
                             <div class="d-flex align-center justify-center gap-3 my-4" style="opacity:0.5;">
                                 <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
-                                <MudText Typo="Typo.caption" Style="font-family:'JetBrains Mono',monospace; font-size:0.55rem; font-weight:950; letter-spacing:0.3em;">END OF FORENSIC AUDIT STREAM</MudText>
+                                <MudText Typo="Typo.caption" Style="font-family:'Roboto Mono',monospace; font-size:0.55rem; font-weight:950; letter-spacing:0.3em;">END OF ACTIVITY</MudText>
                                 <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
                             </div>
                         }
@@ -482,8 +482,8 @@
                                 <div class="fmc-scanner-line"></div>
                                 <MudIcon Icon="@Icons.Material.Filled.SearchOff" Class="fmc-premium-empty-icon" />
                             </div>
-                            <MudText Typo="Typo.h6" Class="fmc-empty-title fmc-gradient-text" Style="font-weight: 900; letter-spacing: -0.02em;">No Matching Forensic Traces</MudText>
-                            <MudText Typo="Typo.body2" Class="fmc-empty-subtitle mt-2">Your tactical query did not yield any results in the current stream.</MudText>
+                            <MudText Typo="Typo.h6" Class="fmc-empty-title fmc-gradient-text" Style="font-weight: 900; letter-spacing: -0.02em;">No matching records</MudText>
+                            <MudText Typo="Typo.body2" Class="fmc-empty-subtitle mt-2">No results match your search.</MudText>
                         </div>
                     }
                 }
@@ -492,6 +492,67 @@
     </MudPaper>
 </MudContainer>
 </div>
+
+<style>
+    /* ── Theme overrides (non-scoped, penetrates child components) ── */
+    html:not(.dark) .fmc-main-surface {
+        background: rgba(241, 245, 249, 0.6) !important;
+        backdrop-filter: blur(20px) saturate(180%) !important;
+        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06) !important;
+    }
+    html.dark .fmc-main-surface {
+        background: rgba(18, 18, 22, 0.75) !important;
+        backdrop-filter: blur(25px) saturate(200%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+    }
+    html:not(.dark) .fmc-header-area {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(241, 245, 249, 0.8) 100%) !important;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    html.dark .fmc-header-area {
+        background: linear-gradient(135deg, rgba(var(--mud-palette-primary-rgb), 0.1) 0%, rgba(0, 0, 0, 0.2) 100%) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    html:not(.dark) .fmc-temporal-filter {
+        border: 1px solid rgba(0, 0, 0, 0.12) !important;
+        background: rgba(0, 0, 0, 0.03) !important;
+    }
+    html.dark .fmc-temporal-filter {
+        border: 1px solid rgba(var(--mud-palette-primary-rgb), 0.15) !important;
+    }
+    html.dark .fmc-date-group {
+        background: rgba(255, 255, 255, 0.06);
+    }
+    html.dark .fmc-premium-action {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+
+    /* ── Tooltip: theme-aware via MudBlazor CSS vars ── */
+    .fmc-row-tooltip {
+        background: var(--mud-palette-surface) !important;
+        color: var(--mud-palette-text-primary) !important;
+        border-color: var(--mud-palette-divider) !important;
+    }
+    .fmc-row-tooltip .tooltip-lbl {
+        color: var(--mud-palette-text-secondary) !important;
+        opacity: 0.6;
+    }
+    .fmc-row-tooltip .tooltip-val {
+        color: var(--mud-palette-text-primary) !important;
+    }
+    .fmc-row-tooltip .tooltip-val.highlighted-val {
+        color: var(--mud-palette-text-primary) !important;
+        text-shadow: none !important;
+    }
+    .fmc-row-tooltip .tooltip-footer {
+        border-top-color: var(--mud-palette-divider) !important;
+        color: var(--mud-palette-text-secondary) !important;
+        opacity: 0.5;
+    }
+</style>
 
 @* ══════════════════════════════════════════════════════════════════════
    CODE-BEHIND
@@ -519,6 +580,15 @@
     private MudBlazor.Breakpoint _breakpoint;
     private List<UserDto> _allUsers = new();
 
+    // Cancellation scope for this page instance; cancelled on navigation/dispose so
+    // an in-flight fetch cannot render into a component that has been removed.
+    private readonly CancellationTokenSource _lifetimeCts = new();
+
+    // Subscriber names and account numbers are resolved by the API. This list is only
+    // a display fallback for legacy rows, fetched at most once per session.
+    private static readonly SemaphoreSlim _usersCacheLock = new(1, 1);
+    private static List<UserDto>? _usersCache;
+
     /* ── Mobile pagination state ── */
     private int _mobileTxPage = 0;
     private int _mobileTxPageSize = 10;
@@ -528,10 +598,40 @@
     protected override async Task OnInitializedAsync()
     {
         if (!RendererInfo.IsInteractive) return;
-        try {
-            _allUsers = await AdminService.GetUsersAsync();
-        } catch { }
-        await LoadTransactions();
+
+        // Ledger and the cached display-name fallback load in parallel; the user list
+        // is no longer fetched on every page load (the API resolves names itself).
+        await Task.WhenAll(
+            LoadTransactions(_lifetimeCts.Token),
+            EnsureUsersLoadedAsync());
+    }
+
+    private async Task EnsureUsersLoadedAsync()
+    {
+        if (_usersCache is not null)
+        {
+            _allUsers = _usersCache;
+            return;
+        }
+
+        var ct = _lifetimeCts.Token;
+        try
+        {
+            await _usersCacheLock.WaitAsync(ct);
+            try
+            {
+                if (_usersCache is null)
+                {
+                    var users = await AdminService.GetUsersAsync();
+                    ct.ThrowIfCancellationRequested();
+                    _usersCache = users;
+                }
+                _allUsers = _usersCache;
+            }
+            finally { _usersCacheLock.Release(); }
+        }
+        catch (OperationCanceledException) { /* navigation / dispose */ }
+        catch { /* best-effort fallback only; account numbers come from the API */ }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -555,6 +655,8 @@
     public async ValueTask DisposeAsync()
     {
         await BrowserViewportService.UnsubscribeAsync(this);
+        _lifetimeCts.Cancel();
+        _lifetimeCts.Dispose();
     }
 
     /* ── Data Loading ── */
@@ -563,12 +665,13 @@
     /// Fetches recent transactions from the API, groups bulk allotments by batch,
     /// and applies the temporal filter.
     /// </summary>
-    private async Task LoadTransactions()
+    private async Task LoadTransactions(CancellationToken ct = default)
     {
         try
         {
             _loading = true;
-            var raw = await FinanceService.GetRecentTransactionsAsync(200);
+            var raw = await FinanceService.GetRecentTransactionsAsync(50);
+            ct.ThrowIfCancellationRequested();
             
             // ── AGGREGATION LOGIC ──
             // Group by BatchId (if present) or by matching timestamps for "Bulk Allotment" items.
@@ -625,6 +728,7 @@
             
             ApplyTemporalFilter();
         }
+        catch (OperationCanceledException) { /* navigation / dispose */ }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
             Navigation.NavigateTo("/login");
@@ -756,7 +860,7 @@
         if (result != null && !result.Canceled && result.Data is TransactionDto newTransaction)
         {
             await FinanceService.AddTransactionAsync(newTransaction);
-            await LoadTransactions();
+            await LoadTransactions(_lifetimeCts.Token);
             Snackbar.Add("Transaction added successfully", Severity.Success);
         }
     }
@@ -769,7 +873,7 @@
     private string GetActiveFilterString()
     {
         var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(_searchString)) parts.Add($"Query: '{_searchString.Trim()}'");
+        if (!string.IsNullOrWhiteSpace(_searchString)) parts.Add($"Search: '{_searchString.Trim()}'");
         if (_startDate.HasValue || _endDate.HasValue)
         {
             var startStr = _startDate?.ToString("MM/dd/yyyy") ?? "Any";
@@ -795,7 +899,7 @@
     {
         var filteredData = _table?.FilteredItems?.ToList() ?? _transactions.Where(FilterFunc1).ToList();
         if (!filteredData.Any()) return;
-        var bytes = ReportService.GeneratePdf("Forensic Settlement History", filteredData, GetActiveFilterString());
+        var bytes = ReportService.GeneratePdf("Transaction history", filteredData, GetActiveFilterString());
         await DownloadFile("Transactions.pdf", bytes, "application/pdf");
     }
 
@@ -839,11 +943,11 @@
             { x => x.IsOwnTransaction, transaction.MakerId == CurrentUserService.UserId }
         };
 
-        var dialog = await DialogService.ShowAsync<PendingDetailDialog>("Forensic Audit Investigation", parameters, options);
+        var dialog = await DialogService.ShowAsync<PendingDetailDialog>("Transaction details", parameters, options);
         var result = await dialog.Result;
         if (result != null && !result.Canceled)
         {
-            await LoadTransactions();
+            await LoadTransactions(_lifetimeCts.Token);
         }
     }
 

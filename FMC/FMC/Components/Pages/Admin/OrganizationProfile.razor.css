@@ -229,7 +229,7 @@ html.dark .fmc-profile-viewport ::deep .fmc-notification-close:hover {
 
 /* Core premium action buttons styling */
 .fmc-profile-viewport ::deep .fmc-action-btn {
-    font-family: 'Outfit', 'Inter', sans-serif !important;
+    font-family: 'Outfit', sans-serif !important;
     font-weight: 900 !important;
     font-size: 0.72rem !important;
     letter-spacing: 0.08em !important;

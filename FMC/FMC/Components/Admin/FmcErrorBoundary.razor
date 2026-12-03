@@ -20,7 +20,7 @@
                 <MudIcon Icon="@Icons.Material.Filled.RunningWithErrors" Size="Size.Large" Color="Color.Error" />
                 <MudText Typo="Typo.h5" Class="mt-4" Style="font-weight: 800;">Circuit Interrupted</MudText>
                 <MudText Typo="Typo.body2" Class="mud-text-secondary mt-2 px-8 text-center">
-                    An unexpected exception has occurred in the interface. We have automatically captured the forensics and notified the SuperAdmin.
+                    An unexpected error has occurred. We have automatically saved the error details and notified an administrator.
                 </MudText>
                 
                 <div class="error-details mt-6">
@@ -32,7 +32,7 @@
                         Restore Interface
                     </MudButton>
                     <MudButton Variant="Variant.Outlined" Color="Color.Inherit" OnClick="@(() => _showTrace = !_showTrace)">
-                        @( _showTrace ? "Hide Forensics" : "View Forensics")
+                        @( _showTrace ? "Hide details" : "View details")
                     </MudButton>
                 </div>
 
@@ -106,7 +106,7 @@
         padding: 12px 20px;
         border-radius: 12px;
         color: var(--mud-palette-error);
-        font-family: 'JetBrains Mono', monospace;
+        font-family: 'Roboto Mono', monospace;
         font-size: 0.8rem;
     }
 

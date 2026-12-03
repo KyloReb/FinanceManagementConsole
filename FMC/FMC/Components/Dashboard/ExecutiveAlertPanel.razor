@@ -140,9 +140,67 @@
     .fmc-tag-info { background: rgba(var(--mud-palette-info-rgb), 0.1); color: var(--mud-palette-info); }
 
     .fmc-alert-actions-hub { display: flex; align-items: center; gap: 8px; }
+
+    .fmc-alert-actions-hub .mud-button:focus-visible,
+    .fmc-alert-actions-hub .mud-icon-button:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+    @@media (max-width: 600px) {
+        .fmc-alert-actions-hub .mud-button { min-height: 44px !important; padding: 0 12px !important; }
+        .fmc-alert-actions-hub .mud-icon-button { width: 44px !important; height: 44px !important; }
+        .fmc-alert-actions-hub { gap: 8px; }
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .fmc-alert-row-hub { transition-duration: 0.01ms !important; }
+        .fmc-alert-skel-block { animation: none; }
+    }
+
+    /* Loading skeleton for the Alerts panel */
+    @@keyframes fmc-alert-skel-shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+    .fmc-alert-skel-block {
+        border-radius: 6px;
+        background: linear-gradient(90deg, var(--mud-palette-divider) 25%, rgba(var(--mud-palette-primary-rgb), 0.08) 50%, var(--mud-palette-divider) 75%);
+        background-size: 200% 100%;
+        animation: fmc-alert-skel-shimmer 1.5s ease-in-out infinite;
+    }
+    .fmc-alert-skel-row {
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--mud-palette-divider);
+    }
+    .fmc-alert-skel-row:last-child { border-bottom: none; }
 </style>
 
-@if (!_dismissed && HasAlerts && !Loading)
+@if (!_dismissed && Loading)
+{
+    <div class="fmc-alert-surface" aria-busy="true">
+        <div class="fmc-alert-header-area">
+            <div class="d-flex align-center gap-3">
+                <div class="fmc-alert-hub-icon">
+                    <MudIcon Icon="@Icons.Material.Filled.Shield" Color="Color.Warning" Size="Size.Small" />
+                </div>
+                <div>
+                    <MudText Typo="Typo.subtitle1" Style="font-family: 'Outfit', sans-serif; font-weight: 500; letter-spacing: -0.01em;">Alerts</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Checking workflow &amp; financial signals...</MudText>
+                </div>
+            </div>
+        </div>
+        @for (int i = 0; i < 3; i++)
+        {
+            <div class="fmc-alert-skel-row">
+                <div class="d-flex align-center gap-2 mb-2">
+                    <div class="fmc-alert-skel-block" style="height: 14px; width: 92px;"></div>
+                    <div class="fmc-alert-skel-block" style="height: 14px; width: 40%;"></div>
+                </div>
+                <div class="fmc-alert-skel-block" style="height: 11px; width: 70%;"></div>
+            </div>
+        }
+    </div>
+}
+else if (!_dismissed && HasAlerts)
 {
     <div class="fmc-alert-surface">
         <div class="fmc-alert-header-area">
@@ -152,7 +210,7 @@
                 </div>
                 <div>
                     <div class="d-flex align-center gap-1">
-                        <MudText Typo="Typo.subtitle1" Style="font-family: 'Outfit', sans-serif; font-weight: 500; letter-spacing: -0.01em;">Intelligence Oversight</MudText>
+                        <MudText Typo="Typo.subtitle1" Style="font-family: 'Outfit', sans-serif; font-weight: 500; letter-spacing: -0.01em;">Alerts</MudText>
                         <MudIconButton Icon="@(_isExpanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
                                        Size="Size.Small" OnClick="@(() => _isExpanded = !_isExpanded)"
                                        Style="padding: 2px;" />
@@ -317,11 +375,11 @@
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">
                             @if (isHealthy)
                             {
-                                <span>Your corporate float of <b class="fmc-money">@GetOrgBalance(org).ToString("C0")</b> is sufficient for upcoming payroll operations.</span>
+                                <span>Your available balance of <b class="fmc-money">@GetOrgBalance(org).ToString("C0")</b> is sufficient for upcoming payroll operations.</span>
                             }
                             else
                             {
-                                <span>Corporate float is below safety threshold (<b class="fmc-money">@GetOrgBalance(org).ToString("C0")</b>). Settlement may be delayed.</span>
+                                <span>Available balance is below safety threshold (<b class="fmc-money">@GetOrgBalance(org).ToString("C0")</b>). Settlement may be delayed.</span>
                             }
                         </MudText>
                     </div>
@@ -435,6 +493,7 @@
     [Parameter] public bool Loading { get; set; }
     [Parameter] public EventCallback OnActionCompleted { get; set; }
     [Parameter] public EventCallback<bool> OnDismissed { get; set; }
+    [Parameter] public EventCallback<bool> OnAlertsChanged { get; set; }
 
     private bool _dismissed;
     private bool _isExpanded = true;
@@ -442,57 +501,109 @@
     private List<SystemAlertDto> _workflowAlerts = new();
     private HashSet<string> _workflowDismissed = new();
 
+    // Cancellation scope for this instance; cancelled on dispose/navigation so a
+    // late response cannot render into a component that has already been removed.
+    private readonly CancellationTokenSource _lifetimeCts = new();
+    private CancellationTokenSource? _loadCts;
+    private bool _isUpdatingAlerts;
+
     protected override async Task OnInitializedAsync()
     {
+        if (!RendererInfo.IsInteractive) return;
+
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         _isSuperAdmin = authState.User.IsInRole(Roles.SuperAdmin);
-        OrgService.OnDataChanged += HandleDataChanged;
-        await LoadWorkflowAlerts();
+        OrgService.OnDataChanged += OnOrgDataChanged;
+        await LoadWorkflowAlerts(_lifetimeCts.Token);
+        await NotifyAlertsChangedAsync();
     }
 
-    private async void HandleDataChanged()
+    // The service event is an Action; bridge it to the Task-returning handler so the
+    // work is never fire-and-forget async void.
+    private void OnOrgDataChanged() => _ = HandleDataChanged();
+
+    private async Task HandleDataChanged()
     {
-        await LoadWorkflowAlerts();
-        await InvokeAsync(StateHasChanged);
-    }
+        if (!RendererInfo.IsInteractive || _isUpdatingAlerts) return;
 
-    private async Task LoadWorkflowAlerts()
-    {
-        _workflowAlerts.Clear();
+        // Dedupe the burst of notifications raised by a single user action.
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        var ct = _loadCts.Token;
 
-        try 
-        { 
-            var workflowAlerts = await OrgService.GetWorkflowAlertsAsync(); 
-            _workflowAlerts.AddRange(workflowAlerts);
-        } 
-        catch { }
-
-        if (_isSuperAdmin)
+        try
         {
+            await Task.Delay(100, ct);
+            if (_isUpdatingAlerts || ct.IsCancellationRequested) return;
+
+            await LoadWorkflowAlerts(ct);
+            if (ct.IsCancellationRequested) return;
+            await NotifyAlertsChangedAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { /* superseded by a newer change or navigation */ }
+    }
+
+    private async Task LoadWorkflowAlerts(CancellationToken ct = default)
+    {
+        if (_isUpdatingAlerts) return;
+        _isUpdatingAlerts = true;
+        try
+        {
+            _workflowAlerts.Clear();
+
             try 
+            { 
+                var workflowAlerts = await OrgService.GetWorkflowAlertsAsync(); 
+                ct.ThrowIfCancellationRequested();
+                _workflowAlerts.AddRange(workflowAlerts);
+            } 
+            catch (Exception ex) when (ex is not OperationCanceledException) { }
+
+            if (_isSuperAdmin)
             {
-                var sysAlerts = await OrgService.GetActiveAlertsAsync();
-                foreach (var sa in sysAlerts)
+                try 
                 {
-                    if (!_workflowAlerts.Any(wa => wa.EntityId == sa.EntityId && wa.Title == sa.Title))
+                    var sysAlerts = await OrgService.GetActiveAlertsAsync();
+                    ct.ThrowIfCancellationRequested();
+                    foreach (var sa in sysAlerts)
                     {
-                        _workflowAlerts.Add(sa);
+                        if (!_workflowAlerts.Any(wa => wa.EntityId == sa.EntityId && wa.Title == sa.Title))
+                        {
+                            _workflowAlerts.Add(sa);
+                        }
                     }
                 }
+                catch (Exception ex) when (ex is not OperationCanceledException) { }
             }
-            catch { }
         }
+        catch (OperationCanceledException) { /* navigation / dispose */ }
+        finally { _isUpdatingAlerts = false; }
     }
 
-    private void DismissWorkflowAlert(string entityId)
+    private async Task DismissWorkflowAlert(string entityId)
     {
         _workflowDismissed.Add(entityId);
+        await NotifyAlertsChangedAsync();
         StateHasChanged();
+    }
+
+    // Lets the host dashboard collapse the oversight column when no alerts remain,
+    // so the pending-request panel can consume the freed space instead of idling at half width.
+    private async Task NotifyAlertsChangedAsync()
+    {
+        if (!RendererInfo.IsInteractive) return;
+        await OnAlertsChanged.InvokeAsync(HasAlerts);
     }
 
     public void Dispose()
     {
-        OrgService.OnDataChanged -= HandleDataChanged;
+        OrgService.OnDataChanged -= OnOrgDataChanged;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _lifetimeCts.Cancel();
+        _lifetimeCts.Dispose();
     }
 
     private const decimal CriticalBalanceThreshold = 100_000m;

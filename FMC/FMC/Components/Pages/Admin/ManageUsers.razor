@@ -35,7 +35,7 @@
                 </div>
                 <div>
                     <MudText Typo="Typo.overline" Style="font-weight: 800; opacity: 0.6; letter-spacing: 1px;">TOTAL SYSTEM CAPITAL</MudText>
-                    <MudText Typo="Typo.h4" Style="font-weight: 900; font-family: 'JetBrains Mono', monospace;">@_totalSystemBalance.ToString("C2")</MudText>
+                    <MudText Typo="Typo.h4" Style="font-weight: 900; font-family: 'Roboto Mono', monospace;">@_totalSystemBalance.ToString("C2")</MudText>
                 </div>
             </MudPaper>
         </MudItem>
@@ -46,7 +46,7 @@
                 </div>
                 <div>
                     <MudText Typo="Typo.overline" Style="font-weight: 800; opacity: 0.6; letter-spacing: 1px;">LICENSED ORGANIZATIONS</MudText>
-                    <MudText Typo="Typo.h4" Style="font-weight: 900; font-family: 'JetBrains Mono', monospace;">@_totalOrgs</MudText>
+                    <MudText Typo="Typo.h4" Style="font-weight: 900; font-family: 'Roboto Mono', monospace;">@_totalOrgs</MudText>
                 </div>
             </MudPaper>
         </MudItem>
@@ -95,7 +95,7 @@
                              </MudMenuItem>
                              <MudMenuItem Icon="@Icons.Material.Filled.AssignmentInd" 
                                           OnClick='@(() => Navigation.NavigateTo($"/profile/{context.Item.Id}"))'>
-                                 View Forensic Profile
+                                 View profile
                              </MudMenuItem>
                             <MudMenuItem Icon="@Icons.Material.Filled.Delete" 
                                          Disabled="@(context.Item.Role == Roles.SuperAdmin)"

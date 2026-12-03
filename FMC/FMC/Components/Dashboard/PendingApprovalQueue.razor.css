@@ -20,7 +20,7 @@
     padding: 2px; 
     border-radius: 10px; 
     backdrop-filter: blur(10px);
-    transition: all 0.3s ease;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 .fmc-date-group.category-group {
     flex: 1 1 0px;
@@ -45,7 +45,7 @@
     font-weight: 900; 
     letter-spacing: 0.05em; 
     color: var(--mud-palette-text-secondary); 
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
     border: none; 
     background: transparent; 
     white-space: nowrap; 
@@ -66,7 +66,7 @@
     padding: 2px 8px; 
     border-radius: 10px; 
     backdrop-filter: blur(10px);
-    transition: all 0.3s ease;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 .fmc-custom-date-wrap.range-group {
     flex: 1.2 1 0px;
@@ -95,11 +95,12 @@
 .fmc-raw-date { 
     background: transparent; 
     border: none; 
-    font-family: 'JetBrains Mono', monospace; 
+    font-family: 'Roboto Mono', monospace; 
     font-size: 0.55rem; 
     font-weight: 800; 
     color: var(--mud-palette-text-primary); 
-    outline: none; 
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     cursor: pointer; 
     color-scheme: dark; 
     width: 100%;
@@ -136,7 +137,7 @@
     font-size: 0.5rem; 
     font-weight: 900; 
     letter-spacing: 0.05em; 
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
     cursor: pointer; 
     border: 1px solid var(--mud-palette-divider); 
     background: rgba(var(--mud-palette-surface-rgb), 0.6); 
@@ -162,7 +163,7 @@
 ::deep .fmc-premium-table th {
     background: rgba(var(--mud-palette-primary-rgb), 0.03) !important;
     color: var(--mud-palette-text-secondary) !important;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-weight: 900 !important;
     font-size: 0.65rem !important;
     letter-spacing: 0.1em !important;
@@ -171,7 +172,7 @@
     padding: 14px 20px !important;
 }
 ::deep .mud-table-row {
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+    transition: background-color 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
     cursor: pointer;
     position: relative !important;
 }
@@ -214,13 +215,12 @@ body:not(.mud-dark) .fmc-row-tooltip {
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(var(--mud-palette-primary-rgb), 0.15) !important;
-    backdrop-filter: blur(25px) saturate(120%);
     color: var(--mud-palette-text-primary) !important;
     z-index: 999;
     opacity: 0;
     visibility: hidden;
     transform: translateX(-50%) translateY(8px) scale(0.97);
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     pointer-events: none;
     text-align: left;
 }
@@ -253,7 +253,7 @@ body:not(.mud-dark) ::deep .fmc-row-tooltip {
 .tooltip-header {
     display: flex;
     align-items: center;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: 0.55rem;
     font-weight: 950;
     letter-spacing: 0.12em;
@@ -292,7 +292,7 @@ body:not(.mud-dark) ::deep .fmc-row-tooltip {
     text-align: right;
 }
 .tooltip-val.mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
 }
 .tooltip-val.credit { color: var(--fmc-credit-color) !important; font-weight: 900; }
 .tooltip-val.debit { color: var(--fmc-debit-color) !important; font-weight: 900; }
@@ -303,7 +303,7 @@ body:not(.mud-dark) ::deep .fmc-row-tooltip {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Roboto Mono', monospace;
     font-size: 0.45rem;
     font-weight: 900;
     letter-spacing: 0.05em;
@@ -320,7 +320,7 @@ body:not(.mud-dark) ::deep .fmc-row-tooltip {
     border-radius: 10px !important;
     background: rgba(var(--mud-palette-primary-rgb), 0.05) !important;
     color: var(--mud-palette-primary) !important;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 .fmc-header-refresh-btn:hover {
     transform: rotate(180deg);
@@ -334,7 +334,7 @@ body:not(.mud-dark) ::deep .fmc-row-tooltip {
     height: 24px; 
     border-radius: 4px; 
     background-color: var(--mud-palette-divider);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+    transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
     display: inline-block;
 }
 ::deep .fmc-ledger-bar.credit { background-color: var(--fmc-credit-color) !important; }
@@ -357,7 +357,7 @@ body:not(.mud-dark) ::deep .fmc-row-tooltip {
 
 .fmc-end-indicator { display: flex; align-items: center; justify-content: center; gap: 20px; opacity: 0.5; }
 .fmc-end-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width: 100px; }
-.fmc-end-text { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; font-weight: 950; letter-spacing: 0.3em; color: var(--mud-palette-text-secondary); }
+.fmc-end-text { font-family: 'Roboto Mono', monospace; font-size: 0.65rem; font-weight: 950; letter-spacing: 0.3em; color: var(--mud-palette-text-secondary); }
 
 /* Custom Premium Icon & Text Colors mapped from helper colorClass */
 .fmc-icon-credit, .fmc-text-credit { color: var(--fmc-credit-color) !important; }
@@ -368,4 +368,32 @@ body:not(.mud-dark) ::deep .fmc-row-tooltip {
 /* Force hide all horizontal table scrollbars */
 ::deep .mud-table-container {
     overflow-x: hidden !important;
+}
+
+/* ── Keyboard focus visibility ── */
+.fmc-date-btn:focus-visible,
+.fmc-raw-date:focus-visible,
+.fmc-premium-action:focus-visible,
+.fmc-header-refresh-btn:focus-visible,
+.fmc-custom-date-wrap:focus-within {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+/* ── Reduced motion: preserve state changes, stop decorative loops ── */
+@media (prefers-reduced-motion: reduce) {
+    .fmc-date-group,
+    .fmc-date-btn,
+    .fmc-custom-date-wrap,
+    .fmc-premium-action,
+    .fmc-header-refresh-btn,
+    ::deep .fmc-ledger-bar,
+    .fmc-audit-tooltip {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+    .fmc-skel::after { animation: none !important; }
+    .fmc-premium-action:hover { transform: none !important; }
+    .fmc-header-refresh-btn:hover { transform: none !important; }
 }

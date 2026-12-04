@@ -115,3 +115,51 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
 
   Verification: build 0 warnings/0 errors; 55 tests passed, 0 failed (Category!=Integration)
   ```
+
+## 2026-12-04 — Task H: Impeccable audit of login and forgot-password pages
+
+- **Changed files:** `docs/DEVLOG.md` (this entry); generated report `.impeccable/audit/2026-12-04T06-24-50Z__omponents-pages-auth-forgotpassword-razor-8a59b74a.md`. No page, CSS or component files changed — audit only. `CODE_MAP.md` A§6 needs no update.
+- **Details:** ran `impeccable context` and the `audit` playbook over `Login.razor(.css)` and `ForgotPassword.razor(.css)`. The bundled detector returned 0 primary findings and 19 advisory design-system findings (18 off-palette colors, one off-scale `14px` radius). Rendered both pages from a local dev UI (`http://127.0.0.1:5199`) at 1000x700, 1440x900 and 390x844 in light and dark themes; ran Lighthouse (a11y 0.94) and captured screenshots.
+- **Verification:** Audit Health Score **9/20 (Poor)** — A11y 2, Perf 2, Theming 1, Responsive 3, Implementation Integrity 1; 0 P0 / 5 P1 / 10 P2 / 3 P3. Render-verified findings include: `Color.Secondary` text computes to `#CE93D8` on white = 2.39:1 (Lighthouse `color-contrast` failure); no `<main>` landmark; empty submit sets `aria-invalid` but no `aria-describedby`; ForgotPassword logo/adornments lack accessible names; link inline colors are overridden by MudBlazor; card is a generic solid white elevation-4 panel with Roboto heading and `backdrop-filter: none`. Report saved to `.impeccable/audit/` (temp report and meta files deleted).
+- **Decisions/open items:** no fixes applied this task; recommended order is `/impeccable harden` → `colorize` → `clarify` → `bolder` → `optimize` → `adapt` → `typeset` → `distill` → `polish`. The configured API (`172.31.0.152:7027`) was unreachable during capture, so maintenance, rate-limit, OTP-sent and error-alert states were assessed from source, not rendered. Dev server was stopped after capture and the test browser theme preference restored to light.
+- **Commit message:**
+  ```
+  docs: audit login and forgot-password UI (no code changes)
+
+  - record Impeccable audit score 9/20 with 5 P1, 10 P2, 3 P3 findings
+  - verify contrast, landmarks, aria wiring and 390px/desktop layouts in browser
+  - save full audit report under .impeccable/audit/
+  ```
+
+## 2026-12-04 — Task I: Harden + colorize auth pages (P1 audit fixes)
+
+- **Changed files:** `FMC/FMC/Components/Pages/Auth/Login.razor` + `Login.razor.css`; `FMC/FMC/Components/Pages/Auth/ForgotPassword.razor` + `ForgotPassword.razor.css`; `FMC/FMC/Services/Api/AuthService.cs`; `CODE_MAP.md` (§5 rate-limiting row and §6 Login/Forgot Password inventory); `docs/DEVLOG.md` (this entry).
+- **Details:** added `role=alert`/`role=status` live regions for errors, rate limits and OTP-sent; sr-only `ValidationSummary` plus `HelperId` descriptions on all inputs; dynamic Show/Hide password labels, named logo, and a named Resend Code button replacing the countdown adornment; focus moves to the OTP field on step change; password minimum shown from the documented server rule; removed all client-side `Console.WriteLine` calls carrying identifiers, user IDs, emails or response bodies; replaced off-palette literals with `--mud-palette-*` tokens and `color-mix()` tints, removed gold outside nav, dropped the `prefers-color-scheme` override in favour of the app's `html.dark` theme, and replaced emoji maintenance icons with Mud icons.
+- **Verification:** `dotnet build FMC.slnx --no-restore` 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build --filter "Category!=Integration"` 55 passed / 0 failed; `git diff --check` clean. Browser-verified at 1440×900 and 390×844 in both themes: helper text 5.74:1 light / 6.22:1 dark, error alert 15.93:1 light / 12.63:1 dark, validation messages announced via `role=alert`, `aria-describedby` present on all auth inputs, no console errors. Impeccable detector returned 0 findings for both source files and both URLs at 390×844. Dev server stopped after capture.
+- **Decisions/open items:** kept the audit report and audit DEVLOG entry from Task H. API was unreachable, so rate-limit, maintenance and OTP-sent states were source-reviewed rather than rendered. Deliberately deferred to later passes: recovery-code vocabulary unification, Glass Vault restyle, preloader/asset perf, `<main>` landmark, global reduced-motion kill, touch-target sizing, emoji-free maintenance copy is done but the footer timestamp is still not mono.
+- **Commit message:**
+  ```
+  fix(auth): harden and tokenize login and recovery UI
+
+  - announce errors, validation and rate limits; wire input descriptions
+  - name all icon controls, move focus to OTP step, show password rule
+  - stop logging identifiers and response bodies to the browser console
+  - replace off-palette literals with Mud tokens and theme-scoped tints
+  - update CODE_MAP inventory for the new auth regions and controls
+  ```
+
+## 2026-12-04 — Task J: Redesign auth pages in the Glass Vault world
+
+- **Changed files:** `FMC/FMC/Components/Layout/AuthShell.razor` + `AuthShell.razor.css` (new shared frame); `FMC/FMC/Components/Pages/Auth/Login.razor` + `.css`; `FMC/FMC/Components/Pages/Auth/ForgotPassword.razor` + `.css`; `CODE_MAP.md` (§6 Auth Shell row and auth page rows); `docs/DEVLOG.md` (this entry).
+- **Details:** replaced the centered MudCard starter with a two-column auth frame — left brand panel carries the NLK logo, "Money moves only through governed workflows" in Outfit, three governed-access principles with Mud icons and a mono footer; right action panel is a blurred, translucent Glass Vault surface with a 2px indigo rule, Outfit heading, Roboto subline and indigo/audit-blue primary CTA. The recovery page uses the same frame with a mono `STEP 1 OF 2` / `STEP 2 OF 2` indicator. Unified the recovery vocabulary to "recovery code" and the login action to "Sign in"; text-secondary links and accessible dark-theme button text were corrected. Mobile collapses to one column with a compact brand header.
+- **Verification:** build to a temp output path (`-p:OutputPath=...`) 0 warnings / 0 errors because Visual Studio holds the normal bin DLLs; `dotnet test FMC.slnx --no-build --filter "Category!=Integration"` 55 passed / 0 failed; `git diff --check` clean; Impeccable detector 0 findings for the three source files and both URLs at 390×844 after fixing the kicker-above-heading, undersized step label and straggler paragraphs. Browser-verified at 1000×800 light/dark and 390×844: no horizontal overflow, panel `backdrop-filter: blur(18px)`, radius 20px, Outfit headings, primary `#3f51b5` / `#90CAF9` button with `#ffffff` / `#121212` text.
+- **Decisions/open items:** the API was unreachable and VS had the UI running, so verification used a separate temp build at `http://127.0.0.1:5199` with the API URL supplied via env var; that server was stopped. The global preloader still ghosts over the form for ~1.4 s on first load (noted in the earlier audit, deliberately deferred). The footer timestamp is still not mono.
+- **Commit message:**
+  ```
+  feat(auth): rebuild login and recovery in the Glass Vault world
+
+  - add shared AuthShell with governed-access brand panel and glass action panel
+  - use Outfit/Roboto Mono ramp, indigo CTA and theme-aware button text
+  - unify recovery vocabulary and login action label
+  - update CODE_MAP inventory for the shared auth shell
+  ```

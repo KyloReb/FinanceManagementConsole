@@ -1,0 +1,61 @@
+@* Shared frame for anonymous auth surfaces. Presents FMC's governed-access story next to the action. *@
+
+<div class="fmc-auth-shell">
+    <section class="fmc-auth-brand" aria-label="FMC governed access">
+        <div class="fmc-auth-brand-head">
+            <img src="/nlkLogo.png" alt="Nationlink logo" class="fmc-auth-logo" />
+        </div>
+
+        <div class="fmc-auth-brand-core">
+            <h2 class="fmc-auth-statement">Money moves only through governed workflows.</h2>
+            <p class="fmc-auth-brand-copy">FMC is the controlled record of every disbursement — from request to approval to wallet.</p>
+            <ul class="fmc-auth-principles">
+                <li>
+                    <MudIcon Icon="@Icons.Material.Filled.VerifiedUser" Size="Size.Small" aria-hidden="true" />
+                    <div>
+                        <strong>Four-eyes approval</strong>
+                        <span>Maker and approver are never the same person.</span>
+                    </div>
+                </li>
+                <li>
+                    <MudIcon Icon="@Icons.Material.Filled.GppGood" Size="Size.Small" aria-hidden="true" />
+                    <div>
+                        <strong>Strict tenant isolation</strong>
+                        <span>Each organization sees only its own ledger.</span>
+                    </div>
+                </li>
+                <li>
+                    <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" aria-hidden="true" />
+                    <div>
+                        <strong>Forensic audit trail</strong>
+                        <span>Every financial action leaves a trace.</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="fmc-auth-brand-foot">
+            <span class="fmc-auth-status-dot" aria-hidden="true"></span>
+            <span>FINANCE MANAGEMENT CONSOLE · GOVERNED ACCESS</span>
+        </div>
+    </section>
+
+    <section class="fmc-auth-panel" aria-label="@PanelLabel">
+        <div class="fmc-auth-panel-rule" aria-hidden="true"></div>
+        <h1 class="fmc-auth-title">@Title</h1>
+        @if (!string.IsNullOrEmpty(StepLabel))
+        {
+            <p class="fmc-auth-step">@StepLabel</p>
+        }
+        <p class="fmc-auth-subtitle">@Subtitle</p>
+        <div class="fmc-auth-content">@ChildContent</div>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Subtitle { get; set; } = string.Empty;
+    [Parameter] public string StepLabel { get; set; } = string.Empty;
+    [Parameter] public string PanelLabel { get; set; } = "Authentication";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

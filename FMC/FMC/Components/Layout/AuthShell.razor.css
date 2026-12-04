@@ -1,0 +1,127 @@
+.fmc-auth-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(28px, 5vw, 88px);
+    min-height: 100vh;
+    padding: clamp(28px, 5vw, 72px);
+    background: var(--mud-palette-background);
+}
+
+.fmc-auth-brand {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(24px, 4vw, 48px);
+    width: 100%;
+    max-width: 520px;
+    margin-inline-start: auto;
+}
+.fmc-auth-brand-head { display: flex; align-items: center; gap: 14px; }
+.fmc-auth-logo { height: 40px; object-fit: contain; }
+.fmc-auth-statement {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(2rem, 3.4vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin: 0;
+    max-width: 15ch;
+}
+.fmc-auth-brand-copy {
+    font-size: 0.9rem;
+    line-height: 1.65;
+    text-wrap: pretty;
+    color: var(--mud-palette-text-secondary);
+    margin: 0;
+    max-width: 50ch;
+}
+.fmc-auth-principles { list-style: none; margin: 0; padding: 0; }
+.fmc-auth-principles li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+.fmc-auth-principles li:last-child { border-bottom: 1px solid var(--mud-palette-divider); }
+.fmc-auth-principles svg { color: var(--mud-palette-primary); margin-top: 2px; }
+.fmc-auth-principles strong { display: block; font-size: 0.85rem; font-weight: 700; }
+.fmc-auth-principles span {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-auth-brand-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-auth-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mud-palette-primary);
+}
+
+.fmc-auth-panel {
+    --fmc-auth-on-primary: #ffffff;
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    justify-self: start;
+    padding: clamp(28px, 4vw, 44px);
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--mud-palette-surface) 76%, transparent);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+}
+.fmc-auth-panel-rule {
+    width: 64px;
+    height: 2px;
+    margin-bottom: 24px;
+    background: var(--mud-palette-primary);
+}
+.fmc-auth-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0 0 12px;
+}
+.fmc-auth-step {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--mud-palette-primary);
+    margin: 0 0 10px;
+}
+.fmc-auth-subtitle {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+    color: var(--mud-palette-text-secondary);
+    margin: 0 0 28px;
+}
+.fmc-auth-content { width: 100%; }
+html.dark .fmc-auth-panel { --fmc-auth-on-primary: #121212; }
+
+@media (max-width: 900px) {
+    .fmc-auth-shell {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        gap: 28px;
+        padding: 24px 16px 40px;
+    }
+    .fmc-auth-brand { gap: 10px; max-width: none; margin-inline-start: 0; }
+    .fmc-auth-statement { font-size: 1.5rem; max-width: none; }
+    .fmc-auth-brand-copy, .fmc-auth-principles, .fmc-auth-brand-foot { display: none; }
+    .fmc-auth-panel { justify-self: center; padding: 24px; }
+}

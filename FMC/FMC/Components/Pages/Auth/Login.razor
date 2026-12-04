@@ -12,20 +12,20 @@
 
 <PageTitle>FMC — Sign In</PageTitle>
 
-<div class="d-flex justify-center align-center py-8" style="min-height: 100vh; background-color: var(--mud-palette-background);">
+<div class="fmc-auth-maintenance">
 
     @if (_showMaintenance)
     {
         <div class="sc-maintenance-root @(ThemeService.IsDarkMode ? "dark" : "light")">
             <div class="sc-maintenance-card">
                 <div class="sc-maintenance-logo-wrap">
-                    <img src="/nlkLogo.png?v=2" alt="NLK Logo" style="height:32px; object-fit:contain;" />
+                    <img src="/nlkLogo.png?v=2" alt="Nationlink logo" style="height:32px; object-fit:contain;" />
                 </div>
-                <h1 class="sc-maintenance-title"><span class="sc-maintenance-icon">&#9881;</span> Under Maintenance</h1>
+                <h1 class="sc-maintenance-title"><MudIcon Icon="@Icons.Material.Filled.Build" Size="Size.Medium" aria-hidden="true" /> Under Maintenance</h1>
                 <p class="sc-maintenance-desc">@_maintenanceMsg</p>
-                <p class="sc-maintenance-accent">&#9679; We&rsquo;ll be back shortly</p>
+                <p class="sc-maintenance-accent"><span class="sc-pulse-dot-sm" aria-hidden="true"></span> We&rsquo;ll be back shortly</p>
                 <div class="sc-maintenance-contact">
-                    &#128231; For questions or inquiries, please contact<br/>
+                    <MudIcon Icon="@Icons.Material.Filled.MailOutline" Size="Size.Small" aria-hidden="true" /> For questions or inquiries, please contact<br/>
                     <a href="mailto:nl.admin@nationlink.ph">nl.admin@nationlink.ph</a>
                 </div>
                 <div class="sc-maintenance-footer">
@@ -38,56 +38,60 @@
     }
     else
     {
-    <MudCard Elevation="4" Class="pa-8 d-flex flex-column align-center mx-4" Style="width: 100%; max-width: 450px; border-radius: 12px;">
-        <img src="/nlkLogo.png" alt="NLK Logo" style="height:36px; object-fit:contain; margin-bottom:24px;" />
-        <MudText Typo="Typo.h5" Class="mb-5 fw-bold">Sign In</MudText>
+    <AuthShell Title="Sign in to your console"
+               Subtitle="Use your organization credentials. Every access is logged and audited."
+               PanelLabel="Sign in">
         @if (_showMaintenanceWarning)
         {
-            <div class="fmc-maint-warning w-100 mb-4">
-                <div class="fmc-maint-title">&#9888; Maintenance in progress</div>
+            <div class="fmc-maint-warning w-100 mb-4" role="status" aria-live="polite">
+                <div class="fmc-maint-title"><MudIcon Icon="@Icons.Material.Filled.Build" Size="Size.Small" aria-hidden="true" /> Maintenance in progress</div>
                 <div class="fmc-maint-desc">Even if you log in, you will not be able to access the dashboard until maintenance is resolved.</div>
             </div>
         }
 
         @if (_isRateLimited)
         {
-            <div class="fmc-rate-limit-alert w-100 mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" height="18" width="18" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            <div class="fmc-rate-limit-alert w-100 mb-4" role="status" aria-live="polite">
+                <svg xmlns="http://www.w3.org/2000/svg" height="18" width="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                 <div class="fmc-rate-limit-body">
                     <div class="fmc-rate-limit-title">Too many attempts</div>
-                    <div class="fmc-rate-limit-desc">Try again in <strong>@_rateLimitRemaining</strong> second@(_rateLimitRemaining != 1 ? "s" : "")</div>
+                    <div class="fmc-rate-limit-desc" aria-hidden="true">Try again in <strong>@_rateLimitRemaining</strong> second@(_rateLimitRemaining != 1 ? "s" : "")</div>
+                    <span class="fmc-sr-only">@_rateLimitAnnouncement</span>
                 </div>
             </div>
         }
         else if (!string.IsNullOrEmpty(_errorMessage))
         {
-            <div class="fmc-login-error w-100 mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            <div class="fmc-login-error w-100 mb-4" role="alert">
+                <svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
                 <span>@_errorMessage</span>
             </div>
         }
 
         <EditForm Model="@_model" OnValidSubmit="HandleLoginAsync" Context="EditFormContext" FormName="LoginForm" class="w-100">
             <DataAnnotationsValidator />
+            <div class="fmc-sr-only" role="alert"><ValidationSummary /></div>
 
+            <p id="login-identifier-hint" class="fmc-sr-only">Enter the username or email address for your organization account.</p>
             <MudTextField @bind-Value="_model!.Identifier" For="@(() => _model!.Identifier)" 
                           Label="Username or Email" Variant="Variant.Outlined" FullWidth="true" ShrinkLabel="true"
-                          Class="mb-3" autocomplete="username" Disabled="@_isLoading" />
+                          Class="mb-4" autocomplete="username" HelperId="login-identifier-hint" Disabled="@_isLoading" />
 
+            <p id="login-password-hint" class="fmc-sr-only">Enter your account password.</p>
             <MudTextField @bind-Value="_model!.Password" For="@(() => _model.Password)" 
                           Label="Password" Variant="Variant.Outlined" FullWidth="true" ShrinkLabel="true"
-                          InputType="@_passwordInput" Class="mb-1" Disabled="@_isLoading"
+                          InputType="@_passwordInput" Class="mb-2" Disabled="@_isLoading"
                           Adornment="Adornment.End" AdornmentIcon="@_passwordIcon" 
-                          OnAdornmentClick="TogglePasswordVisibility" AdornmentAriaLabel="Show Password" 
-                          autocomplete="current-password" />
+                          OnAdornmentClick="TogglePasswordVisibility" AdornmentAriaLabel="@(_passwordVisibility ? "Hide password" : "Show password")"
+                          autocomplete="current-password" HelperId="login-password-hint" />
 
-            <div class="d-flex justify-space-between align-center w-100 mb-4">
+            <div class="d-flex justify-space-between align-center w-100 mb-5">
                 <MudCheckBox @bind-Value="_model!.RememberMe" Label="Remember me" 
                              Color="Color.Primary" Dense="true" Disabled="@_isLoading" />
                 
                 @if (!_isLoading)
                 {
-                    <MudLink href="/forgot-password" Underline="Underline.None" Typo="Typo.body2" Style="color:var(--mud-palette-text-secondary);font-weight:600;">Forgot password?</MudLink>
+                    <MudLink href="/forgot-password" Underline="Underline.None" Class="fmc-auth-link">Forgot password?</MudLink>
                 }
                 else
                 {
@@ -95,9 +99,8 @@
                 }
             </div>
 
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Dark" 
-                       FullWidth="true" Size="Size.Large" Disabled="@_isLoading" 
-                       Style="border-radius: 8px; height: 50px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;">
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Size="Size.Large" Disabled="@_isLoading" Class="fmc-auth-submit" Style="color: var(--fmc-auth-on-primary);">
                 @if (_isLoading)
                 {
                     <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
@@ -105,15 +108,13 @@
                 }
                 else
                 {
-                    <MudText>Log In</MudText>
+                    <MudText>Sign in</MudText>
                 }
             </MudButton>
-
-            <div class="d-flex justify-center mt-6">
-                <MudText Typo="Typo.body2" Color="Color.Secondary">Contact your organization administrator for account creation.</MudText>
-            </div>
         </EditForm>
-    </MudCard>
+
+        <p class="fmc-auth-note">Contact your organization administrator for account creation.</p>
+    </AuthShell>
     }
 </div>
 
@@ -126,6 +127,12 @@
     private bool _isRateLimited = false;
     private DateTime _rateLimitExpiresAt;
     private int _rateLimitRemaining => Math.Max(0, (int)(_rateLimitExpiresAt - DateTime.UtcNow).TotalSeconds);
+    // Announce the cooldown on entry and on expiry, not on every one-second tick.
+    private string _rateLimitAnnouncement => _rateLimitRemaining <= 0
+        ? "You can try again now."
+        : _rateLimitRemaining > 10
+            ? "Too many attempts. Please wait before signing in again."
+            : string.Empty;
     private Timer? _countdownTimer;
 
     private bool _showMaintenance;

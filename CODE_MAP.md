@@ -272,7 +272,7 @@ Best-structured, well-documented files to use as patterns:
 | `FMC.Infrastructure\Services\AuthRateLimitService.cs` | Enterprise progressive backoff with Redis — sliding window + strikes escalation + account lockout |
 | `FMC.Application\Interfaces\IAuthRateLimitService.cs` | Clean interface for rate-limit check/record/clear |
 | `FMC\FMC\Services\Api\AuthService.cs` | Frontend HTTP client that reads `retryAfter` from 429 response and `remainingAttempts` from 401 |
-| `FMC\FMC\Components\Pages\Auth\Login.razor` | Server-authoritative countdown with premium amber/gold feedback + remaining attempt counter |
+| `FMC\FMC\Components\Pages\Auth\Login.razor` | Server-authoritative countdown with token-based warning alert, remaining attempt counter and live-region announcements |
 | `FMC.Infrastructure\BackgroundJobs\NotificationJobService.cs` | Hangfire jobs for all email notifications including suspicious login alert |
 | `FMC.Infrastructure\Services\EmailTemplateService.cs` | Premium HTML email templates with Nationlink branding, includes `GenerateSuspiciousLoginAlertEmail` |
 
@@ -303,8 +303,9 @@ Fast lookup: grep a page, dialog, card, or component name here, then read only t
 | Bulk Upload Manager | `Pages/Admin/BulkUploadManager.razor` | bulk upload rows | `EditBulkRowDialog` L419-422/468-471 |
 | Login Logs | `Pages/Admin/LoginLogs.razor` | log panel L17, card rows L131-140 | — |
 | System Docs | `Pages/Admin/SystemDocs.razor` | doc nav L42, doc paper L92 | — |
-| Login | `Pages/Auth/Login.razor` | `MudCard` L41, server-authoritative countdown | — |
-| Forgot Password | `Pages/Auth/ForgotPassword.razor` | `MudCard` L13 | — |
+| Login | `Pages/Auth/Login.razor` | wrapped in `Layout/AuthShell`; maintenance warning, rate-limit countdown and error alert with `role=status`/`role=alert`; sr-only `ValidationSummary`; `HelperId` hints on both inputs | — |
+| Forgot Password | `Pages/Auth/ForgotPassword.razor` | wrapped in `Layout/AuthShell`; two-step form (request/reset), `role=alert`/`role=status` alerts, sr-only `ValidationSummary`, named resend button replaces OTP adornment, `HelperId` hints with password requirement | — |
+| Auth Shell (shared) | `Layout/AuthShell.razor` | split glass brand/action frame: NLK brand, governed-access principles, Outfit headings, mono meta, Outfit/Roboto/Mono type ramp; panel rule, primary CTA slot | — |
 | Verify Email | `Pages/Auth/VerifyEmail.razor` | `MudCard` L12 | — |
 | Maker Dashboard (embedded) | `Dashboard/MakerDashboard.razor` | cards L119/182/433, pending panel | `SecurityVerificationDialog` L727/917, `PendingDetailDialog` L785/821, `UserSelectionDialog` L835, `UserBalanceDialog` L847, `BulkUploadDialog` L861 |
 | Audit Log Panel (embedded) | `Dashboard/AuditLogPanel.razor` | audit log list | `AuditDetailDialog` L630 |

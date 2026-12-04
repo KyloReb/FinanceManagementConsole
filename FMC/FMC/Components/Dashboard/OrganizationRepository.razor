@@ -72,7 +72,7 @@
                 </MudTd>
                 <MudTd>
                     <div class="d-flex flex-column" style="min-width: 120px;">
-                        <MudText Style="font-weight:950; font-family:'Roboto Mono',monospace; font-size: 0.9rem; color: var(--fmc-accent-premium); letter-spacing:-0.02em;">
+                        <MudText Style="font-weight:950; font-family:'Roboto Mono',monospace; font-size: 0.9rem; color: var(--mud-palette-text-primary); letter-spacing:-0.02em;">
                             ₱@currentBalance.ToString("N2")
                         </MudText>
                         <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-weight:800; letter-spacing:0.05em; font-size: 0.65rem;">LIMIT: ₱@totalCapacity.ToString("N2")</MudText>
@@ -134,7 +134,7 @@
             {
                 var orgLabel = $"Open organization profile for {org.Name}, CEO {org.CeoName ?? "unassigned"}";
                 var adjustLabel = $"Adjust balance for {org.Name}";
-                <div class="fmc-mobile-card" role="button" tabindex="0" aria-label="@orgLabel"
+                <div class="fmc-mobile-card" role="group" tabindex="0" aria-label="@orgLabel"
                      @onclick="@(() => OrgRowClickedMobile(org.Id))"
                      @onkeydown="@(e => OnOrgCardKeyDown(e, org.Id))">
                     <div class="fmc-mobile-row-main">

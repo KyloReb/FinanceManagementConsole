@@ -286,7 +286,7 @@ Fast lookup: grep a page, dialog, card, or component name here, then read only t
 
 | Page | Entry file | Cards / sections | Dialogs opened from it |
 |---|---|---|---|
-| Home | `Pages/Home.razor` | wallet health cards, liquidity diagram; embeds `Admin/SystemHealthPanel` at L620 | — |
+| Home | `Pages/Home.razor` | Glass Vault dashboard: Outfit title + Roboto Mono `FMC · GOVERNED OPERATIONS` meta, translucent blurred KPI/main/audit surfaces; wallet health cards, liquidity diagram; embeds `Admin/SystemHealthPanel` at L620 | — |
 | System Health Panel (embedded) | `Admin/SystemHealthPanel.razor` | heading L19, infra list L101-111, global alert L239-245; data `FMC.Infrastructure/Services/SystemHealthService.cs` | — |
 | Pending Requests | `Pages/PendingRequests.razor` | pending queue, role-based filters | `UserSelectionDialog` L1640, `UserBalanceDialog` L1646, `BulkUploadDialog` L1664, `PendingDetailDialog` L1685, `SecurityVerificationDialog` L1703/1760, `RejectionDialog` L1717/1802 |
 | Transactions | `Pages/Transactions.razor` | main surface L30 | `AddTransactionDialog` L857, `PendingDetailDialog` L940-946 |
@@ -307,9 +307,9 @@ Fast lookup: grep a page, dialog, card, or component name here, then read only t
 | Forgot Password | `Pages/Auth/ForgotPassword.razor` | wrapped in `Layout/AuthShell`; two-step form (request/reset), `role=alert`/`role=status` alerts, sr-only `ValidationSummary`, named resend button replaces OTP adornment, `HelperId` hints with password requirement | — |
 | Auth Shell (shared) | `Layout/AuthShell.razor` | split glass brand/action frame: NLK brand, governed-access principles, Outfit headings, mono meta, Outfit/Roboto/Mono type ramp; panel rule, primary CTA slot | — |
 | Verify Email | `Pages/Auth/VerifyEmail.razor` | `MudCard` L12 | — |
-| Maker Dashboard (embedded) | `Dashboard/MakerDashboard.razor` | cards L119/182/433, pending panel | `SecurityVerificationDialog` L727/917, `PendingDetailDialog` L785/821, `UserSelectionDialog` L835, `UserBalanceDialog` L847, `BulkUploadDialog` L861 |
-| Audit Log Panel (embedded) | `Dashboard/AuditLogPanel.razor` | audit log list | `AuditDetailDialog` L630 |
-| Pending Approval Queue (embedded) | `Dashboard/PendingApprovalQueue.razor` | glass surface L14 | `AuditDetailDialog` L281-283 |
+| Maker Dashboard (embedded) | `Dashboard/MakerDashboard.razor` | Glass Vault KPI cards and main surfaces, Outfit heading + mono role meta, tinted status actions; cards are `role="group"` with nested action buttons stopped from bubbling | `SecurityVerificationDialog` L727/917, `PendingDetailDialog` L785/821, `UserSelectionDialog` L835, `UserBalanceDialog` L847, `BulkUploadDialog` L861 |
+| Audit Log Panel (embedded) | `Dashboard/AuditLogPanel.razor` | forensic telemetry stream, row `role="group"` with focus-visible path, Details button opens forensic event detail and dismisses tooltip on Escape | `AuditDetailDialog` L630 |
+| Pending Approval Queue (embedded) | `Dashboard/PendingApprovalQueue.razor` | glass surface L14, `aria-pressed` filter/toggle state, translucent forensic tooltip | `AuditDetailDialog` L281-283 |
 
 ### Dialog / modal file index
 

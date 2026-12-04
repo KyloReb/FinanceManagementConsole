@@ -41,6 +41,9 @@ typography:
     fontFamily: "Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontWeight: 700
     letterSpacing: "0.02em"
+  mono:
+    fontFamily: "'Roboto Mono', monospace"
+    fontWeight: 700
 rounded:
   sm: "8px"
   md: "12px"

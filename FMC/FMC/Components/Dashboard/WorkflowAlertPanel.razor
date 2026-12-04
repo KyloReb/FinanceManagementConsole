@@ -5,15 +5,16 @@
 @implements IDisposable
 
 <style>
-    .fmc-alert-surface { 
-        border-radius: 20px; border: 1px solid rgba(0, 0, 0, 0.08); 
-        background: #f1f5f9; overflow: hidden;
-        box-shadow: 0 4px 25px rgba(0,0,0,0.03); margin-bottom: 24px;
+    .fmc-alert-surface {
+        border-radius: var(--fmc-vault-radius);
+        border: 1px solid var(--mud-palette-divider);
+        background: color-mix(in srgb, var(--mud-palette-surface) 76%, transparent);
+        backdrop-filter: blur(var(--fmc-vault-blur));
+        box-shadow: var(--fmc-vault-shadow);
+        overflow: hidden;
+        margin-bottom: 24px;
     }
-    .dark .fmc-alert-surface, :host-context(.dark) .fmc-alert-surface {
-        background: var(--mud-palette-surface);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-    }
+    html.dark .fmc-alert-surface { box-shadow: var(--fmc-vault-shadow-dark); }
     .fmc-alert-header-area { 
         padding: 16px 24px; background: transparent; 
         border-bottom: 1px solid var(--mud-palette-divider);
@@ -136,6 +137,8 @@
     .fmc-tag-info { background: rgba(var(--mud-palette-info-rgb), 0.1); color: var(--mud-palette-info); }
 
     .fmc-alert-actions-hub { display: flex; align-items: center; gap: 8px; }
+    .fmc-alert-actions-hub .mud-button { min-height: 44px; min-width: 44px; }
+    .fmc-alert-actions-hub .mud-icon-button { width: 44px; height: 44px; }
 </style>
 
 @if (!_panelDismissed && Loading)
@@ -176,13 +179,13 @@ else if (!_panelDismissed && AnyVisible)
                     <div class="d-flex align-center gap-1">
                         <MudText Typo="Typo.subtitle1" Style="font-weight: 500; letter-spacing: -0.01em;">Alerts</MudText>
                         <MudIconButton Icon="@(_isExpanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" 
-                                       Size="Size.Small" OnClick="@(() => _isExpanded = !_isExpanded)" 
-                                       Style="padding: 2px;" />
+                                       Size="Size.Small" OnClick="@(() => _isExpanded = !_isExpanded)"
+                                       Style="padding: 2px;" aria-label="@(_isExpanded ? "Collapse alerts" : "Expand alerts")" />
                     </div>
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@VisibleAlertsCount operational required @(VisibleAlertsCount == 1 ? "action" : "actions") detected</MudText>
                 </div>
             </div>
-            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="@(() => DismissPanel())" />
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="@(() => DismissPanel())" aria-label="Dismiss alerts panel" />
         </div>
 
         <MudCollapse Expanded="_isExpanded">
@@ -224,13 +227,13 @@ else if (!_panelDismissed && AnyVisible)
                             {
                                 <MudButton Variant="Variant.Outlined" Color="@btnColor" Size="Size.Small"
                                            Href="@href"
-                                           Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">View</MudButton>
+                                           Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">View</MudButton>
                             }
                             else
                             {
                                 <MudButton Variant="Variant.Filled" Color="@btnColor" Size="Size.Small"
                                            OnClick="@(() => DismissAlert(entityId))"
-                                           Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">@actionText</MudButton>
+                                           Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">@actionText</MudButton>
                             }
                         </div>
                     </div>

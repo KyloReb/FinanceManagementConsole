@@ -7,15 +7,16 @@
 @implements IDisposable
 
 <style>
-    .fmc-alert-surface { 
-        border-radius: 20px; border: 1px solid rgba(0, 0, 0, 0.08); 
-        background: #f1f5f9; overflow: hidden;
-        box-shadow: 0 4px 25px rgba(0,0,0,0.03); margin-bottom: 24px;
+    .fmc-alert-surface {
+        border-radius: var(--fmc-vault-radius);
+        border: 1px solid var(--mud-palette-divider);
+        background: color-mix(in srgb, var(--mud-palette-surface) 76%, transparent);
+        backdrop-filter: blur(var(--fmc-vault-blur));
+        box-shadow: var(--fmc-vault-shadow);
+        overflow: hidden;
+        margin-bottom: 24px;
     }
-    .dark .fmc-alert-surface, :host-context(.dark) .fmc-alert-surface {
-        background: #121212;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-    }
+    html.dark .fmc-alert-surface { box-shadow: var(--fmc-vault-shadow-dark); }
     .fmc-alert-header-area { 
         padding: 16px 24px; background: transparent; 
         border-bottom: 1px solid var(--mud-palette-divider);
@@ -83,17 +84,17 @@
             width: 100%;
             justify-content: flex-end;
             flex-wrap: wrap;
-            gap: 4px;
+            gap: 8px;
         }
         .fmc-alert-actions-hub .mud-button {
-            font-size: 0.6rem !important;
-            height: 26px !important;
-            padding: 0 8px !important;
-            min-width: 0 !important;
+            font-size: 0.65rem !important;
+            min-height: 44px !important;
+            padding: 0 12px !important;
+            min-width: 44px !important;
         }
         .fmc-alert-actions-hub .mud-icon-button {
-            width: 24px !important;
-            height: 24px !important;
+            width: 44px !important;
+            height: 44px !important;
             padding: 2px !important;
         }
         .fmc-alert-tag-hub {
@@ -140,16 +141,13 @@
     .fmc-tag-info { background: rgba(var(--mud-palette-info-rgb), 0.1); color: var(--mud-palette-info); }
 
     .fmc-alert-actions-hub { display: flex; align-items: center; gap: 8px; }
+    .fmc-alert-actions-hub .mud-button { min-height: 44px; min-width: 44px; }
+    .fmc-alert-actions-hub .mud-icon-button { width: 44px; height: 44px; }
 
     .fmc-alert-actions-hub .mud-button:focus-visible,
     .fmc-alert-actions-hub .mud-icon-button:focus-visible {
         outline: 2px solid var(--mud-palette-primary);
         outline-offset: 2px;
-    }
-    @@media (max-width: 600px) {
-        .fmc-alert-actions-hub .mud-button { min-height: 44px !important; padding: 0 12px !important; }
-        .fmc-alert-actions-hub .mud-icon-button { width: 44px !important; height: 44px !important; }
-        .fmc-alert-actions-hub { gap: 8px; }
     }
     @@media (prefers-reduced-motion: reduce) {
         .fmc-alert-row-hub { transition-duration: 0.01ms !important; }
@@ -213,12 +211,12 @@ else if (!_dismissed && HasAlerts)
                         <MudText Typo="Typo.subtitle1" Style="font-family: 'Outfit', sans-serif; font-weight: 500; letter-spacing: -0.01em;">Alerts</MudText>
                         <MudIconButton Icon="@(_isExpanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
                                        Size="Size.Small" OnClick="@(() => _isExpanded = !_isExpanded)"
-                                       Style="padding: 2px;" />
+                                       Style="padding: 2px;" aria-label="@(_isExpanded ? "Collapse alerts" : "Expand alerts")" />
                     </div>
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@TotalAlerts operational @(TotalAlerts == 1 ? "alert" : "alerts") detected across workflow &amp; financial domains</MudText>
                 </div>
             </div>
-            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="@(async () => { _dismissed = true; await OnDismissed.InvokeAsync(true); })" />
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="@(async () => { _dismissed = true; await OnDismissed.InvokeAsync(true); })" aria-label="Dismiss alerts panel" />
         </div>
 
         <MudCollapse Expanded="_isExpanded">
@@ -267,11 +265,11 @@ else if (!_dismissed && HasAlerts)
                     <div class="fmc-alert-actions-hub">
                         <MudButton Variant="Variant.Outlined" Color="@wBtnColor" Size="Size.Small"
                                    Href="@href"
-                                   Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">View</MudButton>
+                                   Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">View</MudButton>
                         @if (!_isSuperAdmin)
                         {
                             <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
-                                           OnClick="@(() => DismissWorkflowAlert(entityId))" />
+                                           OnClick="@(() => DismissWorkflowAlert(entityId))" aria-label="Dismiss workflow alert" />
                         }
                     </div>
                 </div>
@@ -310,11 +308,11 @@ else if (!_dismissed && HasAlerts)
                         @if (_isSuperAdmin) {
                             <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Small"
                                        OnClick="@(() => OpenAdjustmentDialog(ZeroBalanceTenants.First(), true))"
-                                       Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Resolve</MudButton>
+                                       Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Resolve</MudButton>
                         } else {
                             <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
                                        Href="@($"/admin/organizations/{ZeroBalanceTenants.First().Id}")"
-                                       Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Review</MudButton>
+                                       Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Review</MudButton>
                         }
                     </div>
                 </div>
@@ -345,11 +343,11 @@ else if (!_dismissed && HasAlerts)
                         @if (_isSuperAdmin) {
                             <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Small"
                                        OnClick="@(() => OpenAdjustmentDialog(LowBalanceTenants.First(), true))"
-                                       Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Fund</MudButton>
+                                       Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Fund</MudButton>
                         } else {
                             <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
                                        Href="@($"/admin/organizations/{LowBalanceTenants.First().Id}")"
-                                       Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Review</MudButton>
+                                       Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Review</MudButton>
                         }
                     </div>
                 </div>
@@ -388,13 +386,13 @@ else if (!_dismissed && HasAlerts)
                         {
                             <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
                                        Href="/transactions"
-                                       Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Top-up Float</MudButton>
+                                       Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Top-up Float</MudButton>
                         }
                         else
                         {
                             <MudButton Variant="Variant.Outlined" Color="Color.Info" Size="Size.Small"
                                        Href="/transactions"
-                                       Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">View Schedule</MudButton>
+                                       Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">View Schedule</MudButton>
                         }
                     </div>
                 </div>
@@ -426,7 +424,7 @@ else if (!_dismissed && HasAlerts)
                     <div class="fmc-alert-actions-hub">
                         <MudButton Variant="Variant.Outlined" Color="Color.Warning" Size="Size.Small"
                                    Href="@($"/admin/organizations/{HighUtilizationTenants.First().Id}")"
-                                   Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Review</MudButton>
+                                   Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Review</MudButton>
                     </div>
                 </div>
             }
@@ -451,7 +449,7 @@ else if (!_dismissed && HasAlerts)
                     <div class="fmc-alert-actions-hub">
                         <MudButton Variant="Variant.Outlined" Color="Color.Warning" Size="Size.Small"
                                    Href="@($"/admin/organizations/{SuspendedTenants.First().Id}")"
-                                   Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Review</MudButton>
+                                   Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Review</MudButton>
                     </div>
                 </div>
             }
@@ -476,7 +474,7 @@ else if (!_dismissed && HasAlerts)
                     <div class="fmc-alert-actions-hub">
                         <MudButton Variant="Variant.Outlined" Color="Color.Info" Size="Size.Small"
                                    Href="@($"/admin/organizations/{NoCeoTenants.First().Id}")"
-                                   Style="border-radius:8px; text-transform:none; font-weight:800; height:32px;">Assign</MudButton>
+                                   Style="border-radius:8px; text-transform:none; font-weight:800; min-height:44px;">Assign</MudButton>
                     </div>
                 </div>
             }

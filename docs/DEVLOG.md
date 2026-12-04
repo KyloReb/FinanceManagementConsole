@@ -163,3 +163,20 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - unify recovery vocabulary and login action label
   - update CODE_MAP inventory for the shared auth shell
   ```
+
+## 2026-12-04 — Task K: Finish dashboard audit findings and redesign dashboard in Glass Vault
+
+- **Changed files:** `FMC/FMC/Components/App.razor` (shared vault tokens, reduced-motion loading exception); `FMC/FMC/Components/Pages/Home.razor` + `Home.razor.css`; `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `AuditLogPanel.razor`, `PendingApprovalQueue.razor` + `.razor.css`, `FinancialVelocityChart.razor`, `OrganizationRepository.razor`, `ExecutiveAlertPanel.razor`, `WorkflowAlertPanel.razor`, `CeoAlertPanel.razor`, `PayrollSettlementPanel.razor`; `DESIGN.md` (mono frontmatter token); `CODE_MAP.md` (§6 Home and Dashboard inventory rows); `docs/DEVLOG.md` (this entry).
+- **Details:** the Dec 3 dashboard audit report was stale — 4 of its 8 findings were already fixed in `a95eb48`. Applied the 4 that remained: stopped keydown bubbling from nested action buttons in the pending-transaction card, changed card wrappers from `role="button"` to `role="group"` to remove nested-interactive ARIA violations, renamed the Details control to "Open forensic event detail" with Escape dismissal preserved, and raised 44px target sizes for alert actions with lowercase `aria-label` on all previously unnamed `MudIconButton`s. Redesigned the visible dashboard surfaces: Outfit hero/heading with Roboto Mono `FMC · GOVERNED OPERATIONS` meta, translucent blurred KPI/main/audit/alert panels at 20px radius with the ambient-low shadow, tinted status actions instead of off-palette gradients, tokenized forensic tooltip/badges/chart series, corrected `.mud-dark` selectors to `html.dark`, replaced JetBrains Mono with Roboto Mono, and removed bounce easing.
+- **Verification:** build to a temp output path (`-p:OutputPath=...`) 0 warnings / 0 errors after switching MudBlazor icon labels to lowercase `aria-label`; `dotnet test FMC.slnx --no-build --filter "Category!=Integration"` 55 passed / 0 failed (2 API, 10 component, 31 unit, 12 integration-not-filtered); Impeccable detector 0 findings on `/login` at 5199 and only the 4 known `side-tab` advisories in source (the pinned ledger bars from DESIGN.md) after adding the mono token; browser check at `/login` showed no console errors, vault tokens present (`--fmc-vault-radius: 20px`, blur 18px), 20px/18px auth panel, no horizontal overflow. Temp server stopped after capture.
+- **Decisions/open items:** the authenticated dashboard itself could not be rendered for a screenshot because the API was unreachable and no session cookie was available; verification is build/test/detector plus loaded-CSS inspection. The 4 `side-tab` detector findings remain as known false positives on the pinned 3–4px ledger bar. Visual Studio still serves its old build until restarted. The global preloader ghosting and non-mono maintenance footer timestamp from the auth audit remain deferred.
+- **Commit message:**
+  ```
+  feat(dashboard): redesign dashboard in Glass Vault and finish audit fixes
+
+  - apply remaining audit findings: card semantics, alert targets, aria labels, detail copy
+  - restyle Home and dashboard panels as translucent blurred Glass Vault surfaces
+  - tokenize status colors, chart series, tooltips and badges; remove bounce easing
+  - add shared vault tokens and reduced-motion loading feedback in App.razor
+  - declare Roboto Mono in DESIGN.md and update CODE_MAP dashboard inventory
+  ```

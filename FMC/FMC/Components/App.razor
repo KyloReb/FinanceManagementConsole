@@ -33,6 +33,11 @@
             --fmc-warning: #f59e0b;
             --fmc-nav-accent: #b8860b;
             --fmc-nav-accent-rgb: 184, 134, 11;
+            /* Glass Vault surface tokens — shared by shell, dashboard and auth */
+            --fmc-vault-radius: 20px;
+            --fmc-vault-blur: 18px;
+            --fmc-vault-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+            --fmc-vault-shadow-dark: 0 8px 32px rgba(0, 0, 0, 0.4);
         }
 
         /* Prevent the initial flash of unstyled content by setting a default background */
@@ -56,6 +61,11 @@
                 animation-iteration-count: 1 !important;
                 transition-duration: 0.01ms !important;
                 scroll-behavior: auto !important;
+            }
+            /* Keep loading feedback legible when decorative motion is collapsed. */
+            .mud-progress-circular, [role="progressbar"] {
+                animation-duration: 1.5s !important;
+                animation-iteration-count: infinite !important;
             }
         }
     </style>

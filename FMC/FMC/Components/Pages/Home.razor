@@ -27,6 +27,7 @@
                         <div class="d-flex flex-column">
                             <MudText Typo="Typo.h3" Class="fmc-hero-text">@(context.User.IsInRole(Roles.CEO) ? "Corporate Dashboard" : context.User.IsInRole(Roles.SuperAdminApprover) ? "Approval Control Center" : "Control Center")</MudText>
                             <MudText Typo="Typo.subtitle1" Class="fmc-subtitle">@(context.User.IsInRole(Roles.CEO) ? "Organization Capital & Workforce Oversight" : context.User.IsInRole(Roles.SuperAdminApprover) ? "Cross-Organizational Approval & Oversight" : "System Health & Multi-Tenant Capital Oversight")</MudText>
+                            <MudText Typo="Typo.caption" Class="fmc-dashboard-meta">FINANCE MANAGEMENT CONSOLE · GOVERNED OPERATIONS</MudText>
                         </div>
                     </div>
                 </MudItem>
@@ -468,7 +469,7 @@
                                                 </div>
                                                     <div class="d-flex align-center gap-1 fmc-health-actions">
                                                         <div class="text-right mr-3">
-                                                            <MudText Typo="Typo.h6" Style="@($"font-weight: 900; font-family: 'JetBrains Mono', monospace; color: {tierColor}; line-height:1;")">
+                                                            <MudText Typo="Typo.h6" Style="@($"font-weight: 900; font-family: 'Roboto Mono', monospace; color: {tierColor}; line-height:1;")">
                                                                 @pct.ToString("F1")%
                                                             </MudText>
                                                             <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size: 0.62rem;">UTILIZED</MudText>
@@ -582,19 +583,19 @@
                                                     <div class="d-flex justify-space-between mt-3">
                                                         <div>
                                                             <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">Usage</MudText>
-                                                            <MudText Typo="Typo.body2" Style="font-weight: 900; font-family: 'JetBrains Mono', monospace; color: var(--mud-palette-error);">
+                                                            <MudText Typo="Typo.body2" Style="font-weight: 900; font-family: 'Roboto Mono', monospace; color: var(--mud-palette-error);">
                                                                 @item.Org.Usage.ToString("N0")
                                                             </MudText>
                                                         </div>
                                                         <div class="text-center">
                                                             <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">Remaining</MudText>
-                                                            <MudText Typo="Typo.body2" Style="@($"font-weight: 900; font-family: 'JetBrains Mono', monospace; color: {tierColor};")">
+                                                            <MudText Typo="Typo.body2" Style="@($"font-weight: 900; font-family: 'Roboto Mono', monospace; color: {tierColor};")">
                                                                 @item.Remaining.ToString("N0")
                                                             </MudText>
                                                         </div>
                                                         <div class="text-right">
                                                             <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">Wallet Balance</MudText>
-                                                            <MudText Typo="Typo.body2" Style="font-weight: 900; font-family: 'JetBrains Mono', monospace;">
+                                                            <MudText Typo="Typo.body2" Style="font-weight: 900; font-family: 'Roboto Mono', monospace;">
                                                                 @item.Org.WalletLimit.ToString("N0")
                                                             </MudText>
                                                         </div>
@@ -673,14 +674,14 @@
                                                                 @(ch.IsActive ? "ACTIVE" : "SUSPENDED")
                                                             </MudChip>
                                                         </div>
-                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'JetBrains Mono',monospace; font-size:0.65rem;">
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'Roboto Mono',monospace; font-size:0.65rem;">
                                                             @MaskAccount(ch.AccountNumber)
                                                         </MudText>
                                                     </div>
                                                 </div>
                                             </MudTd>
                                             <MudTd Style="text-align:right;">
-                                                <MudText Style="font-family:'JetBrains Mono',monospace; font-weight:900;"
+                                                <MudText Style="font-family:'Roboto Mono',monospace; font-weight:900;"
                                                          Color="@(ch.Balance < 0 ? Color.Error : Color.Success)">
                                                     @ch.Balance.ToString("C")
                                                 </MudText>
@@ -709,13 +710,13 @@
                                                                 @(ch.IsActive ? "ACTIVE" : "SUSP")
                                                             </MudChip>
                                                         </div>
-                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'JetBrains Mono',monospace; font-size:0.65rem;">
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family:'Roboto Mono',monospace; font-size:0.65rem;">
                                                             @MaskAccount(ch.AccountNumber)
                                                         </MudText>
                                                     </div>
                                                 </div>
                                                 <div class="text-right">
-                                                    <MudText Style="font-family:'JetBrains Mono',monospace; font-weight:900;"
+                                                    <MudText Style="font-family:'Roboto Mono',monospace; font-weight:900;"
                                                              Color="@(ch.Balance < 0 ? Color.Error : Color.Success)">
                                                         @ch.Balance.ToString("C")
                                                     </MudText>
@@ -949,7 +950,7 @@
                         <MudItem xs="12" sm="6" md="4">
                             <div class="fmc-glass-card static">
                                 <MudText Typo="Typo.subtitle2" Class="fmc-card-label">AVAILABLE CAPITAL</MudText>
-                                <MudText Typo="Typo.h3" Style="font-weight: 900; margin: 8px 0; font-family: 'JetBrains Mono', monospace;">@_totalBalance.ToString("C")</MudText>
+                                <MudText Typo="Typo.h3" Style="font-weight: 900; margin: 8px 0; font-family: 'Roboto Mono', monospace;">@_totalBalance.ToString("C")</MudText>
                                 <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Color="Color.Primary" Size="Size.Large" Class="fmc-static-icon" />
                                 <div class="fmc-card-progress primary"></div>
                             </div>
@@ -957,7 +958,7 @@
                         <MudItem xs="12" sm="6" md="4">
                             <div class="fmc-glass-card static">
                                 <MudText Typo="Typo.subtitle2" Class="fmc-card-label">MONTHLY DISBURSEMENTS</MudText>
-                                <MudText Typo="Typo.h3" Color="Color.Error" Style="font-weight: 900; margin: 8px 0; font-family: 'JetBrains Mono', monospace;">@_monthlyExpenses.ToString("C")</MudText>
+                                <MudText Typo="Typo.h3" Color="Color.Error" Style="font-weight: 900; margin: 8px 0; font-family: 'Roboto Mono', monospace;">@_monthlyExpenses.ToString("C")</MudText>
                                 <MudIcon Icon="@Icons.Material.Filled.TrendingDown" Color="Color.Error" Size="Size.Large" Class="fmc-static-icon" />
                                 <div class="fmc-card-progress error"></div>
                             </div>
@@ -994,7 +995,7 @@
                                             <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Info" Style="font-weight: 700;">@(((TransactionDto)txItem).Category)</MudChip>
                                         </MudTd>
                                         <MudTd DataLabel="Amount" Style="text-align: right;">
-                                            <MudText Color="@(((TransactionDto)txItem).Amount < 0 ? Color.Error : Color.Success)" Style="font-weight: 800; font-family: 'JetBrains Mono', monospace;">
+                                            <MudText Color="@(((TransactionDto)txItem).Amount < 0 ? Color.Error : Color.Success)" Style="font-weight: 800; font-family: 'Roboto Mono', monospace;">
                                                 @(((TransactionDto)txItem).Amount.ToString("C"))
                                             </MudText>
                                         </MudTd>

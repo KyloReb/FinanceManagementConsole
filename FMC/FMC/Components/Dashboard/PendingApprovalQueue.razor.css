@@ -185,52 +185,38 @@
     transform: translateY(-2px) scale(1.002) !important;
 }
 
-/* Custom Premium Colors - Elegant Non-Flat Designer Tones */
+/* Forensic data colors come from the global Glass Vault tokens in App.razor. */
 .fmc-premium-table, .fmc-row-tooltip {
-    --fmc-credit-color: #10b981; /* Premium Emerald Mint */
-    --fmc-debit-color: #f43f5e; /* Premium Rose Crimson */
-    --fmc-security-color: #818cf8; /* Modern Indigo Violet */
-    --fmc-neutral-color: #9ca3af; /* Sleek Silver Slate */
+    --fmc-credit-color: var(--fmc-credit);
+    --fmc-debit-color: var(--fmc-debit);
+    --fmc-security-color: var(--fmc-security);
+    --fmc-neutral-color: var(--mud-palette-text-secondary);
 }
 
-/* Light Mode Swaps */
-html:not(.mud-dark) .fmc-premium-table,
-body:not(.mud-dark) .fmc-premium-table,
-html:not(.mud-dark) .fmc-row-tooltip,
-body:not(.mud-dark) .fmc-row-tooltip {
-    --fmc-credit-color: #059669; /* Deep Emerald */
-    --fmc-debit-color: #d90429; /* Rich Crimson Rose */
-    --fmc-security-color: #3b82f6; /* Modern Blue Sapphire */
-    --fmc-neutral-color: #4b5563; /* Deep Charcoal Slate */
-}
-
-/* Premium Floating Forensic Tooltip */
+/* Floating forensic tooltip — translucent panel, not a solid card. */
 ::deep .fmc-row-tooltip {
     position: absolute;
-    bottom: 115%; /* Default upward position for rows 4+ */
-    left: 50%; /* Center horizontally relative to the entire table row */
+    bottom: 115%;
+    left: 50%;
     width: 320px;
-    background: #1E1E1E !important; /* Rich solid opaque dark background matches UI and prevents transparency bleed */
-    border: 1px solid rgba(var(--mud-palette-primary-rgb), 0.25) !important;
+    max-width: calc(100vw - 32px);
+    background: color-mix(in srgb, var(--mud-palette-surface) 82%, transparent) !important;
+    border: 1px solid var(--mud-palette-divider) !important;
     border-radius: 12px;
     padding: 14px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(var(--mud-palette-primary-rgb), 0.15) !important;
+    backdrop-filter: blur(var(--fmc-vault-blur));
+    box-shadow: var(--fmc-vault-shadow) !important;
     color: var(--mud-palette-text-primary) !important;
     z-index: 999;
     opacity: 0;
     visibility: hidden;
     transform: translateX(-50%) translateY(8px) scale(0.97);
-    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     pointer-events: none;
     text-align: left;
 }
 
-/* Pristine Solid Background for Light Mode */
-html:not(.mud-dark) ::deep .fmc-row-tooltip,
-body:not(.mud-dark) ::deep .fmc-row-tooltip {
-    background: #ffffff !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08), 0 0 25px rgba(var(--mud-palette-primary-rgb), 0.05) !important;
-}
+html.dark ::deep .fmc-row-tooltip { box-shadow: var(--fmc-vault-shadow-dark) !important; }
 
 ::deep .mud-table-row:hover .fmc-row-tooltip {
     opacity: 1;

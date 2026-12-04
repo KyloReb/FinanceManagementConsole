@@ -15,8 +15,8 @@
     <MudItem xs="12">
         <div class="d-flex flex-wrap align-center justify-space-between mb-4 gap-4">
             <div>
-                <MudText Typo="Typo.h4" Style="font-weight: 900; letter-spacing: -0.02em;">Organization Operations</MudText>
-                <MudText Typo="Typo.subtitle2" Class="mud-text-secondary" Style="font-weight: 700;">@_roleDisplay AUTHENTICATED · @Organization.Name.ToUpper()</MudText>
+                <MudText Typo="Typo.h4" Class="fmc-vault-heading">Organization Operations</MudText>
+                <MudText Typo="Typo.subtitle2" Class="fmc-vault-meta">@_roleDisplay AUTHENTICATED · @Organization.Name.ToUpper()</MudText>
             </div>
             @if (_isMaker || _isSuperAdmin)
             {
@@ -193,9 +193,9 @@
                             </div>
                             <div class="d-flex align-center">
                                 <MudTooltip Text="Full View">
-                                    <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Color="Color.Primary" Size="Size.Small" Href="/pending-requests" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Color="Color.Primary" Size="Size.Small" Href="/pending-requests" aria-label="Open full pending requests view" />
                                 </MudTooltip>
-                                <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Default" Size="Size.Small" OnClick="RefreshPendingQueue" Disabled="_loadingData" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Default" Size="Size.Small" OnClick="RefreshPendingQueue" Disabled="_loadingData" aria-label="Refresh pending requests" />
                             </div>
                         </div>
                     </div>
@@ -253,7 +253,7 @@
                                         @if (group.IsBatch)
                                         {
                                             var batchLabel = $"Open batch detail: Bulk Credit Allotment, {group.Transactions.Count} items, total {group.TotalAmount:C}";
-                                            <div class="fmc-op-card mb-4 status-batch" role="button" tabindex="0"
+                                            <div class="fmc-op-card mb-4 status-batch" role="group" tabindex="0"
                                                  aria-label="@batchLabel"
                                                  @onclick="@(() => OpenBatchDetail(group))"
                                                  @onkeydown="@(e => OnBatchCardKeyDown(e, group))"
@@ -303,7 +303,7 @@
                                         {
                                             var tx = group.Transactions.First();
                                             var txLabel = $"Open pending transaction detail for {tx.Subscriber}, {tx.Amount:C}";
-                                            <div class="fmc-op-card mb-4 status-pending" role="button" tabindex="0"
+                                            <div class="fmc-op-card mb-4 status-pending" role="group" tabindex="0"
                                                  aria-label="@txLabel"
                                                  @onclick="@(() => OpenTransactionDetail(tx))"
                                                  @onkeydown="@(e => OnTxCardKeyDown(e, tx))"
@@ -325,7 +325,7 @@
                                                 
                                                 <MudText Typo="Typo.caption" Class="d-block mb-3 mud-text-secondary" Style="font-style: italic; line-height: 1.1; font-size: 0.75rem;">@tx.Label</MudText>
 
-                                                <div class="fmc-op-footer mt-2 pt-2 px-1" style="border-top: 1px dashed var(--mud-palette-divider);" @onclick:stopPropagation="true">
+                                                <div class="fmc-op-footer mt-2 pt-2 px-1" style="border-top: 1px dashed var(--mud-palette-divider);" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                                                     <div class="d-flex align-center mb-2" style="opacity: 0.6; gap: 6px;">
                                                         <MudIcon Icon="@Icons.Material.Filled.HistoryEdu" Size="Size.Small" Style="font-size: 0.75rem;" />
                                                         <span style="font-size: 0.62rem; font-weight: 700;">@tx.MakerName</span>
@@ -335,10 +335,10 @@
                                                         @if (_isApprover)
                                                         {
                                                             <div class="d-flex gap-1 ml-auto">
-                                                                <button class="fmc-icon-action approve" title="Approve" @onclick="@(() => HandleApproval(tx, true))">
+                                                                <button type="button" class="fmc-icon-action approve" title="Approve" aria-label="Approve transaction from @tx.MakerName" @onclick="@(() => HandleApproval(tx, true))">
                                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                                                 </button>
-                                                                <button class="fmc-icon-action reject" title="Reject" @onclick="@(() => HandleApproval(tx, false))">
+                                                                <button type="button" class="fmc-icon-action reject" title="Reject" aria-label="Reject transaction from @tx.MakerName" @onclick="@(() => HandleApproval(tx, false))">
                                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                                                                 </button>
                                                             </div>
@@ -389,7 +389,7 @@
                                     @foreach (var tx in _todayTransactions)
                                     {
                                         var todayLabel = $"View {tx.Status} transaction detail for {tx.Subscriber}, {tx.Amount:C}";
-                                        <div class="fmc-op-card mb-4 status-@tx.Status.ToLower()" role="button" tabindex="0"
+                                        <div class="fmc-op-card mb-4 status-@tx.Status.ToLower()" role="group" tabindex="0"
                                              aria-label="@todayLabel"
                                              @onclick="@(() => OpenTransactionDetail(tx))"
                                              @onkeydown="@(e => OnTxCardKeyDown(e, tx))"
@@ -1095,7 +1095,7 @@
         align-items: center;
         justify-content: center;
         margin-bottom: 8px;
-        animation: fmc-icon-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        animation: fmc-icon-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @@keyframes fmc-overlay-in {
         from { opacity: 0; }

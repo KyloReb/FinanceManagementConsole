@@ -144,12 +144,12 @@
     private static string GetColorForIndex(int idx) => idx switch
     {
         0 => "var(--mud-palette-primary)",
-        1 => "#10b981",
-        2 => "#3b82f6",
-        3 => "#f59e0b",
-        4 => "#8b5cf6",
-        5 => "#ec4899",
-        _ => "var(--mud-palette-secondary)"
+        1 => "var(--mud-palette-success)",
+        2 => "var(--mud-palette-info)",
+        3 => "var(--mud-palette-warning)",
+        4 => "var(--mud-palette-tertiary)",
+        5 => "var(--mud-palette-error)",
+        _ => "var(--mud-palette-primary)"
     };
 
     private double CurrentBalance => Values.Any() ? Values.Last() : 0;

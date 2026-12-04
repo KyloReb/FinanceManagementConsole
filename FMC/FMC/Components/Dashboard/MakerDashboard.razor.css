@@ -1,31 +1,37 @@
-/* MakerDashboard Premium Styles */
+/* MakerDashboard — Glass Vault */
 .fmc-maker-root { width: 100%; }
+.fmc-vault-heading {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+.fmc-vault-meta {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--mud-palette-text-secondary);
+}
 
 /* KPI Glass Cards */
 .fmc-glass-card {
     position: relative;
     padding: 24px;
-    border-radius: 20px;
-    background: var(--mud-palette-surface);
+    border-radius: var(--fmc-vault-radius);
+    background: color-mix(in srgb, var(--mud-palette-surface) 76%, transparent);
     border: 1px solid var(--mud-palette-divider);
+    backdrop-filter: blur(var(--fmc-vault-blur));
+    box-shadow: var(--fmc-vault-shadow);
     overflow: hidden;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     height: 100%;
 }
 
-.fmc-light-mode .fmc-glass-card {
-    background: rgba(255, 255, 255, 0.7);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-}
-
-.fmc-dark-mode .fmc-glass-card {
-    background: rgba(var(--mud-palette-surface-rgb), 0.6);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-}
+.fmc-dark-mode .fmc-glass-card { box-shadow: var(--fmc-vault-shadow-dark); }
 
 .fmc-glass-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px color-mix(in srgb, var(--mud-palette-primary) 10%, transparent);
+    border-color: color-mix(in srgb, var(--mud-palette-primary) 40%, var(--mud-palette-divider));
 }
 
 .fmc-card-label {
@@ -38,7 +44,8 @@
 
 .fmc-financial-value {
     font-family: 'Roboto Mono', monospace;
-    font-weight: 950;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
     letter-spacing: -0.02em;
 }
 
@@ -65,28 +72,21 @@
 .fmc-card-progress.info { background: var(--mud-palette-info); }
 .fmc-card-progress.warning { background: var(--mud-palette-warning); }
 
-/* Main Surface Panels - Slate 100 Institutional */
-.fmc-light-mode .fmc-main-surface { 
-    background-color: #f1f5f9 !important;
-    border: 1px solid rgba(0, 0, 0, 0.08) !important;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.04) !important;
-}
-
-.fmc-dark-mode .fmc-main-surface { 
-    background-color: var(--mud-palette-surface) !important;
-    border: 1px solid rgba(255, 255, 255, 0.05) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
-}
-
+/* Main Surface Panels — Glass Vault */
 .fmc-main-surface {
-    border-radius: 24px;
-    height: 100% !important; /* Adapt to flex-stretch parent */
+    background: color-mix(in srgb, var(--mud-palette-surface) 76%, transparent) !important;
+    border: 1px solid var(--mud-palette-divider) !important;
+    box-shadow: var(--fmc-vault-shadow) !important;
+    border-radius: var(--fmc-vault-radius);
+    backdrop-filter: blur(var(--fmc-vault-blur));
+    height: 100% !important;
     display: flex;
     flex-direction: column;
     overflow: hidden !important;
-    transform: translateZ(0); /* Hardware acceleration to force border-radius clipping */
-    -webkit-mask-image: -webkit-radial-gradient(white, black); /* Forces webkit to clip scrollbars */
+    transform: translateZ(0);
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
 }
+.fmc-dark-mode .fmc-main-surface { box-shadow: var(--fmc-vault-shadow-dark) !important; }
 
 .fmc-header-icon {
     width: 44px;
@@ -100,20 +100,21 @@
 /* Pending Queue Layout */
 /* Consolidated styles moved to bottom */
 
-.fmc-op-card { 
+.fmc-op-card {
     padding: 20px;
     border-radius: 12px;
-    background: var(--mud-palette-surface); 
+    background: color-mix(in srgb, var(--mud-palette-surface) 82%, transparent);
     border: 1px solid var(--mud-palette-divider);
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(12px);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     width: 100%;
     margin-bottom: 12px;
     box-sizing: border-box;
 }
 
 .fmc-light-mode .fmc-op-card {
-    background: rgba(255, 255, 255, 0.8) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02) !important;
+    background: color-mix(in srgb, var(--mud-palette-surface) 82%, transparent) !important;
+    box-shadow: var(--fmc-vault-shadow) !important;
 }
 
 .fmc-op-card.status-approved { border-left: 4px solid var(--mud-palette-success) !important; }
@@ -211,57 +212,54 @@
 .fmc-scroll-list::-webkit-scrollbar-thumb { background: var(--mud-palette-divider); border-radius: 3px; }
 .fmc-scroll-list::-webkit-scrollbar-thumb:hover { background: var(--mud-palette-text-secondary); }
 
-/* Enterprise Buttons - Premium Non-AI Palette */
+/* Enterprise Buttons — Glass Vault */
 ::deep .fmc-enterprise-btn {
-    border-radius: 12px !important;
-    height: 42px !important;
-    padding: 0 24px !important;
-    font-weight: 900 !important;
-    font-size: 0.85rem !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-    border: none !important;
-    color: white !important;
+    border-radius: 8px !important;
+    height: 44px !important;
+    padding: 0 20px !important;
+    font-weight: 700 !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.03em !important;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    border: 1px solid var(--mud-palette-divider) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
 }
 
 ::deep .fmc-enterprise-btn:hover {
-    transform: translateY(-3px) scale(1.02);
-    filter: brightness(1.15);
+    transform: translateY(-2px);
+    filter: brightness(1.08);
 }
 
-::deep .fmc-enterprise-btn:active {
-    transform: translateY(-1px) scale(0.98);
-}
+::deep .fmc-enterprise-btn:active { transform: translateY(0); }
 
-/* Credit Button: Forest Green */
+/* Primary action carries the indigo; status actions use tinted semantics. */
 ::deep .fmc-enterprise-btn.credit {
-    background: #2d5a27 !important;
-    box-shadow: 0 4px 14px rgba(45, 90, 39, 0.4) !important;
+    background: var(--mud-palette-primary) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+    box-shadow: 0 10px 25px color-mix(in srgb, var(--mud-palette-primary) 12%, transparent) !important;
 }
 ::deep .fmc-enterprise-btn.credit:hover {
-    box-shadow: 0 6px 20px rgba(45, 90, 39, 0.5) !important;
+    box-shadow: 0 10px 25px color-mix(in srgb, var(--mud-palette-primary) 20%, transparent) !important;
 }
 
-/* Debit Button: Deep Burgundy */
 ::deep .fmc-enterprise-btn.debit {
-    background: #8b2252 !important;
-    box-shadow: 0 4px 14px rgba(139, 34, 82, 0.35) !important;
+    background: color-mix(in srgb, var(--mud-palette-error) 12%, transparent) !important;
+    color: var(--mud-palette-error) !important;
+    border-color: color-mix(in srgb, var(--mud-palette-error) 32%, transparent) !important;
 }
 ::deep .fmc-enterprise-btn.debit:hover {
-    box-shadow: 0 6px 20px rgba(139, 34, 82, 0.5) !important;
+    background: color-mix(in srgb, var(--mud-palette-error) 18%, transparent) !important;
 }
 
-/* Bulk Button: Dark Charcoal */
 ::deep .fmc-enterprise-btn.bulk {
-    background: #3a3a3a !important;
-    box-shadow: 0 4px 14px rgba(58, 58, 58, 0.35) !important;
+    background: color-mix(in srgb, var(--mud-palette-surface) 80%, transparent) !important;
+    color: var(--mud-palette-text-primary) !important;
 }
 ::deep .fmc-enterprise-btn.bulk:hover {
-    box-shadow: 0 6px 20px rgba(58, 58, 58, 0.45) !important;
+    background: color-mix(in srgb, var(--mud-palette-primary) 8%, var(--mud-palette-surface)) !important;
 }
 
 /* Dark Mode: no border adds, no gradient overrides — prevents width changes that cause wrapping */
@@ -329,7 +327,7 @@
     border: none;
     border-radius: 8px;
     cursor: pointer;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     white-space: nowrap;
 }
 
@@ -340,26 +338,26 @@
 }
 
 .fmc-action-btn.approve {
-    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-    color: #fff;
-    box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35);
+    background: color-mix(in srgb, var(--mud-palette-success) 12%, transparent);
+    color: var(--mud-palette-success);
+    border: 1px solid color-mix(in srgb, var(--mud-palette-success) 32%, transparent);
+    box-shadow: none;
 }
 
 .fmc-action-btn.approve:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.45);
+    background: color-mix(in srgb, var(--mud-palette-success) 18%, transparent);
 }
 
 .fmc-action-btn.reject {
-    background: transparent;
-    color: #ef4444;
-    border: 1.5px solid rgba(239, 68, 68, 0.4);
+    background: color-mix(in srgb, var(--mud-palette-error) 12%, transparent);
+    color: var(--mud-palette-error);
+    border: 1px solid color-mix(in srgb, var(--mud-palette-error) 32%, transparent);
     box-shadow: none;
 }
 
 .fmc-action-btn.reject:hover {
-    background: rgba(239, 68, 68, 0.08);
-    border-color: #ef4444;
+    background: color-mix(in srgb, var(--mud-palette-error) 18%, transparent);
     transform: translateY(-2px);
 }
 
@@ -379,7 +377,7 @@
     border-radius: 8px;
     border: none;
     cursor: pointer;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .fmc-icon-action svg {
@@ -388,27 +386,28 @@
 }
 
 .fmc-icon-action.approve {
-    background: rgba(34, 197, 94, 0.1);
-    color: #16a34a;
+    background: color-mix(in srgb, var(--mud-palette-success) 12%, transparent);
+    color: var(--mud-palette-success);
 }
 
 .fmc-icon-action.approve:hover {
-    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4);
-    transform: scale(1.1);
+    background: color-mix(in srgb, var(--mud-palette-success) 20%, transparent);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--mud-palette-success) 18%, transparent);
 }
 
 .fmc-icon-action.reject {
-    background: rgba(239, 68, 68, 0.08);
-    color: #ef4444;
+    background: color-mix(in srgb, var(--mud-palette-error) 12%, transparent);
+    color: var(--mud-palette-error);
 }
 
 .fmc-icon-action.reject:hover {
-    background: linear-gradient(135deg, #f87171 0%, #dc2626 100%);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
-    transform: scale(1.1);
+    background: color-mix(in srgb, var(--mud-palette-error) 20%, transparent);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--mud-palette-error) 18%, transparent);
+}
+
+@media (max-width: 600px) {
+    .fmc-icon-action { width: 44px; height: 44px; }
+    .fmc-icon-action svg { width: 16px; height: 16px; }
 }
 
 /* ── Status Pills ── */
@@ -576,7 +575,7 @@
     max-width: 480px;
     width: 90%;
     transform-origin: center;
-    animation: fmc-modal-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: fmc-modal-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .fmc-page-error-icon, .fmc-page-success-icon {
@@ -588,19 +587,19 @@
     justify-content: center;
     margin-bottom: 8px;
     position: relative;
-    animation: fmc-icon-entrance 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s both;
+    animation: fmc-icon-entrance 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
 .fmc-page-error-icon {
     background: rgba(239, 68, 68, 0.12);
     box-shadow: 0 0 30px rgba(239, 68, 68, 0.2);
-    color: #ef4444;
+    color: var(--mud-palette-error);
 }
 
 .fmc-page-success-icon {
     background: rgba(34, 197, 94, 0.12);
     box-shadow: 0 0 30px rgba(34, 197, 94, 0.2);
-    color: #22c55e;
+    color: var(--mud-palette-success);
 }
 
 .fmc-glow-pulse {
@@ -611,8 +610,8 @@
     animation: fmc-pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
-.fmc-page-error-icon .fmc-glow-pulse { border: 2px solid #ef4444; }
-.fmc-page-success-icon .fmc-glow-pulse { border: 2px solid #22c55e; }
+.fmc-page-error-icon .fmc-glow-pulse { border: 2px solid var(--mud-palette-error); }
+.fmc-page-success-icon .fmc-glow-pulse { border: 2px solid var(--mud-palette-success); }
 
 @keyframes fmc-overlay-in {
     from { opacity: 0; backdrop-filter: blur(0px); }

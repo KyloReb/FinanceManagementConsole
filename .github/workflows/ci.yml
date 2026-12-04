@@ -6,43 +6,82 @@ on:
   pull_request:
     branches: [ main, develop ]
 
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
-    services:
-      # Docker is needed for Testcontainers
-      docker:
-        image: docker:dind
-        options: --privileged
-
     steps:
     - uses: actions/checkout@v4
-    
-    - name: Setup .NET
+
+    - name: Setup .NET 10
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: 10.0.x
+        cache: true
+        cache-dependency-path: '**/packages.lock.json'
 
-    - name: Restore dependencies
-      run: dotnet restore FMC.Backend.sln
+    - name: Restore
+      run: dotnet restore FMC.slnx
 
-    - name: Build
-      run: dotnet build FMC.Backend.sln --no-restore
+    - name: Build (Release)
+      run: dotnet build FMC.slnx --no-restore -c Release -v minimal
 
-    - name: Run Tests (Integration + Unit)
-      run: dotnet test FMC.Backend.sln --no-build --verbosity normal
+    - name: Unit and component tests (no Docker required)
+      run: dotnet test FMC.slnx --no-build -c Release --verbosity minimal --filter "Category!=Integration"
 
-    - name: Security Scan (Snyk)
+    - name: Integration tests (Testcontainers)
+      run: dotnet test FMC.slnx --no-build -c Release --verbosity minimal --filter "Category=Integration"
+      env:
+        RUN_INTEGRATION_TESTS: '1'
+
+    - name: High-severity dependency scan (fails the build on high/critical)
+      if: ${{ env.SNYK_TOKEN != '' }}
       uses: snyk/actions/dotnet@master
-      continue-on-error: true
+      with:
+        args: --severity-threshold=high --org=${{ vars.SNYK_ORG }}
       env:
         SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+    - name: Snyk configuration notice
+      if: ${{ env.SNYK_TOKEN == '' }}
+      run: |
+        Write-Host "SNYK_TOKEN is not configured; high-severity scan skipped. Configure the repository secret to enable the gate."
+      shell: pwsh
+
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: test-results
+        path: '**/TestResults/**/*.trx'
+        if-no-files-found: ignore
 
   performance-benchmark:
     needs: build-and-test
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Run Benchmarks
-      run: echo "Running Baseline Benchmarks..." # Placeholder for Phase 0
+
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Run finance benchmarks (real BenchmarkDotNet dry run)
+      run: dotnet run --project FMC.Benchmarks/FMC.Benchmarks.csproj -c Release -- --filter '*' --job Dry --buildTimeout 900 --artifacts ./artifacts/benchmarks
+
+    - name: Upload benchmark artifacts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: benchmark-results
+        path: artifacts/benchmarks/**
+        if-no-files-found: ignore

@@ -6,4 +6,8 @@
   <Project Path="FMC.Shared/FMC.Shared.csproj" />
   <Project Path="FMC/FMC.Client/FMC.Client.csproj" />
   <Project Path="FMC/FMC/FMC.csproj" />
+  <Project Path="FMC.Tests.Unit/FMC.Tests.Unit.csproj" />
+  <Project Path="FMC.Tests.Integration/FMC.Tests.Integration.csproj" />
+  <Project Path="FMC.Tests.Api/FMC.Tests.Api.csproj" />
+  <Project Path="FMC.Tests.Component/FMC.Tests.Component.csproj" />
 </Solution>

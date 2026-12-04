@@ -93,8 +93,7 @@ public class AuthenticationHeaderHandler : DelegatingHandler
         // 3. Attach the token if one is found and valid
         if (request.Headers.Authorization == null && isTokenValid)
         {
-            var tokenSnippet = token!.Length > 15 ? token.Substring(0, 10) + "..." : token;
-            _logger.LogInformation("[AuthHandler] Attaching Bearer token (Len: {Len}) to request {Url}", token.Length, request.RequestUri);
+            _logger.LogDebug("[AuthHandler] Attaching Bearer token (Len: {Len}) to request {Url}", token!.Length, request.RequestUri);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
         else if (request.Headers.Authorization != null)
@@ -124,55 +123,10 @@ public class AuthenticationHeaderHandler : DelegatingHandler
         }
         catch (System.Net.Http.HttpRequestException ex)
         {
-            // Clear, actionable log when the API cannot be reached (connection refused, DNS, etc.)
-            _logger.LogError(ex, "[AuthHandler] Initial request failed to {Url}: {Message}", request.RequestUri, ex.Message);
-
-            // Attempt simple fallbacks for localhost development: try alternate schemes/ports (https<->http, 7026/7027)
-            try
-            {
-                var orig = request.RequestUri;
-                if (orig != null && string.Equals(orig.Host, "localhost", StringComparison.OrdinalIgnoreCase))
-                {
-                    var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    var candidatePorts = new[] { orig.Port, 7026, 7027 };
-                    var candidateSchemes = new[] { "https", "http" };
-
-                    foreach (var scheme in candidateSchemes)
-                    {
-                        foreach (var port in candidatePorts)
-                        {
-                            if (port <= 0) continue;
-                            var builder = new UriBuilder(orig) { Scheme = scheme, Port = port };
-                            var candidate = builder.Uri;
-                            var key = candidate.ToString();
-                            if (key == orig.ToString() || tried.Contains(key)) continue;
-                            tried.Add(key);
-
-                            _logger.LogInformation("[AuthHandler] Retrying request to fallback endpoint {Url}", candidate);
-                            var cloned = await CloneHttpRequestMessageAsync(request, candidate, cancellationToken);
-                            try
-                            {
-                                var resp = await base.SendAsync(cloned, cancellationToken);
-                                return resp;
-                            }
-                            catch (System.Net.Http.HttpRequestException rex)
-                            {
-                                _logger.LogDebug(rex, "[AuthHandler] Fallback to {Url} failed: {Msg}", candidate, rex.Message);
-                                // try next
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception fallbackEx)
-            {
-                _logger.LogDebug(fallbackEx, "[AuthHandler] Fallback attempts failed or could not be performed.");
-            }
-
-            // Instead of letting the HttpRequestException bubble up and crash the circuit,
-            // return a ServiceUnavailable response so callers can handle an unreachable API
-            // (e.g., show a maintenance/connection error) without an unhandled exception.
-            _logger.LogWarning(ex, "[AuthHandler] API unreachable after fallback attempts for {Url}. Returning 503 ServiceUnavailable.", request.RequestUri);
+            // No endpoint fallback: a configured BaseUrl is the single source of truth.
+            // Retrying a failed POST against another port could double-process money movement.
+            // Return 503 so callers can render an actionable connection/maintenance error.
+            _logger.LogError(ex, "[AuthHandler] API unreachable at {Url}: {Message}", request.RequestUri, ex.Message);
             var unavailable = new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable)
             {
                 RequestMessage = request,
@@ -206,36 +160,5 @@ public class AuthenticationHeaderHandler : DelegatingHandler
             }
         }
         catch { /* Diagnostic: Forwarding failed, fallback to default HttpClient behavior */ }
-    }
-
-    private static async Task<HttpRequestMessage> CloneHttpRequestMessageAsync(HttpRequestMessage original, Uri newUri, CancellationToken cancellationToken)
-    {
-        var clone = new HttpRequestMessage(original.Method, newUri);
-
-        // Copy the request content (if any) into a buffered array so it can be resent
-        if (original.Content != null)
-        {
-            var bytes = await original.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-            var byteContent = new ByteArrayContent(bytes);
-            // copy content headers
-            foreach (var h in original.Content.Headers)
-                byteContent.Headers.TryAddWithoutValidation(h.Key, h.Value);
-            clone.Content = byteContent;
-        }
-
-        // Copy request headers
-        foreach (var header in original.Headers)
-        {
-            // Some headers like Host are restricted
-            clone.Headers.TryAddWithoutValidation(header.Key, header.Value);
-        }
-
-        // Copy properties if present (for completeness)
-        foreach (var prop in original.Options)
-        {
-            // HttpRequestMessage.Options is a HttpRequestOptionsKey collection in newer runtimes; skip copying complex values
-        }
-
-        return clone;
     }
 }

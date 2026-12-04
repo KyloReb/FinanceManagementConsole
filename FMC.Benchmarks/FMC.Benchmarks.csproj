@@ -9,10 +9,14 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FMC\FMC\FMC.csproj" />
+    <ProjectReference Include="..\FMC.Application\FMC.Application.csproj" />
+    <ProjectReference Include="..\FMC.Domain\FMC.Domain.csproj" />
+    <ProjectReference Include="..\FMC.Infrastructure\FMC.Infrastructure.csproj" />
+    <ProjectReference Include="..\FMC.Shared\FMC.Shared.csproj" />
   </ItemGroup>
 
 </Project>

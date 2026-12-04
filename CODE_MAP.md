@@ -1,0 +1,331 @@
+# FMC — Code Map
+> Compact repository map optimized for LLM context. No source code — just structure, routing, schema, patterns, and a page/component inventory.
+>
+> **Usage:** when locating a page, component, modal, or card, `grep` this file for the name and read only the matching section (§3 routes, §6 inventory). Do not scan source broadly first.
+
+---
+
+## §1. Tech Stack Overview
+
+| Layer | Technology |
+|---|---|
+| **Runtime** | .NET 10 |
+| **Frontend** | Blazor Server (primary), Blazor WebAssembly (thin bootstrap) |
+| **UI Framework** | MudBlazor 9.2.0 |
+| **API** | ASP.NET Core REST, JWT Bearer auth, Swagger |
+| **Database** | SQL Server + Entity Framework Core 10 |
+| **Caching** | Redis (`RedisCacheService`) with DistributedMemoryCache dev fallback |
+| **Background Jobs** | Hangfire (recurring cleanup, reconciliation, email notifications) |
+| **Messaging** | MediatR (CQRS commands/queries, domain events) |
+| **Resilience** | Polly (retry, circuit-breaker, bulkhead via `ResiliencePolicies`) |
+| **Auth** | ASP.NET Core Identity, JWT access tokens, HTTP-only refresh cookies, enterprise sliding-window rate limiting with Redis-backed progressive backoff |
+| **Multi-Tenancy** | `ITenantEntity` base, global EF Core query filters, `ICurrentUserService` |
+| **Reporting** | `ReportService` (Excel/PDF export, JS browser download) |
+
+---
+
+## §2. High-Level Folder Architecture
+
+```
+FMC/
+├── FMC.Api/                          # REST API (controllers, JWT, Swagger, Program.cs)
+├── FMC.Application/                  # CQRS (commands/queries/handlers), interfaces, MediatR events
+├── FMC.Domain/                       # Entity classes (Transaction, Organization, AuditLog, etc.)
+├── FMC.Infrastructure/               # EF Core DbContext, repositories, services, auth, caching, Hangfire, Polly
+├── FMC.Shared/                       # DTOs, auth roles constants, time helpers
+├── FMC/FMC/                          # Blazor Server host (Components, Services, Authentication)
+│   ├── Components/
+│   │   ├── Pages/                    # 20+ razor pages (/, /profile, /pending-requests, /admin/audit, etc.)
+│   │   │   └── Admin/               # ManageUsers, ManageOrganizations, AuditExplorer, Dialogs/
+│   │   │       └── Dialogs/          # PendingDetailDialog, AuditDetailDialog, RejectionDialog, etc.
+│   │   ├── Dashboard/                # ExecutiveAlertPanel, AuditLogPanel, MakerDashboard, etc.
+│   │   └── Layout/                   # MainLayout, NavMenu
+│   ├── Services/Api/                 # Frontend HTTP clients (AuthService, AdminService, OrgService)
+│   └── Authentication/               # ApiAuthenticationStateProvider, AuthenticationHeaderHandler
+├── FMC/FMC.Client/                   # Blazor WASM bootstrap (thin, minimal)
+├── FMC.Tests.Integration/            # Integration tests
+├── FMC.Benchmarks/                   # Performance benchmarks
+├── ADR/                              # Architecture Decision Records (CQRS, Redis, YARP)
+└── Documentation/                    # Auth, RBAC, resilience, workflows docs
+```
+
+---
+
+## §3. Core Data Flow & Routing
+
+### Data Flow (Client → Server → DB)
+```
+Blazor Page → Frontend Service (e.g., OrganizationApiService)
+  → CorrelationIdDelegatingHandler (adds X-Correlation-ID from circuit)
+  → HTTP (JWT Bearer via AuthenticationHeaderHandler)
+  → API CorrelationIdMiddleware (stamps HttpContext.TraceIdentifier)
+  → API Controller (e.g., OrganizationsController)
+  → Application Interface (e.g., IOrganizationService)
+  → Infrastructure Service (OrganizationService)
+  → Repository (ResilientOrganizationRepository → Polly decorator → OrganizationRepository)
+  → EF Core ApplicationDbContext (multi-tenant query filters, Redis cache check)
+  → SQL Server
+```
+
+### Redis Caching (Server-Side)
+- `RedisCacheService` stores: org lists (5min TTL), transaction queries (5min TTL), audit logs (2min TTL)
+- `ClearTransactionCacheAsync` evicts all transaction keys when data mutates
+- `ClearOrgCacheAsync` evicts org lists on create/update/delete
+
+### Distributed Tracing (Zero-Cost Correlation IDs)
+- **No external dependency** — uses `HttpContext.TraceIdentifier` + `X-Correlation-ID` header
+- **API side**: `CorrelationIdMiddleware` reads incoming `X-Correlation-ID` (or generates a GUID), sets `HttpContext.TraceIdentifier`, attaches to response header, wraps structured logs in `{CorrelationId}` scope
+- **Frontend side**: `CorrelationIdDelegatingHandler` (inserted between `AuthenticationHeaderHandler` and `HttpClientHandler`) reads `IHttpContextAccessor.HttpContext.TraceIdentifier` and propagates it as `X-Correlation-ID` on every outgoing API request
+- **End-to-end flow**: Blazor circuit `TraceIdentifier` → `X-Correlation-ID` header → API `TraceIdentifier` → `ProblemDetails.Extensions["correlationId"]` → structured logs → response header
+- Correlation IDs are custom (no vendor lock-in); OpenTelemetry packages are used separately for telemetry exporters
+
+### Enterprise Rate Limiting (Auth Endpoints)
+- **Two-layer defense**:
+  1. `AddRateLimiter` with sliding window (5 req / 1 min, 4 segments) — fast first-line rejection across entire controller
+  2. `IAuthRateLimitService` + `AuthRateLimitService` (Redis-backed) — per-policy progressive backoff + shared strike escalation
+- **Policies**:
+  | Policy | Limit | Window | Used by |
+  |---|---|---|---|
+  | `login` | 5 | 60s | Login |
+  | `forgot-password` | 3 | 300s | ForgotPassword |
+  | `reset-password` | 3 | 300s | ResetPassword |
+  | `change-password` | 3 | 300s | ChangePassword (initiate + complete) |
+- **Strikes are shared** across all policies via `rate_limit:{identifier}:strikes` key — abuse on any endpoint escalates lockout for all
+- **Progressive backoff levels** (same for all policies, triggered per-policy window exceeded):
+  | Strike | Cooldown | Message |
+  |---|---|---|
+  | 1st | 60s | — |
+  | 2nd | 5 min | — |
+  | 3rd | 15 min | — |
+  | 4th+ | 30 min | "Account temporarily locked. Too many repeated violations." |
+- **Tracking**: Per `{identifier}|{IP}` composite key; per-policy attempts stored at `rate_limit:{id}:{policy}:attempts` (JSON timestamp array)
+- **Sliding window**: Each policy tracks timestamps of last N attempts within rolling M-second window
+- **Suspicious login email**: When all 5 login attempts are exhausted (`remainingAttempts==0`), Hangfire enqueues `SendSuspiciousLoginAlertAsync` which sends an email with IP, timestamp, user agent, and security recommendations. Deduplicated to 1/hr per user via `NotificationAudits` table.
+- **Frontend**: `AuthService.Login` reads `retryAfter` from 429 response body and `remainingAttempts` from 401; `Login.razor` shows live countdown with server-exact cooldown + "X attempts remaining" on failed login
+- **Successful auth** calls `ClearAsync` — removes ALL policy attempt keys + strikes + lockout for that client
+- **Colors**: Warm amber/gold feedback panels — no blue/purple/cyan/teal/gradient AI palette
+- **Not rate-limited**: `refresh` and `logout` (stateless / authorized only)
+
+### API Endpoints (Key Routes)
+| Method | Path | Auth Role |
+|---|---|---|
+| POST | `api/auth/login` | Anonymous (rate-limited 5/min) |
+| POST | `api/auth/refresh` | Anonymous (cookie) |
+| GET | `api/users` | All roles |
+| GET | `api/users/{id}/transactions?count=N` | All roles |
+| POST | `api/users/{id:guid}/adjust-balance` | Maker, SuperAdmin |
+| POST | `api/users/transactions/{id}/approve` | Approver, SuperAdminApprover |
+| POST | `api/users/transactions/{id}/reject` | Approver, SuperAdminApprover |
+| GET | `api/organizations` | All roles |
+| POST | `api/organizations/{id}/adjust-balance` | SuperAdmin, CEO |
+| POST | `api/organizations/{id}/request-pending-adjustment` | SuperAdmin (4-eyes flow) |
+| GET | `api/organizations/{id}/transactions?status=&count=N` | All roles |
+| GET | `api/audit/auth-logs` | All roles |
+| POST | `api/audit/search` | All roles (paginated forensic query) |
+| GET/POST | `api/budgets` | CEO |
+| POST | `api/excel/parse-cardholders/{orgId}` | Maker, SuperAdmin |
+| GET/POST | `api/accounts` | All roles |
+| GET | `api/system/health-pulse` | SuperAdmin |
+
+### Frontend Routes (`@page`)
+| URL | Component | Auth |
+|---|---|---|
+| `/` | `Home.razor` | All roles |
+| `/login` | `Auth/Login.razor` | Anonymous |
+| `/forgot-password` | `Auth/ForgotPassword.razor` | Anonymous |
+| `/verify-email` | `Auth/VerifyEmail.razor` | Anonymous |
+| `/profile`, `/profile/{UserId}` | `Profile.razor` | Authorize |
+| `/pending-requests` | `PendingRequests.razor` | Maker, Approver, SuperAdmin, SuperAdminApprover |
+| `/transactions` | `Transactions.razor` | Authorize |
+| `/accounts` | `Accounts.razor` | Authorize |
+| `/budgets` | `Budgets.razor` | CEO |
+| `/reports` | `Reports.razor` | Authorize |
+| `/settings` | `Settings.razor` | Authorize |
+| `/admin/audit` | `Admin/AuditExplorer.razor` | SuperAdmin, CEO, Maker, Approver, SuperAdminApprover |
+| `/admin/users` | `Admin/ManageUsers.razor` | SuperAdmin, CEO |
+| `/admin/organizations` | `Admin/ManageOrganizations.razor` | SuperAdmin |
+| `/admin/organizations/{Id:guid}` | `Admin/OrganizationProfile.razor` | SuperAdmin |
+| `/admin/system` | `Admin/SystemControls.razor` | SuperAdmin |
+| `/admin/docs` | `Admin/SystemDocs.razor` | SuperAdmin |
+| `/admin/login-logs` | `Admin/LoginLogs.razor` | SuperAdmin |
+| `/admin/bulk-upload-manager` | `Admin/BulkUploadManager.razor` | SuperAdmin |
+| `/not-found` | `NotFound.razor` | Anonymous |
+| `/Error` | `Error.razor` | Anonymous |
+| `/weather` | `Weather.razor` | n/a |
+| WASM `/counter` | `FMC.Client/Pages/Counter.razor` | n/a |
+
+---
+
+## §4. Database Schema / Data Models
+
+### Core Entities (`FMC.Domain.Entities`)
+
+```
+ApplicationUser : IdentityUser
+  ├── FirstName, LastName, IsActive, CreatedAt, LastLoginAt
+  ├── RefreshToken, RefreshTokenExpiryTime
+  ├── Organization (string), OrganizationId (Guid?)
+  └── OrganizationInfo (nav → Organization)
+
+Organization : BaseEntity
+  ├── Name, Description, IsActive, IsDeleted, DeletedAt
+  ├── WalletLimit (decimal), UsageBaseline (decimal)
+  ├── ChiefExecutiveId, AccountNumber (16-digit)
+  └── Users (ICollection<ApplicationUser>)
+
+Cardholder : ITenantEntity
+  ├── Id, TenantId, AccountNumber (16-digit)
+  ├── FirstName, LastName, Email, IsActive
+  ├── OrganizationId, IdentityUserId
+  └── Account (nav)
+
+Account : BaseEntity
+  ├── Name, Balance (decimal), RowVersion (concurrency)
+  └── OrganizationId (Guid?)
+
+Transaction : BaseEntity
+  ├── Date, Amount (decimal), Label, AccountId
+  ├── Category (string: "Org Adjustment Pending", "System Adjustment", "Subscriber Allotment")
+  ├── Status (string: "Pending", "Completed", "Approved", "Rejected")
+  ├── MakerId, ApproverId, ActionDate, RejectionReason
+  ├── OrganizationId, BatchId, IdempotencyKey (unique)
+  └── ParentTransactionId (self-ref)
+
+AuditLog : ITenantEntity
+  ├── Id (long), TenantId, UserId
+  ├── Action (string), EntityType, EntityId, EntityName
+  ├── Amount (decimal?), Label, PerformedBy, Details (JSON)
+  ├── Device, IpAddress, CreatedAt
+  └── Organization (computed at query time, not stored)
+
+SystemAlert : ITenantEntity
+  ├── Id (long), Title, Message, Severity (enum: Info/Warning/Critical/Security)
+  ├── IsResolved, ResolvedBy, ResolvedAt
+  └── EntityId, EntityType
+
+NotificationAudit
+  ├── Id (long), NotificationKey (unique — idempotency fingerprint)
+  ├── Recipient, ActionType, EntityId, ProviderMessageId
+  ├── SentAt, Status, ErrorMessage
+  └── Used for Hangfire email dedup across all notification types
+
+Budget : BaseEntity
+  └── Category, Limit (decimal), Period
+
+BaseEntity (abstract)
+  ├── Id (Guid)
+  └── TenantId (multi-tenant key)
+
+ITenantEntity (interface)
+  └── TenantId
+```
+
+### Auth Roles (`FMC.Shared.Auth.Roles`)
+| Constant | Description |
+|---|---|
+| `SuperAdmin` | System admin, complete access |
+| `CEO` | Business privilege, org-wide financial records |
+| `Maker` | Initiates credit/debit requests (4-eyes principle: cannot approve own) |
+| `Approver` | Authorizes/rejects pending transactions |
+| `SuperAdminApprover` | Cross-org approval authority for org-level adjustments |
+| `User` | Standard user, personal data only |
+
+### Global Query Filters (`ApplicationDbContext`)
+- `Transaction`: `t.TenantId == currentUser.TenantId` (bypassed for SuperAdmin/SuperAdminApprover via `_currentUserService` check)
+- `Organization`: `o.IsDeleted == false`
+- `Account`, `Cardholder`, `SystemAlert`: all tenant-scoped
+
+---
+
+## §5. Golden Reference Files
+
+Best-structured, well-documented files to use as patterns:
+
+### Backend
+| File | Why |
+|---|---|
+| `FMC.Domain\Entities\Transaction.cs` | Every property XML-documented, clear financial workflow model |
+| `FMC.Infrastructure\Services\LedgerService.cs` | Atomic ledger ops, concurrency retry, clean single-responsibility |
+| `FMC.Infrastructure\Resilience\ResiliencePolicies.cs` | Centralized Polly policies, excellent pattern documentation |
+| `FMC.Infrastructure\Repositories\ResilientOrganizationRepository.cs` | Textbook decorator pattern with Polly |
+| `FMC.Application\Interfaces\IOrganizationService.cs` | Every method documented (summary, params, returns, exceptions) |
+
+### Frontend
+| File | Why |
+|---|---|
+| `FMC/FMC/Authentication/AuthenticationHeaderHandler.cs` | Delegating handler, JWT attach + expiry handling |
+| `FMC/FMC/Authentication/CorrelationIdDelegatingHandler.cs` | Propagates Blazor circuit TraceIdentifier to API via X-Correlation-ID header |
+| `FMC/FMC/Services/Api/OrganizationApiService.cs` | Clean HTTP client wrapper, event-based cache invalidation |
+| `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor` | Complete dialog pattern: liquidity flow diagram, glassmorphism, batch breakdown, overlays |
+
+### Middleware & Infrastructure
+| File | Why |
+|---|---|
+| `FMC.Api\Middleware\CorrelationIdMiddleware.cs` | Zero-cost distributed tracing: reads/propagates X-Correlation-ID across all requests |
+| `FMC.Api\Middleware\GlobalExceptionHandler.cs` | Standardized JSON error envelope with correlation IDs |
+| `FMC.Api\Filters\IdempotencyFilter.cs` | API-level duplicate request prevention via Idempotency-Key header |
+| `FMC.Infrastructure\Data\DatabaseInitializer.cs` | Clean DB schema sync + seed logic extracted from Program.cs |
+
+### Rate Limiting & Security
+| File | Why |
+|---|---|
+| `FMC.Infrastructure\Services\AuthRateLimitService.cs` | Enterprise progressive backoff with Redis — sliding window + strikes escalation + account lockout |
+| `FMC.Application\Interfaces\IAuthRateLimitService.cs` | Clean interface for rate-limit check/record/clear |
+| `FMC\FMC\Services\Api\AuthService.cs` | Frontend HTTP client that reads `retryAfter` from 429 response and `remainingAttempts` from 401 |
+| `FMC\FMC\Components\Pages\Auth\Login.razor` | Server-authoritative countdown with premium amber/gold feedback + remaining attempt counter |
+| `FMC.Infrastructure\BackgroundJobs\NotificationJobService.cs` | Hangfire jobs for all email notifications including suspicious login alert |
+| `FMC.Infrastructure\Services\EmailTemplateService.cs` | Premium HTML email templates with Nationlink branding, includes `GenerateSuspiciousLoginAlertEmail` |
+
+---
+
+## §6 Page / Component Inventory
+
+Fast lookup: grep a page, dialog, card, or component name here, then read only the matching section. Paths in this section are relative to `FMC/FMC/Components/`. Line numbers are anchors at the time of writing; confirm with a targeted read before editing.
+
+### Page → contents
+
+| Page | Entry file | Cards / sections | Dialogs opened from it |
+|---|---|---|---|
+| Home | `Pages/Home.razor` | wallet health cards, liquidity diagram; embeds `Admin/SystemHealthPanel` at L620 | — |
+| System Health Panel (embedded) | `Admin/SystemHealthPanel.razor` | heading L19, infra list L101-111, global alert L239-245; data `FMC.Infrastructure/Services/SystemHealthService.cs` | — |
+| Pending Requests | `Pages/PendingRequests.razor` | pending queue, role-based filters | `UserSelectionDialog` L1640, `UserBalanceDialog` L1646, `BulkUploadDialog` L1664, `PendingDetailDialog` L1685, `SecurityVerificationDialog` L1703/1760, `RejectionDialog` L1717/1802 |
+| Transactions | `Pages/Transactions.razor` | main surface L30 | `AddTransactionDialog` L857, `PendingDetailDialog` L940-946 |
+| Settings | `Pages/Settings.razor` | three `fmc-settings-card` panels L20/48/69 | `ChangePasswordDialog` L96 |
+| Profile | `Pages/Profile.razor` | sidebar and tab cards L56/64/69/82/103/201 | — |
+| Reports | `Pages/Reports.razor` | report-type pills, org dropdown, per-type KPI and table sections | — |
+| Budgets | `Pages/Budgets.razor` | budget cards | — |
+| Accounts | `Pages/Accounts.razor` | account table and cards | — |
+| Manage Users | `Pages/Admin/ManageUsers.razor` | three panels L32/43/55 | `UserDialog` L227/244-246 |
+| Manage Organizations | `Pages/Admin/ManageOrganizations.razor` | org surface L75 | `OrganizationDialog` L391/402-404 |
+| Organization Profile | `Pages/Admin/OrganizationProfile.razor` | glass cards and `liquidityCard` fragment L43/54/71/97/168/280/314/337/361 | `OrganizationBalanceDialog` L591-598, `UserBalanceDialog` L609-616, `OrganizationDialog` L629-635 |
+| Audit Explorer | `Pages/Admin/AuditExplorer.razor` | audit surface L212 | `AuditDetailDialog` L747-749 |
+| System Controls | `Pages/Admin/SystemControls.razor` | maintenance controls | `SecurityVerificationDialog` L895, `MaintenanceSuccessDialog` L920/969 |
+| Bulk Upload Manager | `Pages/Admin/BulkUploadManager.razor` | bulk upload rows | `EditBulkRowDialog` L419-422/468-471 |
+| Login Logs | `Pages/Admin/LoginLogs.razor` | log panel L17, card rows L131-140 | — |
+| System Docs | `Pages/Admin/SystemDocs.razor` | doc nav L42, doc paper L92 | — |
+| Login | `Pages/Auth/Login.razor` | `MudCard` L41, server-authoritative countdown | — |
+| Forgot Password | `Pages/Auth/ForgotPassword.razor` | `MudCard` L13 | — |
+| Verify Email | `Pages/Auth/VerifyEmail.razor` | `MudCard` L12 | — |
+| Maker Dashboard (embedded) | `Dashboard/MakerDashboard.razor` | cards L119/182/433, pending panel | `SecurityVerificationDialog` L727/917, `PendingDetailDialog` L785/821, `UserSelectionDialog` L835, `UserBalanceDialog` L847, `BulkUploadDialog` L861 |
+| Audit Log Panel (embedded) | `Dashboard/AuditLogPanel.razor` | audit log list | `AuditDetailDialog` L630 |
+| Pending Approval Queue (embedded) | `Dashboard/PendingApprovalQueue.razor` | glass surface L14 | `AuditDetailDialog` L281-283 |
+
+### Dialog / modal file index
+
+| Dialog | File | Typical opener |
+|---|---|---|
+| `ChangePasswordDialog` | `Shared/Dialogs/ChangePasswordDialog.razor` | Settings |
+| `AddTransactionDialog` | `Pages/AddTransactionDialog.razor` | Transactions |
+| `UserDialog` | `Pages/Admin/UserDialog.razor` | Manage Users |
+| `UserBalanceDialog` | `Pages/Admin/UserBalanceDialog.razor` | Pending Requests, Organization Profile, Maker Dashboard |
+| `OrganizationDialog` | `Pages/Admin/OrganizationDialog.razor` | Manage Organizations, Organization Profile |
+| `OrganizationBalanceDialog` | `Pages/Admin/OrganizationBalanceDialog.razor` | Organization Profile |
+| `SecurityVerificationDialog` | `Pages/Admin/SecurityVerificationDialog.razor` | System Controls, UserDialog, balance dialogs, PendingDetailDialog, Maker Dashboard |
+| `MaintenanceSuccessDialog` | `Pages/Admin/MaintenanceSuccessDialog.razor` | System Controls |
+| `UserSelectionDialog` | `Pages/Admin/Dialogs/UserSelectionDialog.razor` | Pending Requests, Maker Dashboard |
+| `RejectionDialog` | `Pages/Admin/Dialogs/RejectionDialog.razor` | Pending Requests, PendingDetailDialog |
+| `PendingDetailDialog` | `Pages/Admin/Dialogs/PendingDetailDialog.razor` | Pending Requests, Transactions, Maker Dashboard |
+| `EditBulkRowDialog` | `Pages/Admin/Dialogs/EditBulkRowDialog.razor` | Bulk Upload Manager |
+| `BulkUploadDialog` | `Pages/Admin/Dialogs/BulkUploadDialog.razor` | Pending Requests, Maker Dashboard |
+| `AuditDetailDialog` | `Pages/Admin/Dialogs/AuditDetailDialog.razor` | Audit Explorer, audit panels |
+| `AuditLogDetailDialog` | `Pages/Admin/AuditLogDetailDialog.razor` | defined; no known opener |

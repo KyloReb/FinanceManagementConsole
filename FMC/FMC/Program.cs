@@ -39,51 +39,16 @@ builder.Services.AddScoped<HttpClient>(sp =>
         InnerHandler = new HttpClientHandler()
     };
 
-    // Resolve an API base URL that's actually reachable during development.
-    // Try the configured value first, then simple localhost/127.0.0.1 and alternate ports/schemes.
-    var configured = config["ApiSettings:BaseUrl"] ?? "https://localhost:7026/";
-    Uri resolved = new Uri(configured);
-
-    try
+    // No port probing: the configured API base URL is the single source of truth.
+    // Wrong endpoints must fail loudly rather than silently dialling a neighbour port.
+    var configured = config["ApiSettings:BaseUrl"];
+    if (string.IsNullOrWhiteSpace(configured) ||
+        !Uri.TryCreate(configured, UriKind.Absolute, out var resolved))
     {
-        var orig = new Uri(configured);
-        var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var candidatePorts = new[] { orig.Port, 7026, 7027 };
-        var candidateSchemes = new[] { "https", "http" };
-        var candidateHosts = new[] { orig.Host, "127.0.0.1" };
-
-        foreach (var scheme in candidateSchemes)
-        {
-            foreach (var host in candidateHosts)
-            {
-                foreach (var port in candidatePorts)
-                {
-                    if (port <= 0) continue;
-                    var builder = new UriBuilder(orig) { Scheme = scheme, Host = host, Port = port };
-                    var candidate = builder.Uri;
-                    var key = candidate.ToString();
-                    if (tried.Contains(key)) continue;
-                    tried.Add(key);
-
-                    try
-                    {
-                        using var probes = new HttpClient(new HttpClientHandler()) { BaseAddress = candidate, Timeout = TimeSpan.FromSeconds(1) };
-                        // Probe root; some servers may redirect but a response indicates reachability
-                        var probe = probes.GetAsync("", HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult();
-                        if (probe.IsSuccessStatusCode || probe.StatusCode == System.Net.HttpStatusCode.Moved || probe.StatusCode == System.Net.HttpStatusCode.Redirect)
-                        {
-                            resolved = candidate;
-                            goto BuildClient;
-                        }
-                    }
-                    catch { /* unreachable candidate, try next */ }
-                }
-            }
-        }
+        throw new InvalidOperationException(
+            "ApiSettings:BaseUrl must be an absolute URL (env var: ApiSettings__BaseUrl).");
     }
-    catch { /* ignore probe failures - fall back to configured */ }
 
-BuildClient:
     return new HttpClient(authHandler) { BaseAddress = resolved };
 });
 
@@ -139,6 +104,14 @@ builder.Services.AddScoped<FMC.Application.Interfaces.ICurrentUserService, Blazo
 
 #endregion
 
+var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"];
+if (string.IsNullOrWhiteSpace(apiBaseUrl) ||
+    !Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out _))
+{
+    throw new InvalidOperationException(
+        "ApiSettings:BaseUrl must be an absolute URL (env var: ApiSettings__BaseUrl).");
+}
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -162,20 +135,33 @@ app.UseCookiePolicy();
 app.UseStaticFiles();
 
 // 1. Secure HTTP Headers Middleware (CSP, Clickjacking, MIME-Sniffing)
+// CSP connect sources are configuration-driven: SecuritySettings__Csp__ConnectSources__0, etc.
 if (!app.Environment.IsDevelopment())
 {
+    var connectSources = builder.Configuration
+        .GetSection("SecuritySettings:Csp:ConnectSources")
+        .Get<string[]>();
+
+    if (connectSources is null || connectSources.Length == 0)
+    {
+        throw new InvalidOperationException(
+            "SecuritySettings:Csp:ConnectSources must contain at least one source " +
+            "(for example SecuritySettings__Csp__ConnectSources__0='self').");
+    }
+
+    var csp = "default-src 'self'; " +
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; " +
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+              "font-src 'self' https://fonts.gstatic.com; " +
+              "img-src 'self' data:; " +
+              "connect-src " + string.Join(' ', connectSources) + ";";
+
     app.Use(async (context, next) =>
     {
         context.Response.Headers.Append("X-Frame-Options", "DENY");
         context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
         context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
-        context.Response.Headers.Append("Content-Security-Policy", 
-            "default-src 'self'; " +
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; " +
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-            "font-src 'self' https://fonts.gstatic.com; " +
-            "img-src 'self' data:; " +
-            "connect-src 'self' http://localhost:7026 https://localhost:7026 http://localhost:7027 https://localhost:7027 http://172.31.0.152:7027 ws://localhost:7031 wss://localhost:7031;");
+        context.Response.Headers.Append("Content-Security-Policy", csp);
         await next();
     });
 }
@@ -194,7 +180,8 @@ app.Use(async (context, next) =>
         try
         {
             var config = context.RequestServices.GetRequiredService<IConfiguration>();
-            var secret = config["JwtSettings:Secret"] ?? throw new InvalidOperationException("JWT Secret is missing.");
+            var secret = config["JwtSettings:Key"] ?? config["JwtSettings:Secret"]
+                ?? throw new InvalidOperationException("JWT signing key is missing (set JwtSettings__Key).");
             var issuer = config["JwtSettings:Issuer"] ?? "FMC.Api";
             var audience = config["JwtSettings:Audience"] ?? "FMC.UI";
 
@@ -260,8 +247,7 @@ app.Use(async (context, next) =>
         try
         {
             var config = context.RequestServices.GetRequiredService<IConfiguration>();
-            var baseUrl = config["ApiSettings:BaseUrl"] ?? "https://localhost:7026/";
-            using var client = new HttpClient { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(3) };
+            using var client = new HttpClient { BaseAddress = new Uri(apiBaseUrl), Timeout = TimeSpan.FromSeconds(3) };
             var resp = await client.GetAsync($"api/system/maintenance?_t={DateTime.UtcNow.Ticks}");
             if (resp.IsSuccessStatusCode)
             {
@@ -297,8 +283,7 @@ app.Use(async (context, next) =>
         try
         {
             var config = context.RequestServices.GetRequiredService<IConfiguration>();
-            var baseUrl = config["ApiSettings:BaseUrl"] ?? "https://localhost:7026/";
-            _ = Task.Run(async () => { try { using var c = new HttpClient { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(2) }; await c.PostAsync("api/system/maintenance/block", null); } catch { } });
+            _ = Task.Run(async () => { try { using var c = new HttpClient { BaseAddress = new Uri(apiBaseUrl), Timeout = TimeSpan.FromSeconds(2) }; await c.PostAsync("api/system/maintenance/block", null); } catch { } });
         }
         catch { }
         context.Response.StatusCode = 503;

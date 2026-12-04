@@ -20,10 +20,65 @@ using Hangfire;
 using Hangfire.SqlServer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+// Observability: traces + metrics via OTLP when configured, console exporter in development.
+// Alert rules for 5xx, health failures and Hangfire job failures are documented in docs/RUNBOOK.md.
+var otlpEndpoint = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]
+                   ?? Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
+
+// Console export is opt-in to avoid flooding the terminal with metric histograms locally.
+var consoleExport = builder.Configuration.GetValue("OTEL:ConsoleExport", false) ||
+                    string.Equals(Environment.GetEnvironmentVariable("OTEL_CONSOLE_EXPORT"),
+                        "true", StringComparison.OrdinalIgnoreCase);
+
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Logging.AddJsonConsole(options =>
+        options.JsonWriterOptions = new JsonWriterOptions { Indented = false });
+}
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("fmc-api", serviceVersion: "1.0.0"))
+    .WithTracing(tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation()
+               .AddHttpClientInstrumentation()
+               .AddSource("FMC.*");
+
+        if (consoleExport)
+        {
+            tracing.AddConsoleExporter();
+        }
+        else if (!string.IsNullOrWhiteSpace(otlpEndpoint) &&
+                 Uri.TryCreate(otlpEndpoint, UriKind.Absolute, out var traceEndpoint))
+        {
+            tracing.AddOtlpExporter(options => options.Endpoint = traceEndpoint);
+        }
+    })
+    .WithMetrics(metrics =>
+    {
+        metrics.AddAspNetCoreInstrumentation()
+               .AddHttpClientInstrumentation()
+               .AddRuntimeInstrumentation();
+
+        if (consoleExport)
+        {
+            metrics.AddConsoleExporter();
+        }
+        else if (!string.IsNullOrWhiteSpace(otlpEndpoint) &&
+                 Uri.TryCreate(otlpEndpoint, UriKind.Absolute, out var metricEndpoint))
+        {
+            metrics.AddOtlpExporter(options => options.Endpoint = metricEndpoint);
+        }
+    });
+
 #region Culture Configuration
 var cultureInfo = new System.Globalization.CultureInfo("en-PH");
 System.Globalization.CultureInfo.DefaultThreadCurrentCulture = cultureInfo;
@@ -41,27 +96,22 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddExceptionHandler<FMC.Api.Middleware.GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// 1. CORS Configuration (P1 #4)
+// 1. CORS Configuration — origins come exclusively from configuration.
+// Local development supplies them via appsettings.Development.json or
+// CorsSettings__AllowedOrigins__0 environment variables. Set
+// CorsSettings:RequireConfiguredOrigins=true outside Development to fail fast.
 var allowedOrigins = builder.Configuration.GetSection("CorsSettings:AllowedOrigins").Get<string[]>()
-                     ?? new[] { "https://localhost:7027" };
+                     ?? Array.Empty<string>();
 
-// During development, also allow common localhost variants so the Blazor host (HTTP/HTTPS or 127.0.0.1)
-// can call the API without CORS rejections when running from different schemes/hosts.
-if (builder.Environment.IsDevelopment())
+if (allowedOrigins.Length == 0 &&
+    builder.Configuration.GetValue("CorsSettings:RequireConfiguredOrigins",
+        !builder.Environment.IsDevelopment() &&
+        !string.Equals(builder.Environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase)))
 {
-    var devList = new List<string>(allowedOrigins);
-    void AddIfMissing(string origin)
-    {
-        if (!devList.Contains(origin, StringComparer.OrdinalIgnoreCase)) devList.Add(origin);
-    }
-
-    AddIfMissing("https://localhost:7027");
-    AddIfMissing("http://localhost:7027");
-    AddIfMissing("https://127.0.0.1:7027");
-    AddIfMissing("http://127.0.0.1:7027");
-
-    allowedOrigins = devList.ToArray();
+    throw new InvalidOperationException(
+        "CorsSettings:AllowedOrigins is empty. Configure at least one origin (for example CorsSettings__AllowedOrigins__0).");
 }
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FmcCorsPolicy", policy =>
@@ -181,17 +231,12 @@ builder.Services.AddAuthentication(options =>
     {
         OnAuthenticationFailed = context =>
         {
-            if (context.Exception.GetType() == typeof(SecurityTokenExpiredException))
+            if (context.Exception is SecurityTokenExpiredException)
             {
                 context.Response.Headers.Append("Token-Expired", "true");
             }
-            // Log the actual reason for 401 in the API console
-            Console.WriteLine($"[JWT-DEBUG] Authentication Failed: {context.Exception.Message}");
-            return Task.CompletedTask;
-        },
-        OnTokenValidated = context =>
-        {
-            Console.WriteLine($"[JWT-DEBUG] Token Validated for: {context.Principal?.Identity?.Name}");
+            // Details are logged through the framework's structured logger; never
+            // write token contents or validation details to the console.
             return Task.CompletedTask;
         }
     };
@@ -199,11 +244,13 @@ builder.Services.AddAuthentication(options =>
     {
         ValidateIssuer = true,
         ValidateAudience = true,
-        ValidateLifetime = false,
+        ValidateLifetime = builder.Configuration.GetValue("JwtSettings:ValidateLifetime", true),
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtSettings.Issuer,
         ValidAudience = jwtSettings.Audience,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret))
+        IssuerSigningKey = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:Key"] ?? jwtSettings.Secret)),
+        ClockSkew = TimeSpan.FromSeconds(30)
     };
 
 });
@@ -253,9 +300,13 @@ builder.Services.AddScoped<IReconciliationService, ReconciliationService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 
 // Infrastructure Diagnostics & Monitoring
+// Liveness = process is up. Readiness = all external dependencies are usable.
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("Financial Database", tags: new[] { "Database" })
-    .AddCheck("Self", () => HealthCheckResult.Healthy("FMC API is online"), tags: new[] { "Liveness" });
+    .AddCheck("self", () => HealthCheckResult.Healthy("FMC API is online"),
+        tags: new[] { "live", "ready" })
+    .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready", "database" })
+    .AddCheck<RedisHealthCheck>("redis", tags: new[] { "ready", "cache" })
+    .AddCheck<HangfireHealthCheck>("hangfire", tags: new[] { "ready", "jobs" });
 
 // Background Job Services
 // NotificationJobService is the typed job class that Hangfire instantiates in its own DI scope.
@@ -274,14 +325,20 @@ builder.Services.AddMediatR(cfg => {
 
 var app = builder.Build();
 
-// Database schema synchronization and seeding (delegated to dedicated initializer)
-using (var scope = app.Services.CreateScope())
+// Schema changes and seeding are release steps, NOT API startup steps.
+// Only a developer who explicitly opts in (SeedOnStartup=true) may run the
+// legacy initializer locally. Deployments apply docs/sql/fmc-migrations.sql first.
+if (app.Environment.IsDevelopment() &&
+    app.Configuration.GetValue("SeedOnStartup", false))
 {
-    var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
+    using var seedScope = app.Services.CreateScope();
+    var initializer = seedScope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
     await initializer.InitializeAsync();
 }
 
-// Maintenance state recovery — restore from audit log after restart
+// Maintenance state recovery — restore from audit log after restart.
+// Skipped in the contract-test environment, which has no persistent store.
+if (!string.Equals(app.Environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase))
 using (var scope = app.Services.CreateScope())
 {
     try
@@ -317,6 +374,29 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
+// Correlation IDs propagate through logs and are echoed to callers.
+var correlationLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("FMC.Correlation");
+app.Use(async (context, next) =>
+{
+    var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(correlationId))
+    {
+        correlationId = Guid.NewGuid().ToString("N");
+        context.Request.Headers["X-Correlation-Id"] = correlationId;
+    }
+
+    context.Response.Headers["X-Correlation-Id"] = correlationId;
+
+    using (correlationLogger.BeginScope(new Dictionary<string, object>
+           {
+               ["CorrelationId"] = correlationId,
+               ["TenantId"] = context.User.FindFirst("OrganizationId")?.Value ?? "anonymous"
+           }))
+    {
+        await next();
+    }
+});
+
 app.UseExceptionHandler();
 
 // 3. Hide Swagger behind Development Environment Check (P2 #7)
@@ -356,22 +436,53 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Hangfire Dashboard — accessible at /hangfire
-// Provides real-time visibility into all background jobs: queued, processing, succeeded, failed.
-// IMPORTANT: In production, secure this endpoint with IP filtering or an admin role policy.
+// Hangfire Dashboard — SuperAdmin + optional IP allowlist (see Hangfire:AllowedIpAddresses).
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
 {
-    // Allow viewing the dashboard without authentication during development.
-    // In production: replace with a custom IAuthorizationFilter that checks for SuperAdmin role.
-    Authorization = new[] { new Hangfire.Dashboard.LocalRequestsOnlyAuthorizationFilter() }
+    Authorization = new[] { new FMC.Api.Filters.SuperAdminDashboardAuthorizationFilter() }
 });
 
 app.MapControllers();
-app.MapHealthChecks("/health");
+
+// Liveness: process is running. Readiness: DB, Redis and Hangfire are reachable.
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("live"),
+    ResponseWriter = WriteHealthResponse
+});
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = WriteHealthResponse
+});
+// Backwards-compatible alias for existing probes; same semantics as /health/ready.
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = WriteHealthResponse
+});
+
+static async Task WriteHealthResponse(HttpContext context, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)
+{
+    context.Response.ContentType = "application/json";
+    var payload = new
+    {
+        status = report.Status.ToString(),
+        checks = report.Entries.Select(entry => new
+        {
+            name = entry.Key,
+            status = entry.Value.Status.ToString(),
+            description = entry.Value.Description
+        })
+    };
+    await context.Response.WriteAsJsonAsync(payload);
+}
 
 // ─────────────────────────────────────────────────────────────
-// Recurrent Background Jobs (Hangfire)
+// Recurrent Background Jobs (Hangfire) — registered in every real environment.
+// Skipped for WebApplicationFactory contract tests (no SQL storage).
 // ─────────────────────────────────────────────────────────────
+if (!string.Equals(app.Environment.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase))
 using (var scope = app.Services.CreateScope())
 {
     var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();

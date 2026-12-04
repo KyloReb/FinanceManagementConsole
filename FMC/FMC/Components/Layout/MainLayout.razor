@@ -16,7 +16,7 @@
 <MudLayout>
     <MudAppBar Elevation="0" Dense="true" Color="Color.Inherit" Fixed="true" Style="border-bottom: 1px solid var(--mud-palette-divider);">
         @* Sidebar Toggle Control *@
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" AriaLabel="Toggle navigation menu" OnClick="@((e) => DrawerToggle())" />
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" aria-label="Toggle navigation menu" OnClick="@((e) => DrawerToggle())" />
 
         @* Desktop View Logo and Title (Clickable) *@
         <MudHidden Breakpoint="Breakpoint.Xs">
@@ -45,7 +45,7 @@
         <div class="fmc-theme-toggle-wrap">
             <MudIconButton Icon="@(ThemeService.IsDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" 
                            Color="Color.Inherit"
-                           AriaLabel="@(ThemeService.IsDarkMode ? "Switch to light mode" : "Switch to dark mode")"
+                           aria-label="@(ThemeService.IsDarkMode ? "Switch to light mode" : "Switch to dark mode")"
                            OnClick="ToggleTheme"
                            Class="fmc-theme-btn" />
         </div>

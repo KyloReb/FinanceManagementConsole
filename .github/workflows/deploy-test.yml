@@ -1,0 +1,73 @@
+name: FMC Deploy Test
+
+on:
+  push:
+    branches: [ develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Restore and build
+      run: |
+        dotnet restore FMC.slnx
+        dotnet build FMC.slnx --no-restore -c Release -v minimal
+      shell: pwsh
+
+    - name: Tests (unit, component, API contract)
+      run: dotnet test FMC.slnx --no-build -c Release --verbosity minimal --filter "Category!=Integration"
+      shell: pwsh
+
+    - name: Build release images (publish once)
+      run: |
+        docker build -f FMC.Api/Dockerfile -t fmc-api:${{ github.sha }} .
+        docker build -f FMC/FMC/Dockerfile -t fmc-ui:${{ github.sha }} .
+      shell: pwsh
+
+  smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    # No cloud target exists yet. These steps are explicit placeholders; configure
+    # the repository variable DEPLOY_TARGET and the secrets listed in docs/DEPLOYMENT.md.
+    steps:
+    - name: Deployment target check
+      shell: pwsh
+      run: |
+        $target = "${{ vars.DEPLOY_TARGET }}"
+        if ([string]::IsNullOrWhiteSpace($target)) {
+          Write-Warning "DEPLOY_TARGET is not configured. Deployment and smoke test were NOT performed. See docs/DEPLOYMENT.md."
+          Write-Host "STATUS=SKIPPED_NO_CLOUD_TARGET"
+          exit 0
+        }
+        Write-Host "STATUS=TARGET_CONFIGURED:$target"
+
+    - name: Deploy test artifact (PLACEHOLDER)
+      if: ${{ vars.DEPLOY_TARGET != '' }}
+      shell: pwsh
+      env:
+        IMAGE_TAG: ${{ github.sha }}
+      run: |
+        Write-Error "Cloud deployment is not implemented. Choose a target (recommended: Azure App Service), then add the OIDC login + deployment steps here. Refusing to report success."
+        exit 1
+
+    - name: Health gate (PLACEHOLDER)
+      if: ${{ vars.DEPLOY_TARGET != '' }}
+      shell: pwsh
+      run: |
+        Write-Error "Health gate requires a deployed test URL in vars.TEST_API_URL. Refusing to report success."
+        exit 1

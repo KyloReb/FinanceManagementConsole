@@ -1,0 +1,50 @@
+name: FMC Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - test
+      image_tag:
+        description: 'Previous known-good image tag to restore'
+        required: true
+        type: string
+      reason:
+        description: 'Incident reference / reason'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+    - name: Rollback preconditions
+      shell: pwsh
+      env:
+        TARGET_ENV: ${{ inputs.environment }}
+        RESTORE_TAG: ${{ inputs.image_tag }}
+        REASON: ${{ inputs.reason }}
+      run: |
+        if ([string]::IsNullOrWhiteSpace($env:RESTORE_TAG)) {
+          Write-Error "A known-good image tag is required."
+          exit 1
+        }
+        Write-Host "Requested rollback: env=$env:TARGET_ENV tag=$env:RESTORE_TAG reason=$env:REASON"
+        Write-Warning "No cloud target is configured yet; nothing was rolled back."
+
+    - name: Restore previous artifact (PLACEHOLDER)
+      shell: pwsh
+      run: |
+        Write-Error "Cloud rollback is not implemented. Route the previous image tag back into service manually until a target is chosen. See docs/RUNBOOK.md."
+        exit 1

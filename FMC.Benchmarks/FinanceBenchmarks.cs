@@ -1,65 +1,86 @@
-using Microsoft.EntityFrameworkCore;
-using Moq;
+using BenchmarkDotNet.Attributes;
 using FMC.Application.Interfaces;
-using FMC.Infrastructure.Data;
 using FMC.Domain.Entities;
+using FMC.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace FMC.Benchmarks;
 
+/// <summary>
+/// Baseline measurements for the finance read path. Uses the real
+/// <see cref="ApplicationDbContext"/> with an in-memory provider so the numbers are
+/// reproducible in CI without SQL Server or Docker.
+/// </summary>
 [MemoryDiagnoser]
 public class FinanceBenchmarks
 {
-    private FinanceService _service = default!;
     private ApplicationDbContext _dbContext = default!;
 
     [GlobalSetup]
     public void Setup()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(databaseName: "BenchmarkDb")
+            .UseInMemoryDatabase(databaseName: $"BenchmarkDb-{Guid.NewGuid()}")
             .Options;
 
-        var mockUser = new Mock<ICurrentUserService>();
-        mockUser.Setup(u => u.TenantId).Returns("bench-tenant");
+        _dbContext = new ApplicationDbContext(options, new BenchmarkCurrentUserService());
 
-        _dbContext = new ApplicationDbContext(options, mockUser.Object);
+        _dbContext.Accounts.Add(new Account
+        {
+            Id = Guid.NewGuid(),
+            Name = "Benchmark Wallet",
+            Balance = 1000m,
+            TenantId = BenchmarkCurrentUserService.Tenant
+        });
 
-        // Seed some data
-        _dbContext.Accounts.Add(new Account { Id = Guid.NewGuid(), Name = "Test", Balance = 1000m });
-        for (int i = 0; i < 100; i++)
+        for (var i = 0; i < 100; i++)
         {
             _dbContext.Transactions.Add(new Transaction
             {
                 Id = Guid.NewGuid(),
                 Label = $"Transaction {i}",
                 Amount = -10m,
-                Date = DateTime.Now
+                Date = DateTime.UtcNow.AddMinutes(-i),
+                TenantId = BenchmarkCurrentUserService.Tenant
             });
         }
+
         _dbContext.SaveChanges();
+    }
 
-        var mockFactory = new Mock<IDbContextFactory<ApplicationDbContext>>();
-        mockFactory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new ApplicationDbContext(options, mockUser.Object));
+    [GlobalCleanup]
+    public void Cleanup() => _dbContext.Dispose();
 
-        _service = new FinanceService(mockFactory.Object);
+    [Benchmark]
+    public Task<decimal> GetTotalBalance() => _dbContext.Accounts.SumAsync(a => a.Balance);
+
+    [Benchmark]
+    public Task<decimal> GetMonthlyExpenses()
+    {
+        var start = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        return _dbContext.Transactions
+            .Where(t => t.Amount < 0 && t.Date >= start)
+            .SumAsync(t => Math.Abs(t.Amount));
     }
 
     [Benchmark]
-    public async Task<decimal> GetTotalBalance()
-    {
-        return await _service.GetTotalBalanceAsync();
-    }
+    public Task<List<Transaction>> GetRecentTransactions() =>
+        _dbContext.Transactions.AsNoTracking()
+            .OrderByDescending(t => t.Date)
+            .Take(10)
+            .ToListAsync();
 
-    [Benchmark]
-    public async Task<decimal> GetMonthlyExpenses()
+    private sealed class BenchmarkCurrentUserService : ICurrentUserService
     {
-        return await _service.GetMonthlyExpensesAsync();
-    }
-
-    [Benchmark]
-    public async Task<List<Transaction>> GetRecentTransactions()
-    {
-        return await _service.GetRecentTransactionsAsync(10);
+        public const string Tenant = "benchmark-tenant";
+        public string? UserId => "benchmark-user";
+        public string? TenantId => Tenant;
+        public Guid? OrganizationId => null;
+        public bool IsAuthenticated => true;
+        public bool IsSuperAdmin => false;
+        public bool IsCeo => false;
+        public bool IsMaker => false;
+        public bool IsApprover => false;
+        public bool IsSuperAdminApprover => false;
     }
 }

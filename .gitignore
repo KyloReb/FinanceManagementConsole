@@ -20,6 +20,14 @@ appsettings.json
 appsettings.Development.json
 appsettings.Production.json
 **/appsettings.*.json
+
+# Placeholder-only environment templates are versioned. Real secret values are
+# always supplied through environment variables / the deployment secret store.
+!FMC.Api/appsettings.Production.json
+!FMC.Api/appsettings.Test.json
+!FMC/FMC/appsettings.Production.json
+!FMC/FMC/appsettings.Test.json
+
 secrets.json
 .env
 .env.*
@@ -28,6 +36,7 @@ secrets.json
 # NuGet
 # ===========================
 packages/
+artifacts/
 *.nupkg
 project.lock.json
 

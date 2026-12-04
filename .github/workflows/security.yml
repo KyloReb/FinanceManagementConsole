@@ -1,0 +1,93 @@
+name: FMC Security
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Weekly, Mondays at 03:00 UTC.
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scanning:
+    name: Secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        # Full history so gitleaks can inspect all commits, not just the tip.
+        fetch-depth: 0
+
+    # Opt-in: gitleaks-action requires a license for organization accounts.
+    - name: gitleaks scan
+      if: ${{ vars.GITLEAKS_ENABLED == 'true' }}
+      uses: gitleaks/gitleaks-action@v2
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+    - name: Secret scanning notice — NOT RUN
+      if: ${{ vars.GITLEAKS_ENABLED != 'true' }}
+      shell: pwsh
+      run: |
+        Write-Host "NOT RUN — secret scanning (gitleaks) was NOT performed.";
+        Write-Host "Set repository variable GITLEAKS_ENABLED=true to enable it.";
+        Write-Host "Organization accounts also need the GITLEAKS_LICENSE secret.";
+        Write-Host "This notice does not indicate a clean scan."
+
+  sast:
+    name: SAST (CodeQL - C#)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v3
+      with:
+        languages: csharp
+
+    - name: Build (Release)
+      shell: pwsh
+      run: |
+        dotnet restore FMC.slnx;
+        dotnet build FMC.slnx --no-restore -c Release -v minimal
+
+    - name: Perform CodeQL analysis
+      uses: github/codeql-action/analyze@v3
+
+  zap-baseline:
+    name: OWASP ZAP baseline scan
+    runs-on: ubuntu-latest
+    steps:
+    - name: ZAP target check
+      shell: pwsh
+      run: |
+        $target = "${{ vars.ZAP_TARGET_URL }}";
+        if ([string]::IsNullOrWhiteSpace($target)) {
+          Write-Host "NOT RUN — OWASP ZAP baseline scan was NOT performed: no target configured.";
+          Write-Host "Set repository variable ZAP_TARGET_URL to a deployed, scannable URL to enable the scan.";
+          exit 0
+        }
+        Write-Host "ZAP_TARGET_URL is configured; baseline scan will run."
+
+    - name: OWASP ZAP baseline scan
+      if: ${{ vars.ZAP_TARGET_URL != '' }}
+      uses: zaproxy/action-baseline@v0.14.0
+      with:
+        target: ${{ vars.ZAP_TARGET_URL }}
+        # Report findings as an artifact; do not gate on baseline alerts.
+        fail_action: false
+        # Keep permissions minimal: no issue writing.
+        allow_issue_writing: false

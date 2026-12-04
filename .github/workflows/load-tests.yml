@@ -1,0 +1,48 @@
+name: FMC Load Tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly, Mondays at 04:00 UTC (after the security workflow).
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  k6-smoke:
+    name: k6 smoke + short ramp
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup k6
+      uses: grafana/setup-k6-action@v1
+
+    - name: Target URL check
+      shell: pwsh
+      run: |
+        $target = "${{ vars.LOAD_TEST_API_URL || vars.TEST_API_URL }}";
+        if ([string]::IsNullOrWhiteSpace($target)) {
+          Write-Host "NOT RUN — k6 load test was NOT performed: no target URL configured.";
+          Write-Host "Set repository variable LOAD_TEST_API_URL (or TEST_API_URL) to the API base URL.";
+          exit 0
+        }
+        Write-Host "Target configured; k6 smoke test will run."
+
+    - name: Run k6 smoke + ramp
+      if: ${{ vars.LOAD_TEST_API_URL != '' || vars.TEST_API_URL != '' }}
+      shell: pwsh
+      env:
+        BASE_URL: ${{ vars.LOAD_TEST_API_URL || vars.TEST_API_URL }}
+        K6_AUTH_TOKEN: ${{ secrets.K6_AUTH_TOKEN }}
+      run: |
+        k6 run load/k6-smoke.js --summary-export=load/k6-summary.json;
+
+    - name: Upload k6 JSON summary
+      if: ${{ always() && (vars.LOAD_TEST_API_URL != '' || vars.TEST_API_URL != '') }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: k6-summary
+        path: load/k6-summary.json
+        if-no-files-found: ignore

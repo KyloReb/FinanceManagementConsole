@@ -211,6 +211,12 @@ public class IdentityService : IIdentityService
             return false;
         }
 
+        if (string.IsNullOrEmpty(request.NewPassword))
+        {
+            _logger.LogWarning("[ResetPassword] Empty new password for UserId={UserId}.", user.Id);
+            return false;
+        }
+
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var result = await _userManager.ResetPasswordAsync(user, token, request.NewPassword);
 
@@ -581,6 +587,8 @@ public class IdentityService : IIdentityService
         {
             return false;
         }
+
+        if (string.IsNullOrEmpty(request.NewPassword)) return false;
 
         // OTP Valid - Update Password
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);

@@ -1,0 +1,77 @@
+name: FMC Deploy Production
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Existing image tag to promote (sha or v-tag). Must already exist in the registry.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write   # OIDC federation; no long-lived publish secret
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      # Required reviewers are configured in GitHub Settings > Environments > production.
+      # This workflow will wait for approval before running any step in this job.
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Verify artifact tag
+      shell: pwsh
+      env:
+        INPUT_TAG: ${{ inputs.image_tag }}
+        GITHUB_SHA_VALUE: ${{ github.sha }}
+      run: |
+        $tag = if ([string]::IsNullOrWhiteSpace($env:INPUT_TAG)) { $env:GITHUB_SHA_VALUE } else { $env:INPUT_TAG }
+        if ([string]::IsNullOrWhiteSpace($tag)) {
+          Write-Error "No image tag supplied. Refusing to deploy."
+          exit 1
+        }
+        Write-Host "ARTIFACT_TAG=$tag (must be promoted unchanged from the test environment)"
+
+    - name: Run migration release step (PLACEHOLDER)
+      shell: pwsh
+      run: |
+        Write-Host "Apply docs/sql/fmc-migrations.sql with sqlcmd using ConnectionStrings__DefaultConnection from the production secret store."
+        Write-Error "No database target configured. Migration was NOT applied. See docs/DEPLOYMENT.md."
+        exit 1
+
+    - name: Blue/green swap (PLACEHOLDER)
+      shell: pwsh
+      run: |
+        Write-Host "Swap deployment slots / route traffic from green to blue only after readiness passes."
+        Write-Error "No cloud target configured. No swap was performed. See docs/DEPLOYMENT.md."
+        exit 1
+
+    - name: Post-deploy health gate (PLACEHOLDER)
+      shell: pwsh
+      run: |
+        Write-Host "Probe /health/live and /health/ready on the green slot before and after the swap."
+        Write-Error "Production URLs are not configured. Health gate was NOT performed."
+        exit 1
+
+    - name: Automatic rollback on failure (PLACEHOLDER)
+      if: failure()
+      shell: pwsh
+      run: |
+        Write-Host "Trigger .github/workflows/rollback.yml with the previous known-good tag."
+        Write-Error "Automatic rollback is not wired to a cloud target. Manual intervention required."
+        exit 1

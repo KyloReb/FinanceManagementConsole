@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T01:30:00Z",
+  "title": "Design System: Finance Management Console (FMC)",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Ledger Indigo", "canonical": "#3f51b5", "tonalRamp": ["#1a1f3d", "#232a4f", "#2d3766", "#3f51b5", "#5c6bc0", "#7986cb", "#9fa8da", "#c5cae9"] },
+      "primary-dark": { "role": "primary", "displayName": "Audit Blue", "canonical": "#90CAF9", "tonalRamp": ["#0d2b45", "#12395c", "#1a4f80", "#2f6ca8", "#5c9cd1", "#90CAF9", "#b3ddfc", "#d6ecfd"] },
+      "background-dark": { "role": "neutral", "displayName": "Vault Black", "canonical": "#121212", "tonalRamp": ["#000000", "#0a0a0a", "#121212", "#1a1a1a", "#242424", "#303030", "#3d3d3d", "#4a4a4a"] },
+      "surface-dark": { "role": "neutral", "displayName": "Panel", "canonical": "#1e1e1e", "tonalRamp": ["#0d0d0d", "#141414", "#1e1e1e", "#262626", "#303030", "#3c3c3c", "#484848", "#545454"] },
+      "success": { "role": "semantic", "displayName": "Mint Ledger", "canonical": "#A5D6A7", "tonalRamp": ["#16301a", "#1f4523", "#2a5e31", "#3d8046", "#62a96b", "#A5D6A7", "#c8e8ca", "#e3f5e4"] },
+      "warning": { "role": "semantic", "displayName": "Amber Pending", "canonical": "#FFE082", "tonalRamp": ["#3a2c05", "#4f3d0a", "#6b5310", "#8f6f16", "#c09a24", "#FFE082", "#ffe9a8", "#fff3cc"] },
+      "error": { "role": "semantic", "displayName": "Debit Rose", "canonical": "#EF9A9A", "tonalRamp": ["#3a0d0d", "#4f1313", "#6b1a1a", "#8f2323", "#c24a4a", "#EF9A9A", "#f7c4c4", "#fce3e3"] },
+      "nav-accent": { "role": "accent", "displayName": "Ledger Gold", "canonical": "#b8860b", "tonalRamp": ["#2a1f03", "#3a2c05", "#4f3d0a", "#6b5310", "#8f6f16", "#b8860b", "#d4a72f", "#e8cc72"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page hero titles." },
+      "headline": { "displayName": "Headline", "purpose": "Section and card headers." },
+      "label": { "displayName": "Label", "purpose": "Field labels and overline tags." },
+      "mono": { "displayName": "Data / Mono", "purpose": "Roboto Mono for all financial figures and identifiers." }
+    },
+    "shadows": [
+      { "name": "ambient-low", "value": "0 8px 32px rgba(0,0,0,0.4)", "purpose": "Resting shadow under the main glass surface (dark)." },
+      { "name": "hover-glow", "value": "0 10px 25px rgba(63,81,181,0.1)", "purpose": "Hover elevation on rows and cards." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for state and surface transitions." },
+      { "name": "ease-hover-lift", "value": "transform 0.25s cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Button and row hover lift." }
+    ],
+    "breakpoints": [
+      { "name": "md", "value": "960px" },
+      { "name": "sm", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single authority action, filled in Ledger Indigo / Audit Blue.",
+      "html": "<button class=\"ds-btn-primary\">SAVE CHANGES</button>",
+      "css": ".ds-btn-primary { background: #3f51b5; color: #ffffff; padding: 12px 20px; border: none; border-radius: 8px; font-family: Roboto, 'Helvetica Neue', Arial, sans-serif; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; cursor: pointer; transition: transform 0.25s cubic-bezier(0.23,1,0.32,1), background 0.2s ease, box-shadow 0.2s ease; } .ds-btn-primary:hover { background: #90CAF9; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(63,81,181,0.25); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(63,81,181,0.25); }"
+    },
+    {
+      "name": "Glass Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The frosted-glass surface that wraps the table and filters.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-title\">Forensic Settlement History</div></section>",
+      "css": ".ds-card { background: rgba(18,18,22,0.75); backdrop-filter: blur(25px) saturate(200%); -webkit-backdrop-filter: blur(25px) saturate(200%); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 16px 24px; color: #e0e0e0; box-shadow: 0 8px 32px rgba(0,0,0,0.4); } .ds-card-title { font-family: 'Outfit','Inter',system-ui,sans-serif; font-weight: 900; letter-spacing: -0.01em; font-size: 1.1rem; color: #e0e0e0; }"
+    },
+    {
+      "name": "Search Pill",
+      "kind": "input",
+      "refersTo": "search-pill",
+      "description": "The pill-shaped search field with a primary-tinted border.",
+      "html": "<div class=\"ds-search-pill\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z\"/></svg><input class=\"ds-search-pill-input\" placeholder=\"Search transactions...\" /></div>",
+      "css": ".ds-search-pill { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 40px; border-radius: 100px; border: 1.5px solid rgba(144,202,249,0.25); background: rgba(144,202,249,0.06); color: #90CAF9; } .ds-search-pill:focus-within { border-color: #90CAF9; box-shadow: 0 0 0 4px rgba(144,202,249,0.15); } .ds-search-pill-input { flex: 1; border: none; outline: none; background: transparent; color: #e0e0e0; font-weight: 600; font-size: 0.85rem; } .ds-search-pill-input::placeholder { color: #9e9e9e; opacity: 0.6; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "Soft tonal badge for success/approved/completed states.",
+      "html": "<span class=\"ds-badge ds-badge-success\">Approved</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 8px; font-weight: 900; font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; } .ds-badge-success { background: rgba(165,214,167,0.12); color: #A5D6A7; border: 1px solid rgba(165,214,167,0.2); }"
+    },
+    {
+      "name": "Date Filter Button",
+      "kind": "button",
+      "refersTo": "date-btn",
+      "description": "Compact uppercase range toggle inside the temporal filter.",
+      "html": "<button class=\"ds-date-btn ds-date-btn-active\">30D</button>",
+      "css": ".ds-date-btn { padding: 4px 12px; border-radius: 5px; font-size: 0.6rem; font-weight: 950; letter-spacing: 0.08em; color: #9e9e9e; background: transparent; border: none; cursor: pointer; } .ds-date-btn-active { background: #90CAF9; color: #121212; box-shadow: 0 2px 8px rgba(144,202,249,0.3); }"
+    },
+    {
+      "name": "Header Accent Bar",
+      "kind": "custom",
+      "refersTo": "header-accent",
+      "description": "The slim vertical gradient bar that opens every page header.",
+      "html": "<div class=\"ds-accent-bar\"></div>",
+      "css": ".ds-accent-bar { width: 6px; height: 54px; border-radius: 4px; background: linear-gradient(to bottom, #90CAF9, #81D4FA); }"
+    },
+    {
+      "name": "Row Tooltip",
+      "kind": "custom",
+      "refersTo": "row-tooltip",
+      "description": "Floating forensic readout surfaced on row hover.",
+      "html": "<div class=\"ds-tooltip\"><div class=\"ds-tooltip-header\">CREDIT</div><div class=\"ds-tooltip-row\"><span class=\"ds-tooltip-lbl\">Amount</span><span class=\"ds-tooltip-val\">₱100.00</span></div><div class=\"ds-tooltip-footer\">FORENSIC TRACE</div></div>",
+      "css": ".ds-tooltip { width: 320px; border-radius: 12px; padding: 14px; background: #1e1e1e; border: 1px solid rgba(144,202,249,0.25); box-shadow: 0 12px 40px rgba(0,0,0,0.5); backdrop-filter: blur(25px) saturate(120%); color: #e0e0e0; } .ds-tooltip-header { font-size: 0.58rem; font-weight: 950; letter-spacing: 0.08em; color: #A5D6A7; margin-bottom: 8px; } .ds-tooltip-row { display: flex; justify-content: space-between; font-size: 0.72rem; } .ds-tooltip-lbl { color: #9e9e9e; opacity: 0.7; } .ds-tooltip-val { font-family: 'Roboto Mono', monospace; font-weight: 750; } .ds-tooltip-footer { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(224,224,224,0.12); font-size: 0.58rem; font-weight: 900; letter-spacing: 0.05em; color: #9e9e9e; opacity: 0.5; text-transform: uppercase; text-align: center; }"
+    },
+    {
+      "name": "Nav Link (Active)",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Active navigation item with the Ledger Gold accent and left indicator bar.",
+      "html": "<div class=\"ds-nav\"><div class=\"ds-nav-label\">CORE SUITE</div><a class=\"ds-nav-link ds-nav-active\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z\"/></svg>Dashboard</a></div>",
+      "css": ".ds-nav { background: #1e1e1e; padding: 8px 0; } .ds-nav-label { padding: 4px 24px 2px; font-size: 0.55rem; font-weight: 900; letter-spacing: 0.15em; text-transform: uppercase; color: #9e9e9e; opacity: 0.4; } .ds-nav-link { display: flex; align-items: center; gap: 12px; margin: 0 10px; padding: 8px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 800; color: #b8860b; background: linear-gradient(90deg, rgba(184,134,11,0.1) 0%, rgba(184,134,11,0) 100%); position: relative; } .ds-nav-link::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: #b8860b; border-radius: 0 3px 3px 0; box-shadow: 2px 0 6px rgba(184,134,11,0.4); }"
+    },
+    {
+      "name": "KPI Tile",
+      "kind": "card",
+      "refersTo": "kpi-tile",
+      "description": "Glass KPI card with uppercase label, monospace value, and status progress bar.",
+      "html": "<div class=\"ds-kpi\"><div class=\"ds-kpi-label\">PENDING APPROVALS</div><div class=\"ds-kpi-value\">12</div><div class=\"ds-kpi-progress\"></div></div>",
+      "css": ".ds-kpi { position: relative; padding: 24px; border-radius: 20px; background: #1e1e1e; border: 1px solid rgba(224,224,224,0.12); overflow: hidden; } .ds-kpi-label { font-weight: 900; letter-spacing: 0.1em; opacity: 0.5; font-size: 0.65rem; text-transform: uppercase; color: #e0e0e0; } .ds-kpi-value { font-family: 'Roboto Mono', monospace; font-weight: 950; letter-spacing: -0.02em; font-size: 2rem; color: #e0e0e0; margin-top: 4px; } .ds-kpi-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 4px; opacity: 0.3; background: linear-gradient(90deg, #FFE082, transparent); }"
+    },
+    {
+      "name": "Glass Dialog",
+      "kind": "custom",
+      "refersTo": "glass-dialog",
+      "description": "Frosted-glass dialog with a gradient light-edge border.",
+      "html": "<div class=\"ds-dialog\"><div class=\"ds-dialog-title\">Maintenance Window</div><div class=\"ds-dialog-body\">Scheduled system maintenance.</div></div>",
+      "css": ".ds-dialog { position: relative; width: 320px; padding: 32px 28px 28px; border-radius: 28px; background: rgba(12,12,16,0.78); backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%); box-shadow: 0 12px 48px rgba(0,0,0,0.15); color: #e0e0e0; } .ds-dialog-title { font-family: 'Outfit','Inter',system-ui,sans-serif; font-weight: 900; font-size: 1.1rem; margin-bottom: 8px; } .ds-dialog-body { font-size: 0.85rem; color: #9e9e9e; }"
+    },
+    {
+      "name": "Notification Bell",
+      "kind": "nav",
+      "refersTo": "notif-bell",
+      "description": "App-bar bell trigger with a red unread-count badge.",
+      "html": "<div class=\"ds-bell\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z\"/></svg><span class=\"ds-bell-badge\">9+</span></div>",
+      "css": ".ds-bell { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: #9e9e9e; } .ds-bell:hover { color: #e0e0e0; background: rgba(224,224,224,0.08); } .ds-bell-badge { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; border-radius: 50px; background: #EF9A9A; color: #fff; font-size: 0.55rem; font-weight: 900; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid #1e1e1e; }"
+    },
+    {
+      "name": "User Menu Item",
+      "kind": "nav",
+      "refersTo": "user-menu-item",
+      "description": "Dropdown action row with icon, label, and fading chevron.",
+      "html": "<div class=\"ds-menu-item\"><span class=\"ds-menu-icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\"/></svg></span><span class=\"ds-menu-label\">Edit Profile</span><span class=\"ds-menu-chevron\">›</span></div>",
+      "css": ".ds-menu-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: #e0e0e0; font-size: 0.85rem; transition: transform 0.2s cubic-bezier(0.4,0,0.2,1), background 0.2s; } .ds-menu-item:hover { background: rgba(144,202,249,0.05); transform: translateX(4px); } .ds-menu-icon { color: #90CAF9; display: flex; } .ds-menu-label { flex: 1; font-weight: 600; } .ds-menu-chevron { opacity: 0; transform: translateX(-10px); transition: all 0.2s ease; color: #9e9e9e; } .ds-menu-item:hover .ds-menu-chevron { opacity: 0.5; transform: translateX(0); }"
+    },
+    {
+      "name": "Audit Table Row",
+      "kind": "custom",
+      "refersTo": "audit-row",
+      "description": "Ledger row with a colored type bar and monospace metadata.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-row-bar ds-row-bar-debit\"></span><span class=\"ds-row-main\">Wallet Withdrawal</span><span class=\"ds-row-meta\">192.168.1.10</span></div>",
+      "css": ".ds-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgba(224,224,224,0.05); color: #e0e0e0; } .ds-row-bar { width: 3px; height: 18px; border-radius: 2px; } .ds-row-bar-debit { background: #EF9A9A; } .ds-row-main { font-weight: 700; font-size: 0.85rem; } .ds-row-meta { font-family: 'Roboto Mono', monospace; font-size: 0.7rem; color: #9e9e9e; margin-left: auto; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Glass Vault",
+    "overview": "FMC is a financial dashboard with a glass look: translucent panels over a dark or light background, and every number in a monospace font. The style is precise and technical — the data is the focus, and the interface stays quiet and consistent. It is built for long auditing sessions.",
+    "keyCharacteristics": [
+      "Translucent panels with blur, on dark or light backgrounds.",
+      "Numbers and IDs in a monospace font (Roboto Mono); labels and prose in a sans-serif (Roboto).",
+      "One main accent color (indigo/blue), used sparingly.",
+      "Status colors (success/warning/error) shown as soft, tinted badges."
+    ],
+    "rules": [
+      { "name": "One accent rule", "body": "Use the indigo/blue primary on at most 10% of a screen. If it is everywhere, it stops meaning anything.", "section": "colors" },
+      { "name": "Data in mono rule", "body": "Numbers, IDs, and timestamps are always in Roboto Mono. Prose and labels are sans-serif.", "section": "typography" },
+      { "name": "Flat by default", "body": "Surfaces are flat at rest. Blur and shadow only appear on state (main panel, dialogs, hover).", "section": "elevation" },
+      { "name": "Nav gold rule", "body": "Gold (#b8860b) is only for navigation (active/hover nav items and their left bar). It is not used anywhere else.", "section": "colors" }
+    ],
+    "dos": [
+      "Do set numbers, IDs, IPs, and timestamps in Roboto Mono.",
+      "Do use the indigo/blue primary sparingly (≤10% of a screen).",
+      "Do show status with tinted badges, not solid fills.",
+      "Do use blur for the main panel and dialogs; keep resting surfaces flat.",
+      "Do mark credit/debit rows with the 3px bar (green/red)."
+    ],
+    "donts": [
+      "Don't use drop shadows as the main depth cue.",
+      "Don't set financial data in the sans-serif font.",
+      "Don't add accent colors beyond indigo/blue + gold + the status colors.",
+      "Don't shrink padding below the 4px rhythm.",
+      "Don't hardcode light colors on theme surfaces — use html.dark / html:not(.dark) and var(--mud-palette-*)."
+    ]
+  }
+}

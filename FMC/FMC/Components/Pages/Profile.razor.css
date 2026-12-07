@@ -562,14 +562,11 @@
 .fmc-toolbar-row-bar {
     display: flex;
     align-items: center;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 8px;
     padding: 6px 10px;
     border-radius: 0;
     background: transparent;
-    flex-wrap: nowrap;
-}
-    border: none;
-    border-bottom: 1px solid var(--mud-palette-background-grey);
 }
 
 .fmc-toolbar-row-label {
@@ -611,6 +608,21 @@
 .fmc-act-card:active {
     transform: scale(0.99);
     background: var(--mud-palette-background-grey);
+}
+
+/* IP addresses are data, so they keep the Roboto Mono treatment on both views. */
+.fmc-act-ip {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mud-palette-text-secondary);
+    white-space: nowrap;
+}
+.fmc-act-card .fmc-act-ip {
+    font-size: 0.58rem;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
 }
 
 /* Activity pager */
@@ -777,7 +789,7 @@
     border-color: var(--mud-palette-primary);
     box-shadow: 0 0 0 3px rgba(var(--mud-palette-primary-rgb), 0.12);
 }
-.fmc-date-input-box { display: flex; flex-direction: column; padding: 0 8px; }
+.fmc-date-input-box { display: flex; flex-direction: column; justify-content: center; padding: 0 8px; min-width: 0; }
 .fmc-date-label {
     font-size: 0.45rem;
     font-weight: 950;
@@ -795,8 +807,10 @@
     outline: none;
     cursor: pointer;
     padding: 0;
+    min-height: 28px;
+    width: 100%;
 }
-.fmc-date-sep { width: 1px; height: 18px; background: var(--mud-palette-divider); opacity: 0.5; }
+.fmc-date-sep { width: 1px; height: 28px; background: var(--mud-palette-divider); opacity: 0.5; }
 
 /* Search pill */
 .fmc-search-pill {
@@ -842,6 +856,26 @@
     opacity: 0.4;
     letter-spacing: 0.02em;
     color: var(--mud-palette-text-secondary);
+}
+
+/* Activity toolbar controls wrap instead of squeezing the search field. */
+.fmc-activity-search {
+    flex: 1 1 220px;
+    min-width: 200px;
+    max-width: none;
+}
+.fmc-activity-exports {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* Drawer-open content columns: give the search field its own full-width row. */
+@media (max-width: 1100px) {
+    .fmc-activity-search {
+        flex: 1 1 100%;
+        width: 100%;
+    }
 }
 
 /* Export buttons */
@@ -1063,6 +1097,8 @@
         height: 48px !important;
     }
     .fmc-search-pill-input { font-size: 1rem; }
+    .fmc-activity-search { flex-basis: 100%; width: 100%; }
+    .fmc-activity-exports { width: 100%; }
     .fmc-act-export-btn { flex: 1; justify-content: center; }
 
     .fmc-activity-pager {
@@ -1170,6 +1206,41 @@
 }
 .fmc-dark-mode .fmc-act-skel {
     background: linear-gradient(90deg, var(--mud-palette-background-grey) 25%, var(--mud-palette-divider) 50%, var(--mud-palette-background-grey) 75%);
+}
+
+/* Skeletons mirror the shape of the real profile and activity cards. */
+.fmc-profile-skel-title,
+.fmc-profile-skel-badge { border-radius: var(--fmc-radius-sm); }
+.fmc-profile-skel-card { min-height: 280px; box-sizing: border-box; }
+.fmc-profile-skel-panel { min-height: 240px; }
+.fmc-profile-skel-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--mud-palette-divider);
+}
+.fmc-act-skel-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--mud-palette-divider);
+    box-sizing: border-box;
+}
+.fmc-act-skel-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+@media (max-width: 768px) {
+    .fmc-profile-skel-row,
+    .fmc-act-skel-row { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fmc-act-skel { animation: none; }
 }
 .fmc-dark-mode .fmc-activity-toolbar {
     border-bottom-color: var(--mud-palette-background-grey) !important;

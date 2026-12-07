@@ -48,27 +48,49 @@
 <MudContainer MaxWidth="MaxWidth.Large" Class="mt-4 mb-16 fmc-profile-container">
     @if (_user == null)
     {
-        <MudGrid Spacing="4">
-            <MudItem xs="12" Class="pb-2">
-                <MudSkeleton Width="250px" Height="40px" SkeletonType="SkeletonType.Rectangle" Class="rounded-lg mb-2" />
-            </MudItem>
-            <MudItem xs="12" lg="4">
-                <MudPaper Elevation="0" Class="pa-6 d-flex flex-column align-center fmc-sidebar-card">
-                    <MudSkeleton SkeletonType="SkeletonType.Circle" Width="110px" Height="110px" Class="mb-4" />
-                    <MudSkeleton Width="180px" Height="30px" Class="mb-1" />
-                    <MudSkeleton Width="220px" Height="18px" Class="mb-3" />
-                    <MudSkeleton Width="100px" Height="24px" Class="mb-4 rounded" />
-                </MudPaper>
-            </MudItem>
-            <MudItem xs="12" lg="8">
-                <MudPaper Elevation="0" Class="fmc-profile-tabs" Style="height: 300px;">
-                    <div class="px-8 pt-8"><MudSkeleton Width="250px" Height="30px" Class="mb-6" /></div>
-                </MudPaper>
-            </MudItem>
-            <MudItem xs="12">
-                <MudPaper Elevation="0" Class="fmc-profile-tabs" Style="height: 200px;" />
-            </MudItem>
-        </MudGrid>
+        <div aria-busy="true" aria-label="Loading profile">
+            <MudGrid Spacing="4">
+                <MudItem xs="12" Class="pb-2">
+                    <MudSkeleton Width="220px" Height="36px" SkeletonType="SkeletonType.Rectangle" Class="fmc-profile-skel-title mb-2" />
+                </MudItem>
+                <MudItem xs="12" lg="4">
+                    <MudPaper Elevation="0" Class="pa-6 d-flex flex-column align-center fmc-sidebar-card fmc-profile-skel-card">
+                        <MudSkeleton SkeletonType="SkeletonType.Circle" Width="110px" Height="110px" Class="mb-4" />
+                        <MudSkeleton Width="60%" Height="24px" Class="mb-2" />
+                        <MudSkeleton Width="70%" Height="14px" Class="mb-1" />
+                        <MudSkeleton Width="55%" Height="14px" Class="mb-4" />
+                        <MudSkeleton Width="110px" Height="24px" SkeletonType="SkeletonType.Rectangle" Class="fmc-profile-skel-badge" />
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" lg="8">
+                    <MudPaper Elevation="0" Class="fmc-profile-tabs fmc-profile-skel-panel">
+                        <div class="pa-6">
+                            <MudSkeleton Width="140px" Height="12px" Class="mb-2" />
+                            <MudSkeleton Width="260px" Height="28px" Class="mb-6" />
+                            @for (var i = 0; i < 4; i++)
+                            {
+                                <div class="fmc-profile-skel-row">
+                                    <MudSkeleton Width="25%" Height="12px" />
+                                    <MudSkeleton Width="55%" Height="14px" />
+                                </div>
+                            }
+                        </div>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudPaper Elevation="0" Class="fmc-profile-tabs fmc-profile-skel-panel">
+                        <div class="pa-4">
+                            <MudSkeleton Width="160px" Height="16px" Class="mb-4" />
+                            <MudSkeleton Width="100%" Height="44px" SkeletonType="SkeletonType.Rectangle" Class="mb-4" />
+                            @for (var i = 0; i < 5; i++)
+                            {
+                                <MudSkeleton Width="100%" Height="18px" Class="mb-3" />
+                            }
+                        </div>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        </div>
     }
     else
     {
@@ -200,20 +222,29 @@
             <MudItem xs="12">
                 <MudPaper Elevation="0" Class="fmc-profile-tabs">
                 @if (_activityLoading)
-                                {
-                                    <div class="pa-4">
-                                        @for (int i = 0; i < 5; i++)
-                                        {
-                                            <div class="d-flex align-center py-3 px-4" style="border-bottom:1px solid var(--mud-palette-background-grey); gap:16px;">
-                                                <div class="fmc-act-skel" style="width:80px; height:12px;"></div>
-                                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:var(--fmc-radius-sm);"></div>
-                                                <div class="fmc-act-skel" style="flex:1; height:14px;"></div>
-                                                <div class="fmc-act-skel" style="width:90px; height:14px;"></div>
-                                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:var(--fmc-radius-md);"></div>
-                                            </div>
-                                        }
-                                    </div>
-                                }
+                {
+                    <div class="pa-4 fmc-act-skel-wrap" aria-busy="true" aria-label="Loading activity">
+                        <MudSkeleton Width="130px" Height="12px" Class="mb-4" />
+                        <div class="fmc-act-skel-toolbar mb-4">
+                            <MudSkeleton Width="90px" Height="44px" SkeletonType="SkeletonType.Rectangle" />
+                            <MudSkeleton Width="90px" Height="44px" SkeletonType="SkeletonType.Rectangle" />
+                            <MudSkeleton Width="180px" Height="44px" SkeletonType="SkeletonType.Rectangle" />
+                            <MudSkeleton Width="120px" Height="44px" SkeletonType="SkeletonType.Rectangle" />
+                            <MudSkeleton Width="100%" Height="44px" SkeletonType="SkeletonType.Rectangle" />
+                        </div>
+                        @for (int i = 0; i < 5; i++)
+                        {
+                            <div class="fmc-act-skel-row">
+                                <div class="fmc-act-skel" style="width:80px; height:12px;"></div>
+                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:var(--fmc-radius-sm);"></div>
+                                <div class="fmc-act-skel" style="flex:1; height:14px;"></div>
+                                <div class="fmc-act-skel" style="width:90px; height:14px;"></div>
+                                <div class="fmc-act-skel" style="width:72px; height:14px;"></div>
+                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:var(--fmc-radius-md);"></div>
+                            </div>
+                        }
+                    </div>
+                }
                                 else if (!_activityEntries.Any())
                                 {
                                     <div class="d-flex flex-column align-center justify-center py-12">
@@ -233,47 +264,52 @@
 
                                     @* ── Toolbar ── *@
                                     <div class="fmc-activity-toolbar">
-                                        @* Single row *@
                                         <div class="fmc-toolbar-row-bar">
-                                            <div class="fmc-date-group">
-                                                <button class="fmc-date-btn @(_activityCategory == "" ? "active" : "")" @onclick='() => { _activityCategory = ""; _activityCurrentPage = 0; }'>ALL</button>
-                                                <button class="fmc-date-btn @(_activityCategory == "financial" ? "active" : "")" @onclick='() => { _activityCategory = "financial"; _activityCurrentPage = 0; }'>FINANCIAL</button>
-                                                <button class="fmc-date-btn @(_activityCategory == "security" ? "active" : "")" @onclick='() => { _activityCategory = "security"; _activityCurrentPage = 0; }'>SECURITY</button>
+                                            @* Activity category filter *@
+                                            <div class="fmc-date-group" role="group" aria-label="Activity category filter">
+                                                <button type="button" class="fmc-date-btn @(_activityCategory == "" ? "active" : "")" @onclick='() => { _activityCategory = ""; _activityCurrentPage = 0; }'>ALL</button>
+                                                <button type="button" class="fmc-date-btn @(_activityCategory == "financial" ? "active" : "")" @onclick='() => { _activityCategory = "financial"; _activityCurrentPage = 0; }'>FINANCIAL</button>
+                                                <button type="button" class="fmc-date-btn @(_activityCategory == "security" ? "active" : "")" @onclick='() => { _activityCategory = "security"; _activityCurrentPage = 0; }'>SECURITY</button>
                                             </div>
-                                            <div class="fmc-date-group">
-                                                <button class="fmc-date-btn @(_activeActivityDate == "all" ? "active" : "")" @onclick='() => SetQuickActivityDate("all")'>ALL</button>
-                                                <button class="fmc-date-btn @(_activeActivityDate == "7d" ? "active" : "")" @onclick='() => SetQuickActivityDate("7d")'>7D</button>
-                                                <button class="fmc-date-btn @(_activeActivityDate == "1m" ? "active" : "")" @onclick='() => SetQuickActivityDate("1m")'>1M</button>
-                                                <button class="fmc-date-btn @(_activeActivityDate == "3m" ? "active" : "")" @onclick='() => SetQuickActivityDate("3m")'>3M</button>
-                                                <button class="fmc-date-btn @(_activeActivityDate == "1y" ? "active" : "")" @onclick='() => SetQuickActivityDate("1y")'>1Y</button>
+                                            @* Quick date range filter *@
+                                            <div class="fmc-date-group" role="group" aria-label="Quick date range">
+                                                <button type="button" class="fmc-date-btn @(_activeActivityDate == "all" ? "active" : "")" @onclick='() => SetQuickActivityDate("all")'>ALL</button>
+                                                <button type="button" class="fmc-date-btn @(_activeActivityDate == "7d" ? "active" : "")" @onclick='() => SetQuickActivityDate("7d")'>7D</button>
+                                                <button type="button" class="fmc-date-btn @(_activeActivityDate == "1m" ? "active" : "")" @onclick='() => SetQuickActivityDate("1m")'>1M</button>
+                                                <button type="button" class="fmc-date-btn @(_activeActivityDate == "3m" ? "active" : "")" @onclick='() => SetQuickActivityDate("3m")'>3M</button>
+                                                <button type="button" class="fmc-date-btn @(_activeActivityDate == "1y" ? "active" : "")" @onclick='() => SetQuickActivityDate("1y")'>1Y</button>
                                             </div>
-                                            <div class="fmc-custom-date-wrap">
+                                            @* Custom date range *@
+                                            <div class="fmc-custom-date-wrap" role="group" aria-label="Custom date range">
                                                 <div class="fmc-date-input-box">
-                                                    <span class="fmc-date-label">START</span>
-                                                    <input type="date" value="@(_activityDateRange?.Start?.ToString("yyyy-MM-dd"))"
+                                                    <label class="fmc-date-label" for="fmc-activity-start">START</label>
+                                                    <input id="fmc-activity-start" type="date" value="@(_activityDateRange?.Start?.ToString("yyyy-MM-dd"))"
+                                                           aria-label="Activity start date"
                                                            @onchange="@(e => { if(DateTime.TryParse(e.Value?.ToString(), out var d)) { _activityDateRange = new(d, _activityDateRange?.End); _activeActivityDate = "custom"; } })"
                                                            class="fmc-raw-date"/>
                                                 </div>
                                                 <div class="fmc-date-sep"></div>
                                                 <div class="fmc-date-input-box">
-                                                    <span class="fmc-date-label">END</span>
-                                                    <input type="date" value="@(_activityDateRange?.End?.ToString("yyyy-MM-dd"))"
+                                                    <label class="fmc-date-label" for="fmc-activity-end">END</label>
+                                                    <input id="fmc-activity-end" type="date" value="@(_activityDateRange?.End?.ToString("yyyy-MM-dd"))"
+                                                           aria-label="Activity end date"
                                                            @onchange="@(e => { if(DateTime.TryParse(e.Value?.ToString(), out var d)) { _activityDateRange = new(_activityDateRange?.Start, d); _activeActivityDate = "custom"; } })"
                                                            class="fmc-raw-date"/>
                                                 </div>
                                             </div>
-                                            <div style="width:8px; flex-shrink:0;"></div>
-                                            <div class="d-flex gap-1" style="flex-shrink:0;">
-                                                <button class="fmc-act-export-btn fmc-act-export-compact" @onclick="ExportActivityToExcel">
+                                            @* Exports *@
+                                            <div class="fmc-activity-exports" role="group" aria-label="Export activity">
+                                                <button type="button" class="fmc-act-export-btn fmc-act-export-compact" @onclick="ExportActivityToExcel">
                                                     <MudIcon Icon="@Icons.Custom.FileFormats.FileExcel" Size="Size.Small" style="font-size:0.8rem;"/><span>XLS</span>
                                                 </button>
-                                                <button class="fmc-act-export-btn fmc-act-export-compact" @onclick="ExportActivityToPdf">
+                                                <button type="button" class="fmc-act-export-btn fmc-act-export-compact" @onclick="ExportActivityToPdf">
                                                     <MudIcon Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" style="font-size:0.8rem;"/><span>PDF</span>
                                                 </button>
                                             </div>
-                                            <div class="fmc-search-pill" style="flex:1; min-width:140px; max-width:none;">
+                                            @* Activity search *@
+                                            <div class="fmc-search-pill fmc-activity-search">
                                                 <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon"/>
-                                                <input type="text" class="fmc-search-pill-input" placeholder="Filter activity..." value="@_activitySearch"
+                                                <input type="text" class="fmc-search-pill-input" placeholder="Filter activity..." aria-label="Filter activity" value="@_activitySearch"
                                                        @oninput="@(e => { _activitySearch = e.Value?.ToString() ?? ""; _activityCurrentPage = 0; StateHasChanged(); })"/>
                                             </div>
                                         </div>
@@ -282,6 +318,7 @@
                                     @* ── Desktop Table ── *@
                                     <div class="d-none d-sm-block">
                                         <MudTable @ref="_activityTable" Items="@_activityEntries" Filter="new Func<ActivityEntry,bool>(ActivityFilterFunc)"
+                                                  @bind-RowsPerPage="_activityPageSize"
                                                   Hover="true" Elevation="0" Class="fmc-activity-table" Dense="true"
                                                   OnRowClick="@((TableRowClickEventArgs<ActivityEntry> e) => ShowActivityDetail(e.Item!))">
                                             <HeaderContent>
@@ -289,6 +326,7 @@
                                                 <MudTh Style="font-size:0.6rem; font-weight:900; opacity:0.5; letter-spacing:0.08em; text-transform:uppercase;">DETAIL</MudTh>
                                                 <MudTh Style="width:80px; font-size:0.6rem; font-weight:900; opacity:0.5; letter-spacing:0.08em; text-transform:uppercase;">TYPE</MudTh>
                                                 <MudTh Style="font-size:0.6rem; font-weight:900; opacity:0.5; letter-spacing:0.08em; text-transform:uppercase;">STATUS</MudTh>
+                                                <MudTh Style="font-size:0.6rem; font-weight:900; opacity:0.5; letter-spacing:0.08em; text-transform:uppercase;">IP ADDRESS</MudTh>
                                                 <MudTh Style="font-size:0.6rem; font-weight:900; opacity:0.5; letter-spacing:0.08em; text-transform:uppercase; text-align:right;">AMOUNT</MudTh>
                                             </HeaderContent>
                                             <RowTemplate>
@@ -300,6 +338,9 @@
                                                 <MudTd>
                                                     <span class="fmc-status-dot-small @(context.Status == "Success" || context.Status == "Completed" ? "done" : context.Status == "Failed" ? "fail" : "neutral")"></span>
                                                     <span style="font-size:0.65rem; font-weight:700; color:var(--mud-palette-text-secondary);">@context.Status</span>
+                                                </MudTd>
+                                                <MudTd>
+                                                    <span class="fmc-act-ip">@(string.IsNullOrEmpty(context.IpAddress) ? "—" : context.IpAddress)</span>
                                                 </MudTd>
                                                 <MudTd Style="text-align:right;">
                                                     @if (context.Amount.HasValue)
@@ -363,9 +404,9 @@
                                                         <div class="fmc-date-group">
                                                             @foreach (var sz in new[] { 10, 25, 50 })
                                                             {
-                                                                <button class="fmc-date-btn @(_activityPageSize == sz ? "active" : "")" @onclick='() => { _activityPageSize = sz; _activityCurrentPage = 0; StateHasChanged(); }'>@sz</button>
+                                                                <button class="fmc-date-btn @(_activityPageSize == sz ? "active" : "")" @onclick='() => SetActivityPageSize(sz)'>@sz</button>
                                                             }
-                                                            <button class="fmc-date-btn @(_activityPageSize >= _activityEntries.Count ? "active" : "")" @onclick='() => { _activityPageSize = _activityEntries.Count; _activityCurrentPage = 0; StateHasChanged(); }'>All</button>
+                                                            <button class="fmc-date-btn @(_activityPageSize >= _activityEntries.Count ? "active" : "")" @onclick='() => SetActivityPageSize(_activityEntries.Count)'>All</button>
                                                         </div>
                                                     </div>
                                                     <div class="fmc-activity-pager-nav">
@@ -406,14 +447,9 @@
                                                 }
                                                 </div>
                                                 <span style="font-weight:700; font-size:0.8rem;">@e.Detail</span>
-                                                <div class="d-flex align-center justify-space-between mt-1">
+                                                <div class="d-flex align-center justify-space-between flex-wrap gap-2 mt-1">
                                                     <span style="font-size:0.6rem; color:var(--mud-palette-text-secondary);">@e.Timestamp.ToLocalTime().ToString("MMM dd, yyyy HH:mm")</span>
-                                                    @if (!e.Amount.HasValue)
-                                                    {
-                                                        <span style="font-size:0.55rem; color:var(--mud-palette-text-secondary);">
-                                                            @(string.IsNullOrEmpty(e.IpAddress) ? "" : e.IpAddress)
-                                                        </span>
-                                                    }
+                                                    <span class="fmc-act-ip" title="IP Address">@(string.IsNullOrEmpty(e.IpAddress) ? "—" : e.IpAddress)</span>
                                                 </div>
                                             </div>
                                         }
@@ -440,9 +476,9 @@
                                                     <div class="fmc-date-group">
                                                         @foreach (var sz in new[] { 10, 25, 50 })
                                                         {
-                                                            <button class="fmc-date-btn @(_activityPageSize == sz ? "active" : "")" @onclick='() => { _activityPageSize = sz; _activityCurrentPage = 0; StateHasChanged(); }'>@sz</button>
+                                                            <button class="fmc-date-btn @(_activityPageSize == sz ? "active" : "")" @onclick='() => SetActivityPageSize(sz)'>@sz</button>
                                                         }
-                                                        <button class="fmc-date-btn @(_activityPageSize >= _activityEntries.Count ? "active" : "")" @onclick='() => { _activityPageSize = _activityEntries.Count; _activityCurrentPage = 0; StateHasChanged(); }'>All</button>
+                                                        <button class="fmc-date-btn @(_activityPageSize >= _activityEntries.Count ? "active" : "")" @onclick='() => SetActivityPageSize(_activityEntries.Count)'>All</button>
                                                     </div>
                                                 </div>
                                                 <div class="fmc-activity-pager-nav">
@@ -704,6 +740,7 @@
                             Detail = log.Action ?? "Financial Event",
                             Amount = log.Amount,
                             Status = log.Action?.Contains("REQUESTED") == true ? "Pending" : "Completed",
+                            IpAddress = log.IpAddress,
                             SourceAuditLog = log
                         });
                     }
@@ -774,6 +811,15 @@
         }
     }
 
+    private void SetActivityPageSize(int size)
+    {
+        _activityPageSize = Math.Max(1, size);
+        _activityCurrentPage = 0;
+        _activityTable?.SetRowsPerPage(_activityPageSize);
+        if (_activityTable != null) _activityTable.CurrentPage = 0;
+        StateHasChanged();
+    }
+
     private bool ActivityFilterFunc(ActivityEntry e)
     {
         if (!string.IsNullOrEmpty(_activityCategory))
@@ -821,21 +867,60 @@
         _ => Icons.Material.Filled.Circle
     };
 
+    private bool SecurityActivitySelected => _activityCategory == "security";
+
+    private string ActivityFilterLabel
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (_activityCategory == "security") parts.Add("Security");
+            else if (_activityCategory == "financial") parts.Add("Financial");
+            if (_activityDateRange?.Start.HasValue == true && _activityDateRange?.End.HasValue == true)
+                parts.Add($"{_activityDateRange.Start.Value:MM/dd/yyyy} - {_activityDateRange.End.Value:MM/dd/yyyy}");
+            if (!string.IsNullOrWhiteSpace(_activitySearch)) parts.Add($"Search: {_activitySearch.Trim()}");
+            return string.Join(" | ", parts);
+        }
+    }
+
+    private string GetActivityExportFileName(string extension)
+    {
+        var name = (_user?.DisplayName ?? "User").Trim();
+        var safeName = new string(name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' ? ch : '_').ToArray());
+        if (string.IsNullOrWhiteSpace(safeName)) safeName = "User";
+        var category = _activityCategory switch
+        {
+            "security" => "Security",
+            "financial" => "Financial",
+            _ => "All"
+        };
+        return $"{safeName}_{category}_{DateTime.Now:yyyyMMdd_HHmmss}.{extension}";
+    }
+
+    private List<FMC.Shared.DTOs.ActivityReportRow> BuildActivityExportRows()
+    {
+        return _activityEntries.Where(ActivityFilterFunc).Select(e => new FMC.Shared.DTOs.ActivityReportRow
+        {
+            Date = e.Timestamp,
+            Cardholder = e.SourceTransaction?.Subscriber ?? string.Empty,
+            CardNumber = e.SourceTransaction?.AccountNumber ?? string.Empty,
+            Detail = e.Detail,
+            Type = e.Type,
+            Amount = e.Amount,
+            Status = e.Status,
+            IpAddress = e.IpAddress ?? string.Empty
+        }).ToList();
+    }
+
     private async Task ExportActivityToPdf()
     {
         try
         {
-            var filtered = _activityEntries.Where(ActivityFilterFunc).ToList();
-            var dataForExport = filtered.Select(e => new FMC.Shared.DTOs.TransactionDto
-            {
-                Date = e.Timestamp,
-                Label = $"[{e.Type}] {e.Detail}",
-                Amount = e.Amount ?? 0,
-                Status = e.Status
-            }).ToList();
-            var bytes = await Task.Run(() => ReportService.GeneratePdf("User Activity Report", dataForExport));
+            var rows = BuildActivityExportRows();
+            var bytes = await Task.Run(() => ReportService.GenerateActivityPdf(
+                "User Activity Report", rows, SecurityActivitySelected, ActivityFilterLabel));
             using var streamRef = new DotNetStreamReference(new MemoryStream(bytes));
-            await JS.InvokeVoidAsync("fmc_downloadFile", $"Activity_{DateTime.Now:yyyyMMdd_HHmmss}.pdf", "application/pdf", streamRef);
+            await JS.InvokeVoidAsync("fmc_downloadFile", GetActivityExportFileName("pdf"), "application/pdf", streamRef);
             Snackbar.Add("PDF exported successfully.", Severity.Success);
         }
         catch (Exception ex) { Snackbar.Add($"Export failed: {ex.Message}", Severity.Error); }
@@ -845,17 +930,11 @@
     {
         try
         {
-            var filtered = _activityEntries.Where(ActivityFilterFunc).ToList();
-            var dataForExport = filtered.Select(e => new FMC.Shared.DTOs.TransactionDto
-            {
-                Date = e.Timestamp,
-                Label = $"[{e.Type}] {e.Detail}",
-                Amount = e.Amount ?? 0,
-                Status = e.Status
-            }).ToList();
-            var bytes = await Task.Run(() => ReportService.GenerateExcel("User Activity Report", dataForExport));
+            var rows = BuildActivityExportRows();
+            var bytes = await Task.Run(() => ReportService.GenerateActivityExcel(
+                "User Activity Report", rows, SecurityActivitySelected, ActivityFilterLabel));
             using var streamRef = new DotNetStreamReference(new MemoryStream(bytes));
-            await JS.InvokeVoidAsync("fmc_downloadFile", $"Activity_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", streamRef);
+            await JS.InvokeVoidAsync("fmc_downloadFile", GetActivityExportFileName("xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", streamRef);
             Snackbar.Add("Excel exported successfully.", Severity.Success);
         }
         catch (Exception ex) { Snackbar.Add($"Export failed: {ex.Message}", Severity.Error); }

@@ -24,6 +24,10 @@ public interface IReportService
     byte[] GenerateCompensationRegisterPdf(string title, IEnumerable<CompensationRegisterRow> rows, string? filterApplied = null);
     byte[] GenerateMaintenanceHistoryExcel(string title, IEnumerable<FMC.Shared.DTOs.Admin.MaintenanceHistoryItem> history, string? filterApplied = null);
     byte[] GenerateMaintenanceHistoryPdf(string title, IEnumerable<FMC.Shared.DTOs.Admin.MaintenanceHistoryItem> history, string? filterApplied = null);
+
+    /// <summary>Exports user activity. Security mode swaps card columns for Detail/Type and drops Amount.</summary>
+    byte[] GenerateActivityExcel(string title, IEnumerable<ActivityReportRow> rows, bool securityMode, string? filterApplied = null);
+    byte[] GenerateActivityPdf(string title, IEnumerable<ActivityReportRow> rows, bool securityMode, string? filterApplied = null);
 }
 
 public class ReportService : IReportService
@@ -712,6 +716,180 @@ public class ReportService : IReportService
                         idx++;
                         static IContainer C(IContainer c, string bg) => c.BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Background(bg).PaddingVertical(5).PaddingHorizontal(4);
                     }
+                });
+
+                page.Footer().AlignCenter().Text(x =>
+                {
+                    x.Span("Page "); x.CurrentPageNumber(); x.Span(" of "); x.TotalPages();
+                });
+            });
+        }).GeneratePdf();
+    }
+
+    public byte[] GenerateActivityExcel(string title, IEnumerable<ActivityReportRow> rows, bool securityMode, string? filterApplied = null)
+    {
+        using var workbook = new XLWorkbook();
+        var worksheet = workbook.Worksheets.Add("Activity");
+
+        var headers = securityMode
+            ? new[] { "Date", "Detail", "Type", "Status", "IP Address" }
+            : new[] { "Date", "Cardholder", "Card Number", "Amount", "Status", "IP Address" };
+        for (var column = 0; column < headers.Length; column++)
+            worksheet.Cell(1, column + 1).Value = headers[column];
+
+        var headerRow = worksheet.Row(1);
+        headerRow.Style.Font.Bold = true;
+        headerRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#f8f9fa");
+
+        var rowNumber = 2;
+        foreach (var row in rows)
+        {
+            worksheet.Cell(rowNumber, 1).Value = row.Date;
+            if (securityMode)
+            {
+                worksheet.Cell(rowNumber, 2).Value = row.Detail;
+                worksheet.Cell(rowNumber, 3).Value = row.Type;
+                worksheet.Cell(rowNumber, 4).Value = row.Status;
+                worksheet.Cell(rowNumber, 5).Value = string.IsNullOrWhiteSpace(row.IpAddress) ? "-" : row.IpAddress;
+            }
+            else
+            {
+                worksheet.Cell(rowNumber, 2).Value = string.IsNullOrWhiteSpace(row.Cardholder) ? "-" : row.Cardholder;
+                worksheet.Cell(rowNumber, 3).Value = FinanceUtils.MaskCard(row.CardNumber);
+                worksheet.Cell(rowNumber, 4).Value = row.Amount ?? 0;
+                worksheet.Cell(rowNumber, 5).Value = row.Status;
+                worksheet.Cell(rowNumber, 6).Value = string.IsNullOrWhiteSpace(row.IpAddress) ? "-" : row.IpAddress;
+            }
+            rowNumber++;
+        }
+
+        worksheet.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return stream.ToArray();
+    }
+
+    public byte[] GenerateActivityPdf(string title, IEnumerable<ActivityReportRow> rows, bool securityMode, string? filterApplied = null)
+    {
+        return Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(1, Unit.Centimetre);
+                page.PageColor(Colors.White);
+                page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Helvetica"));
+
+                page.Header().Column(col =>
+                {
+                    col.Item().AlignCenter().Column(innerCol =>
+                    {
+                        var logoPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "nlkLogo.png");
+                        if (!System.IO.File.Exists(logoPath))
+                            logoPath = @"c:\Users\Administrator\source\repos\FMC\FMC.Api\wwwroot\nlkLogo.png";
+
+                        if (System.IO.File.Exists(logoPath))
+                            innerCol.Item().AlignCenter().Width(180).Image(logoPath);
+
+                        innerCol.Item().PaddingTop(5).AlignCenter().Text("U/GF Vernida I Condominium, 120 Amorsolo St., Legaspi Village, Makati City").FontSize(8).FontColor(Colors.Grey.Darken1);
+                        innerCol.Item().AlignCenter().Text("Tel No. (02) 8713 6279 | Email: nl.admin@nationlink.ph").FontSize(8).FontColor(Colors.Grey.Darken1);
+                    });
+                    col.Item().PaddingTop(10).BorderBottom(1.5f).BorderColor(Colors.Blue.Darken4);
+                });
+
+                page.Content().PaddingTop(0.5f, Unit.Centimetre).Column(contentCol =>
+                {
+                    contentCol.Item().PaddingBottom(15).AlignCenter().Column(innerCol =>
+                    {
+                        innerCol.Item().AlignCenter().Text(title).FontSize(20).SemiBold().FontColor(Colors.Blue.Darken3);
+                        if (!string.IsNullOrEmpty(filterApplied))
+                            innerCol.Item().PaddingVertical(2).AlignCenter().Text($"Active Filters: {filterApplied}").FontSize(9).FontColor(Colors.Grey.Darken2).SemiBold();
+                        innerCol.Item().AlignCenter().Text($"Generated: {DateTime.Now:MMMM dd, yyyy 'at' hh:mm:ss tt}").FontSize(10).FontColor(Colors.Grey.Medium);
+                        innerCol.Item().AlignCenter().Text("Finance Management Console - Official User Activity Report").FontSize(9).FontColor(Colors.Grey.Medium).Italic();
+                    });
+
+                    static IContainer HeaderStyle(IContainer container) =>
+                        container.DefaultTextStyle(x => x.SemiBold().FontColor(Colors.White)).PaddingVertical(6).PaddingHorizontal(4).Background(Colors.Blue.Darken3);
+
+                    static IContainer CellStyle(IContainer container, string background) =>
+                        container.BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Background(background).PaddingVertical(5).PaddingHorizontal(4);
+
+                    contentCol.Item().Table(table =>
+                    {
+                        var isEven = false;
+                        var index = 1;
+                        var background = () => isEven ? Colors.Grey.Lighten4 : Colors.White;
+
+                        if (securityMode)
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.ConstantColumn(30);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(5);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(2);
+                            });
+                            table.Header(header =>
+                            {
+                                header.Cell().Element(HeaderStyle).Text("#");
+                                header.Cell().Element(HeaderStyle).Text("Date / Time");
+                                header.Cell().Element(HeaderStyle).Text("Detail");
+                                header.Cell().Element(HeaderStyle).Text("Type");
+                                header.Cell().Element(HeaderStyle).Text("Status");
+                                header.Cell().Element(HeaderStyle).Text("IP Address");
+                            });
+                            foreach (var row in rows)
+                            {
+                                var bg = background();
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(index.ToString("D2")).FontColor(Colors.Grey.Medium);
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(row.Date.ToString("MM/dd/yyyy HH:mm:ss"));
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(row.Detail);
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(row.Type);
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(row.Status.ToUpper());
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(string.IsNullOrWhiteSpace(row.IpAddress) ? "-" : row.IpAddress);
+                                index++;
+                                isEven = !isEven;
+                            }
+                        }
+                        else
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.ConstantColumn(30);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(3);
+                                columns.RelativeColumn(3);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(2);
+                                columns.RelativeColumn(2);
+                            });
+                            table.Header(header =>
+                            {
+                                header.Cell().Element(HeaderStyle).Text("#");
+                                header.Cell().Element(HeaderStyle).Text("Date / Time");
+                                header.Cell().Element(HeaderStyle).Text("Cardholder");
+                                header.Cell().Element(HeaderStyle).Text("Card Number");
+                                header.Cell().Element(HeaderStyle).Text("Amount");
+                                header.Cell().Element(HeaderStyle).Text("Status");
+                                header.Cell().Element(HeaderStyle).Text("IP Address");
+                            });
+                            foreach (var row in rows)
+                            {
+                                var bg = background();
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(index.ToString("D2")).FontColor(Colors.Grey.Medium);
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(row.Date.ToString("MM/dd/yyyy HH:mm:ss"));
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(string.IsNullOrWhiteSpace(row.Cardholder) ? "-" : row.Cardholder);
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(FinanceUtils.MaskCard(row.CardNumber));
+                                table.Cell().Element(c => CellStyle(c, bg)).Text((row.Amount ?? 0).ToString("C2"));
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(row.Status.ToUpper());
+                                table.Cell().Element(c => CellStyle(c, bg)).Text(string.IsNullOrWhiteSpace(row.IpAddress) ? "-" : row.IpAddress);
+                                index++;
+                                isEven = !isEven;
+                            }
+                        }
+                    });
                 });
 
                 page.Footer().AlignCenter().Text(x =>

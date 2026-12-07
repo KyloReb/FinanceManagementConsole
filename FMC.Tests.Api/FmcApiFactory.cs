@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Linq;
 using FMC.Application.Interfaces;
 using FMC.Infrastructure.Data;
 using Hangfire;
@@ -170,6 +171,13 @@ internal sealed class InMemoryCacheService : ICacheService
     public Task RemoveAsync(string key)
     {
         _values.TryRemove(key, out _);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveByPrefixAsync(string prefix)
+    {
+        foreach (var key in _values.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+            _values.TryRemove(key, out _);
         return Task.CompletedTask;
     }
 }

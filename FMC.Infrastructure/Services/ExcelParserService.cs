@@ -1,3 +1,4 @@
+using FMC.Application.Exceptions;
 using FMC.Application.Interfaces;
 using FMC.Shared.DTOs;
 using ClosedXML.Excel;
@@ -30,14 +31,14 @@ public class ExcelParserService : IExcelParserService
     /// <param name="fileStream">The stream containing the Excel file data.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A list of DTOs representing the rows and any validation errors found during parsing.</returns>
-    public async Task<List<BulkTransactionRowDto>> ParseCardholdersAsync(Stream fileStream, Guid organizationId, CancellationToken ct = default)
+    public async Task<List<BulkTransactionRowDto>> ParseCardholdersAsync(Stream fileStream, Guid organizationId, string? password = null, CancellationToken ct = default)
     {
         var rows = new List<BulkTransactionRowDto>();
 
         try
         {
-            // Open the workbook from the stream.
-            using var workbook = new XLWorkbook(fileStream);
+            // Open the workbook, using the supplied password for encrypted files.
+            using var workbook = OpenWorkbook(fileStream, password);
             var worksheet = workbook.Worksheets.FirstOrDefault();
             
             if (worksheet == null) 
@@ -125,12 +126,52 @@ public class ExcelParserService : IExcelParserService
                 });
             }
         }
+        catch (Exception ex) when (ex is WorkbookPasswordRequiredException or InvalidWorkbookPasswordException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw new InvalidOperationException($"The Excel file could not be parsed: {ex.Message}", ex);
         }
 
         return rows;
+    }
+
+    private static XLWorkbook OpenWorkbook(Stream stream, string? password)
+    {
+        // Encrypted OOXML files are OLE compound documents; plain .xlsx files are ZIP archives.
+        // The signature check is deterministic and avoids relying on parser exception text.
+        if (!IsOleCompound(stream)) return new XLWorkbook(stream);
+
+        if (string.IsNullOrEmpty(password))
+            throw new WorkbookPasswordRequiredException("This workbook is password protected. Enter the file password to continue.");
+
+        try
+        {
+            // NPOI decrypts the OLE container; ClosedXML still does the actual row parsing.
+            var ole = new NPOI.POIFS.FileSystem.POIFSFileSystem(stream);
+            var info = new NPOI.POIFS.Crypt.EncryptionInfo(ole);
+            var decryptor = NPOI.POIFS.Crypt.Decryptor.GetInstance(info);
+            if (!decryptor.VerifyPassword(password))
+                throw new InvalidWorkbookPasswordException("The supplied password could not open this workbook.");
+            using var decrypted = decryptor.GetDataStream(ole.Root);
+            return new XLWorkbook(decrypted);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidWorkbookPasswordException("The supplied password could not open this workbook.", ex);
+        }
+    }
+
+    private static bool IsOleCompound(Stream stream)
+    {
+        var position = stream.Position;
+        var signature = new byte[8];
+        var read = stream.Read(signature, 0, signature.Length);
+        stream.Position = position;
+        var oleHeader = new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
+        return read == oleHeader.Length && signature.SequenceEqual(oleHeader);
     }
 
     /// <summary>

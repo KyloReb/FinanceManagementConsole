@@ -37,10 +37,12 @@ public class AuthenticationHeaderHandler : DelegatingHandler
         {
             // Even if anonymous, we still want to forward the User-Agent for audit logs
             ForwardUserAgent(request);
+            ForwardClientIp(request);
             return await base.SendAsync(request, cancellationToken);
         }
 
         ForwardUserAgent(request);
+        ForwardClientIp(request);
 
         try
         {
@@ -160,5 +162,20 @@ public class AuthenticationHeaderHandler : DelegatingHandler
             }
         }
         catch { /* Diagnostic: Forwarding failed, fallback to default HttpClient behavior */ }
+    }
+
+    private void ForwardClientIp(HttpRequestMessage request)
+    {
+        try
+        {
+            var context = _httpContextAccessor.HttpContext;
+            var ip = context?.Connection?.RemoteIpAddress?.ToString();
+            if (!string.IsNullOrEmpty(ip)
+                && !request.Headers.Contains("X-FMC-Client-IP"))
+            {
+                request.Headers.TryAddWithoutValidation("X-FMC-Client-IP", ip);
+            }
+        }
+        catch { /* Telemetry is best-effort; the API falls back to the socket address. */ }
     }
 }

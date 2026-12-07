@@ -379,6 +379,56 @@
                 </div>
             }
 
+            @* BULK UPLOAD FILE METADATA (no file bytes are stored) *@
+            @if (IsBulkEvent)
+            {
+                <div class="detail-section mb-4 mb-sm-6">
+                    <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Bulk Upload File</MudText>
+                    <div class="mt-2 pa-3 pa-sm-4 fmc-surface-box">
+                        <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">File</MudText>
+                            <MudText Typo="Typo.body2" Style="font-family:'Roboto Mono',monospace; font-weight:700; word-break:break-all;">@(Log.EntityName ?? "—")</MudText>
+                        </div>
+                        <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">SHA-256</MudText>
+                            <MudText Typo="Typo.body2" Style="font-family:'Roboto Mono',monospace; font-weight:700; word-break:break-all;">@(BulkField("sha256") ?? "—")</MudText>
+                        </div>
+                        <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Rows (valid / total)</MudText>
+                            <MudText Typo="Typo.body2" Style="font-family:'Roboto Mono',monospace; font-weight:700;">@BulkField("validCount") / @BulkField("rowCount")</MudText>
+                        </div>
+                        <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Password protected</MudText>
+                            <MudText Typo="Typo.body2" Style="font-weight:700;">@(BulkField("passwordProtected") == "True" ? "Yes" : "No")</MudText>
+                        </div>
+                        <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Uploader</MudText>
+                            <MudText Typo="Typo.body2" Style="font-weight:700;">@(Log.PerformedBy ?? "System")</MudText>
+                        </div>
+                        <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1">
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Correlation ID</MudText>
+                            <MudText Typo="Typo.body2" Style="font-family:'Roboto Mono',monospace; font-weight:700; word-break:break-all;">@BulkField("uploadCorrelationId")</MudText>
+                        </div>
+                    </div>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Class="mt-2"
+                               OnClick="LoadRelatedChanges" aria-label="View related changes">
+                        View related changes (@_relatedEvents.Count)
+                    </MudButton>
+                    @if (_relatedEvents.Any())
+                    {
+                        <div class="mt-2 fmc-related-events">
+                            @foreach (var related in _relatedEvents)
+                            {
+                                <div class="d-flex justify-space-between gap-2 py-1">
+                                    <span class="fmc-related-action">@related.Action</span>
+                                    <span style="font-size:0.7rem;">@related.CreatedAt.ToLocalTime().ToString("MMM dd HH:mm")</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
             @* TELEMETRY *@
             <div class="detail-section mb-4 mb-sm-6">
                 <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Network Telemetry</MudText>
@@ -458,6 +508,35 @@
 
     /// <summary>Flag guarding against duplicate PDF download requests.</summary>
     private bool _isDownloadingPdf = false;
+    private List<FMC.Shared.DTOs.Admin.AuditLogDto> _relatedEvents = new();
+
+    private bool IsBulkEvent => Log?.Action?.StartsWith("BULK_", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Reads a metadata field from the structured Details JSON.</summary>
+    private string? BulkField(string name)
+    {
+        if (string.IsNullOrWhiteSpace(Log?.Details) || !Log.Details.TrimStart().StartsWith("{")) return null;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(Log.Details);
+            return doc.RootElement.TryGetProperty(name, out var value) ? value.ToString() : null;
+        }
+        catch (System.Text.Json.JsonException) { return null; }
+    }
+
+    private async Task LoadRelatedChanges()
+    {
+        try
+        {
+            var all = await OrgService.GetBulkUploadHistoryAsync();
+            var correlation = BulkField("uploadCorrelationId");
+            _relatedEvents = all.Where(x => x.Id != Log.Id
+                                            && !string.IsNullOrEmpty(correlation)
+                                            && (x.Details?.Contains(correlation) ?? false))
+                                .OrderByDescending(x => x.CreatedAt).ToList();
+        }
+        catch { _relatedEvents = new(); }
+    }
 
     #endregion
 
@@ -482,6 +561,7 @@
     {
         _orgName = !string.IsNullOrWhiteSpace(Log.Organization) ? Log.Organization : "Nationlink/ Infoserve Inc.";
         _userAccountNumber = GetCardNumber();
+        if (IsBulkEvent) await LoadRelatedChanges();
 
         List<FMC.Shared.DTOs.User.UserDto>? users = null;
         try { users = await AdminService.GetUsersAsync(); } catch { }

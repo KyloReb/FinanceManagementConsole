@@ -7,6 +7,7 @@
 
 @inject ThemeService ThemeService
 @inject IBrowserViewportService BrowserViewportService
+@inject FMC.Services.Api.OrganizationApiService OrgService
 
 @* ══════════════════════════════════════════════════════════════════════
    PAGE: Transaction History / Forensic Settlement Ledger
@@ -234,6 +235,16 @@
                             <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-family: 'Roboto Mono', monospace; letter-spacing: 0.05em;">
                                 @(acc == "BATCH_SUMMARY" ? "BATCH SUMMARY" : GetMaskedAccount(acc))
                             </MudText>
+                        }
+                        @if (context.BatchId.HasValue && context.BatchId != Guid.Empty)
+                        {
+                            <div @onclick:stopPropagation="true">
+                                <MudButton Variant="Variant.Text" Color="Color.Primary" Class="fmc-source-upload-link"
+                                           OnClick="@(() => OpenSourceUploadAsync(context))"
+                                           aria-label="View source upload details">
+                                    Source upload
+                                </MudButton>
+                            </div>
                         }
                     </div>
                 </MudTd>
@@ -552,6 +563,7 @@
         color: var(--mud-palette-text-secondary) !important;
         opacity: 0.5;
     }
+    .fmc-source-upload-link { min-height: 44px; text-transform: none; font-weight: 700; padding: 4px 8px; }
 </style>
 
 @* ══════════════════════════════════════════════════════════════════════
@@ -933,6 +945,25 @@
     }
 
     /* ── Row Interaction ── */
+
+    /// <summary>Opens the upload audit entry that produced this batch, without duplicating history here.</summary>
+    private async Task OpenSourceUploadAsync(TransactionDto transaction)
+    {
+        try
+        {
+            var org = transaction.OrganizationId == Guid.Empty ? (Guid?)null : transaction.OrganizationId;
+            var history = await OrgService.GetBulkUploadHistoryAsync(org);
+            var upload = history.FirstOrDefault(x => x.Action == "BULK_FILE_UPLOADED"
+                                                     && (x.Details?.Contains(transaction.BatchId?.ToString() ?? "") ?? false))
+                         ?? history.FirstOrDefault(x => x.Action == "BULK_FILE_UPLOADED");
+            if (upload == null) return;
+
+            var parameters = new DialogParameters<AuditDetailDialog> { { x => x.Log, upload } };
+            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+            await DialogService.ShowAsync<AuditDetailDialog>("Upload details", parameters, options);
+        }
+        catch { }
+    }
 
     private async Task OpenTransactionDialog(TransactionDto transaction)
     {

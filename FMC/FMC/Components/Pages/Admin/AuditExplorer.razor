@@ -3,7 +3,7 @@
 @using FMC.Shared.Auth
 @using FMC.Shared.DTOs.Admin
 @using FMC.Components.Pages.Admin.Dialogs
-@attribute [Authorize(Roles = Roles.SuperAdmin + "," + Roles.CEO + "," + Roles.Maker + "," + Roles.Approver + "," + Roles.SuperAdminApprover)]
+@attribute [Authorize(Roles = Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
 @inject OrganizationApiService OrgService
 @inject ThemeService ThemeService
 @inject ISnackbar Snackbar
@@ -238,6 +238,7 @@
                         <button class="fmc-date-btn @(_query.Category == "financial" ? "active" : "")" @onclick='() => SetCategory("financial")'>FINANCIAL</button>
                         <button class="fmc-date-btn @(_query.Category == "auth" ? "active" : "")" @onclick='() => SetCategory("auth")'>SECURITY</button>
                         <button class="fmc-date-btn @(_query.Category == "error" ? "active" : "")" @onclick='() => SetCategory("error")'>ERRORS</button>
+                        <button class="fmc-date-btn @(_query.Action == "BULK_" ? "active" : "")" @onclick="SetUploadsFilter">UPLOADS</button>
                     </div>
                     <div class="fmc-date-group mr-3">
                         <button class="fmc-date-btn @(_activeDateRange == "all" ? "active" : "")" @onclick='() => SetQuickDate("all")'>ALL</button>
@@ -773,6 +774,14 @@
     private async Task SetCategory(string? category)
     {
         _query.Category = category;
+        _query.Action = null;
+        await PerformSearch();
+    }
+
+    private async Task SetUploadsFilter()
+    {
+        _query.Category = null;
+        _query.Action = _query.Action == "BULK_" ? null : "BULK_";
         await PerformSearch();
     }
 

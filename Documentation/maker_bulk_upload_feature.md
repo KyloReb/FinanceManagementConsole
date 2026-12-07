@@ -31,11 +31,11 @@ sequenceDiagram
             Handler->>DB: Create Pending Transaction
             Handler->>Notification: Queue TransactionPendingEvent
         else Invalid CardNumber
-            Handler->>Handler: Mark row as Failed
+            Handler->>Handler: Block whole batch (no rows committed)
         end
     end
 
-    Handler->>DB: SaveChangesAsync (Atomic for valid rows)
+    Handler->>DB: SaveChangesAsync (only when every row is valid)
     Handler-->>API: BulkUploadResultDto
     API-->>Maker: Summary View (Step 3)
 ```
@@ -52,10 +52,10 @@ sequenceDiagram
 
 ### 3. Application Layer (MediatR)
 - **`SubmitBulkTransactionCommand`**: Encapsulates the batch data and organizational context.
-- **`SubmitBulkTransactionCommandHandler`**: Implements the "Partial Success" business logic, ensuring valid transactions are created even if some rows in the file are invalid.
+- **`SubmitBulkTransactionCommandHandler`**: Enforces all-or-nothing commitment — a single invalid row blocks the entire batch and emits `BATCH_SUBMIT_BLOCKED`.
 
 ### 4. Infrastructure Layer
-- **`ExcelParserService`**: Uses **ClosedXML** to read spreadsheet data. Enforces a 100-row maximum safety limit.
+- **`ExcelParserService`**: Uses **ClosedXML** to read spreadsheet data (NPOI decrypts password-protected workbooks). Enforces a 10,000-row maximum and a 5 MB file limit.
 - **`OrganizationRepository`**: Resolves cardholders using a join between `Accounts` and `ApplicationUsers` based on the `AccountNumber` (CardNumber) field.
 
 ## Data Mapping & Validation
@@ -66,7 +66,7 @@ sequenceDiagram
 | **Amount** | `Amount` | `Transaction.Amount` | Must be a positive decimal |
 
 ## Security & Constraints
-- **Role-Based Access**: Restricted to users with `Maker` or `SuperAdmin` roles.
+- **Role-Based Access**: `Maker`, `SuperAdmin` and `SuperAdminApprover`; SuperAdminApprover uploads only into their own organization. See `bulk_upload_audit_governance.md` for password handling, per-change audit events and visibility rules.
 - **4-Eyes Principle**: All transactions created via bulk upload are set to `Pending` status and require an `Approver` (other than the Maker) to authorize them.
 - **File Limits**: Maximum file size is 5MB; maximum row count is 100 per upload.
 - **Multi-Tenancy**: The system strictly resolves cardholders within the `OrganizationId` of the current Maker.

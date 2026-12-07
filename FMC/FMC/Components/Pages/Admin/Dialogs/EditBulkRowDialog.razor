@@ -71,7 +71,31 @@
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public BulkTransactionRowDto Row { get; set; } = default!;
 
-    private void Cancel() => MudDialog.Cancel();
+    private BulkTransactionRowDto _original = new();
+
+    protected override void OnInitialized()
+    {
+        // The dialog binds directly to Row, so keep an independent snapshot for Discard.
+        _original = new BulkTransactionRowDto
+        {
+            RowNumber = Row.RowNumber,
+            Subscriber = Row.Subscriber,
+            CardNumber = Row.CardNumber,
+            Amount = Row.Amount,
+            ResolvedUserId = Row.ResolvedUserId,
+            ValidationError = Row.ValidationError
+        };
+    }
+
+    private void Cancel()
+    {
+        Row.Subscriber = _original.Subscriber;
+        Row.CardNumber = _original.CardNumber;
+        Row.Amount = _original.Amount;
+        Row.ResolvedUserId = _original.ResolvedUserId;
+        Row.ValidationError = _original.ValidationError;
+        MudDialog.Cancel();
+    }
 
     private void Submit()
     {

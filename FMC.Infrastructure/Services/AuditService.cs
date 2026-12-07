@@ -1,6 +1,9 @@
 using FMC.Application.Interfaces;
 using FMC.Domain.Entities;
+using FMC.Shared.DTOs;
 using FMC.Shared.DTOs.Admin;
+using System.Security.Claims;
+using System.Text.Json;
 using FMC.Shared.Time;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
@@ -130,6 +133,102 @@ public class AuditService : IAuditService
 
         _context.AuditLogs.Add(log);
         await _context.SaveChangesAsync();
+        await InvalidateRecentCacheAsync();
+    }
+
+    /// <summary>Appends a bulk-upload forensic event. Actor and telemetry come from the request context.</summary>
+    public async Task RecordBulkUploadEventAsync(BulkUploadAuditEventDto bulkEvent)
+    {
+        var (rawIp, resolvedDevice) = ResolveTelemetry();
+        var httpUser = _httpContextAccessor.HttpContext?.User;
+        var userId = httpUser?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var performedBy = httpUser?.FindFirst(ClaimTypes.Name)?.Value
+                          ?? httpUser?.Identity?.Name
+                          ?? userId
+                          ?? "System";
+
+        var details = JsonSerializer.Serialize(new
+        {
+            bulkEvent.UploadCorrelationId,
+            bulkEvent.FileName,
+            bulkEvent.Sha256,
+            bulkEvent.FileSizeBytes,
+            bulkEvent.RowCount,
+            bulkEvent.ValidCount,
+            bulkEvent.InvalidCount,
+            bulkEvent.PasswordProtected,
+            bulkEvent.Status,
+            bulkEvent.RowBefore,
+            bulkEvent.RowAfter,
+            recordedAt = FmcDateTime.UtcNow
+        });
+
+        var log = new AuditLog
+        {
+            Action = bulkEvent.EventType,
+            EntityType = "BulkUpload",
+            EntityId = bulkEvent.UploadCorrelationId.ToString(),
+            EntityName = string.IsNullOrWhiteSpace(bulkEvent.FileName) ? "Bulk Upload" : bulkEvent.FileName,
+            Amount = bulkEvent.Amount,
+            Label = bulkEvent.Status ?? bulkEvent.EventType,
+            PerformedBy = performedBy,
+            UserId = userId,
+            Details = details,
+            CreatedAt = FmcDateTime.UtcNow,
+            TenantId = bulkEvent.OrganizationId == Guid.Empty ? "FINANCIAL" : bulkEvent.OrganizationId.ToString(),
+            IpAddress = rawIp,
+            Device = resolvedDevice
+        };
+
+        _context.AuditLogs.Add(log);
+        await _context.SaveChangesAsync();
+        await InvalidateRecentCacheAsync();
+    }
+
+    /// <summary>Auth events scoped to one user, for non-admin profile views.</summary>
+    public async Task<List<AuditLogDto>> GetAuthLogsForUserAsync(string userId)
+    {
+        var authActions = new[] { "Login Success", "Login Failed", "Logout", "Password Reset", "Password Changed", "Registration" };
+        var logs = await _context.AuditLogs.IgnoreQueryFilters()
+            .Where(a => a.UserId == userId && (a.Action == "Login" || authActions.Contains(a.Action)))
+            .OrderByDescending(a => a.CreatedAt)
+            .Take(200)
+            .ToListAsync();
+
+        return logs.Select(log => new AuditLogDto
+        {
+            Id = log.Id,
+            UserId = log.UserId,
+            UserName = log.PerformedBy ?? userId,
+            Action = log.Action,
+            IpAddress = log.IpAddress,
+            Device = log.Device,
+            Details = log.Details,
+            CreatedAt = NormalizeCreatedAt(log.CreatedAt),
+            Organization = log.EntityName
+        }).ToList();
+    }
+
+    private (string Ip, string Device) ResolveTelemetry()
+    {
+        var rawIp = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "System";
+        // Blazor Server calls the API from the UI host. Honour the forwarded browser IP only
+        // from a loopback caller; any other caller would otherwise be able to spoof telemetry.
+        if (rawIp is "::1" or "127.0.0.1" or "0.0.0.1"
+            && _httpContextAccessor.HttpContext?.Request.Headers.TryGetValue("X-FMC-Client-IP", out var forwarded) == true
+            && System.Net.IPAddress.TryParse(forwarded.ToString(), out var parsedIp))
+        {
+            rawIp = parsedIp.ToString();
+        }
+        if (rawIp == "::1" || rawIp == "127.0.0.1") rawIp = "127.0.0.1 (Localhost)";
+        var rawUserAgent = _httpContextAccessor.HttpContext?.Request?.Headers["User-Agent"].ToString();
+        var device = string.IsNullOrEmpty(rawUserAgent) ? "System Initiated" : GetDeviceName(rawUserAgent);
+        return (rawIp, device);
+    }
+
+    private async Task InvalidateRecentCacheAsync()
+    {
+        await _cacheService.RemoveByPrefixAsync("RecentAuditLogs_");
     }
 
     public async Task<List<AuditLogDto>> GetAuthLogsAsync()
@@ -172,10 +271,7 @@ public class AuditService : IAuditService
 
     public async Task RecordFinancialEventAsync(string action, Guid entityId, string entityName, decimal amount, string label, string performedBy, string? details = null, string? tenantId = null)
     {
-        var rawIp = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "System";
-        if (rawIp == "::1" || rawIp == "127.0.0.1") rawIp = "127.0.0.1 (Localhost)";
-        var rawUserAgent = _httpContextAccessor.HttpContext?.Request?.Headers["User-Agent"].ToString();
-        var resolvedDevice = string.IsNullOrEmpty(rawUserAgent) ? "System Initiated" : GetDeviceName(rawUserAgent);
+        var (rawIp, resolvedDevice) = ResolveTelemetry();
 
         var recordedAt = FmcDateTime.UtcNow;
         var enrichedDetails = string.IsNullOrWhiteSpace(details)
@@ -203,6 +299,7 @@ public class AuditService : IAuditService
 
         _context.AuditLogs.Add(log);
         await _context.SaveChangesAsync();
+        await InvalidateRecentCacheAsync();
     }
 
     private static DateTime NormalizeCreatedAt(DateTime createdAt) => FmcDateTime.EnsureUtc(createdAt);

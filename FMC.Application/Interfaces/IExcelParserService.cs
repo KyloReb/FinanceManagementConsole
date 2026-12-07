@@ -8,6 +8,7 @@ public interface IExcelParserService
     /// Parses a .xlsx stream into a list of cardholder rows.
     /// Expected columns: Subscriber, CardNumber, Amount
     /// </summary>
-    Task<List<BulkTransactionRowDto>> ParseCardholdersAsync(Stream fileStream, Guid organizationId, CancellationToken ct = default);
+    /// <param name="password">Optional workbook password for encrypted files.</param>
+    Task<List<BulkTransactionRowDto>> ParseCardholdersAsync(Stream fileStream, Guid organizationId, string? password = null, CancellationToken ct = default);
     Task<List<BulkTransactionRowDto>> ValidateRowsAsync(List<BulkTransactionRowDto> rows, Guid organizationId, CancellationToken ct = default);
 }

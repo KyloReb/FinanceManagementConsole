@@ -76,6 +76,28 @@
                                 </div>
                             </MudLink>
                         </div>
+
+                        @if (_passwordRequired)
+                        {
+                            <div class="fmc-bulk-password-panel mt-4" role="group" aria-label="Workbook password unlock"
+                                 style="position: relative; z-index: 20;">
+                                <MudText Typo="Typo.caption" Class="fmc-bulk-password-title">This workbook is password protected</MudText>
+                                <label class="fmc-bulk-password-label" for="fmc-bulk-password-input">Workbook password</label>
+                                <input id="fmc-bulk-password-input" type="password" class="fmc-bulk-password-input"
+                                       aria-label="Workbook password" autocomplete="off"
+                                       value="@_filePassword"
+                                       @oninput="OnPasswordInput" />
+                                @if (!string.IsNullOrEmpty(_passwordError))
+                                {
+                                    <MudText Typo="Typo.caption" Class="fmc-bulk-password-error" role="alert">@_passwordError</MudText>
+                                }
+                                <MudButton OnClick="UnlockAndUpload" Variant="Variant.Filled" Color="Color.Primary"
+                                           Class="fmc-btn-primary-compact fmc-bulk-password-btn"
+                                           Disabled="@(string.IsNullOrEmpty(_filePassword) || _passwordAttempts >= 3)">
+                                    Unlock &amp; analyze
+                                </MudButton>
+                            </div>
+                        }
                     </div>
                 </div>
             }
@@ -217,9 +239,13 @@
             {
                 <MudButton OnClick="@(() => _step = 1)" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Class="fmc-btn-ghost-sm">Back</MudButton>
                 <MudSpacer />
+                <MudText Typo="Typo.caption" id="fmc-bulk-submit-hint" Class="fmc-bulk-submit-hint">
+                    @(_rows.Any(r => r.ValidationError != null) ? $"Resolve {_rows.Count(r => r.ValidationError != null)} row error(s) first" : "All rows must be valid to commit")
+                </MudText>
                 <MudButton OnClick="SubmitBatch" Variant="Variant.Filled"
-                           Disabled="@(!_rows.Any(r => r.ValidationError == null) || _isLoading)"
-                           Class="fmc-btn-action-sm">
+                           Disabled="@(!_rows.Any() || _rows.Any(r => r.ValidationError != null) || _isLoading)"
+                           Class="fmc-btn-action-sm"
+                           aria-describedby="fmc-bulk-submit-hint">
                     @if (_isLoading)
                     {
                         <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
@@ -456,6 +482,34 @@
         border-top: 1px solid var(--mud-palette-divider);
     }
     .fmc-view-all-btn { font-weight: 800; text-transform: none; letter-spacing: 0; }
+
+    /* Password-protected workbook step */
+    .fmc-bulk-password-panel {
+        width: 100%;
+        padding: 16px;
+        border-radius: var(--fmc-radius-md);
+        border: 1px solid var(--mud-palette-divider);
+        background: var(--mud-palette-background-grey);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .fmc-bulk-password-title { font-weight: 800; color: var(--mud-palette-text-primary); }
+    .fmc-bulk-password-label { font-size: 0.7rem; font-weight: 800; color: var(--mud-palette-text-secondary); }
+    .fmc-bulk-password-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        border-radius: var(--fmc-radius-sm);
+        border: 1px solid var(--mud-palette-divider);
+        background: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font-family: 'Roboto Mono', monospace;
+    }
+    .fmc-bulk-password-input:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+    .fmc-bulk-password-btn { min-height: 44px; }
+    .fmc-bulk-password-error { color: var(--mud-palette-error); font-weight: 700; }
+    .fmc-bulk-submit-hint { color: var(--mud-palette-text-secondary); font-size: 0.72rem; max-width: 180px; }
 </style>
 
 
@@ -470,6 +524,15 @@
     private List<BulkTransactionRowDto> _rows = new();
     private BulkUploadResultDto? _result;
 
+    // Password-protected uploads keep the selected file in memory only until it is unlocked.
+    private IBrowserFile? _pendingFile;
+    private string? _filePassword;
+    private string? _passwordError;
+    private bool _passwordRequired;
+    private int _passwordAttempts;
+    private Guid _uploadCorrelationId = Guid.NewGuid();
+    private FMC.Shared.DTOs.BulkUploadParseResultDto? _uploadMeta;
+
     private string GetTemplateUrl()
     {
         var baseUrl = Config["ApiSettings:BaseUrl"]?.TrimEnd('/');
@@ -479,11 +542,13 @@
     /// Orchestrates the initial file ingestion and analysis.
     /// Converts the browser file to a stream and invokes the parsing service.
     /// </summary>
-    private async Task HandleFileUpload(IBrowserFile file)
+    private async Task HandleFileUpload(IBrowserFile file, string? password = null)
     {
         if (file == null) return;
 
+        _pendingFile = file;
         _isLoading = true;
+        _passwordError = null;
         StateHasChanged();
 
         try
@@ -493,9 +558,30 @@
             await stream.CopyToAsync(ms);
             ms.Position = 0;
 
-            _rows = await OrgService.ParseExcelCardholderFileAsync(OrgId, ms);
-            await Task.Delay(1200); // Enhanced visual duration
+            var result = await OrgService.ParseExcelCardholderFileAsync(OrgId, ms, password, _uploadCorrelationId);
+            _rows = result.Rows;
+            _uploadMeta = result;
+            _uploadCorrelationId = result.UploadCorrelationId;
+            _passwordRequired = false;
+            _passwordAttempts = 0;
+            _filePassword = null;
+            await Task.Delay(400); // Brief transition; auditing and parsing already completed.
             _step = 2;
+        }
+        catch (BulkUploadParseException ex) when (ex.Code == "PASSWORD_REQUIRED")
+        {
+            _passwordRequired = true;
+            _passwordError = null;
+            _uploadCorrelationId = ex.UploadCorrelationId;
+        }
+        catch (BulkUploadParseException ex) when (ex.Code == "INVALID_PASSWORD")
+        {
+            _passwordRequired = true;
+            _passwordAttempts++;
+            _passwordError = _passwordAttempts >= 3
+                ? "Too many attempts. Select the file again to retry."
+                : "Incorrect password. Try again.";
+            if (_passwordAttempts >= 3) _pendingFile = null;
         }
         catch (Exception ex)
         {
@@ -504,7 +590,20 @@
         finally
         {
             _isLoading = false;
+            StateHasChanged();
         }
+    }
+
+    private void OnPasswordInput(ChangeEventArgs e)
+    {
+        _filePassword = e.Value?.ToString();
+        StateHasChanged();
+    }
+
+    private async Task UnlockAndUpload()
+    {
+        if (_pendingFile == null || string.IsNullOrEmpty(_filePassword)) return;
+        await HandleFileUpload(_pendingFile, _filePassword);
     }
 
     /// <summary>
@@ -517,6 +616,9 @@
         StateService.OrgId = OrgId;
         StateService.IsCredit = _isCredit;
         StateService.PendingRows = _rows.ToList();
+        StateService.UploadCorrelationId = _uploadCorrelationId;
+        StateService.SourceFileName = _uploadMeta?.FileName;
+        StateService.Sha256 = _uploadMeta?.Sha256;
 
         // Fetch Org Name for the manager header
         var org = await OrgService.GetByIdAsync(OrgId);
@@ -535,19 +637,23 @@
         _isLoading = true;
         try
         {
-            var validRows = _rows.Where(r => r.ValidationError == null).ToList();
-
             // Generate unique batch idempotency key
             string batchKey = $"BATCH-{OrgId}-{DateTime.UtcNow.Ticks}";
 
             var payload = new BulkTransactionRequestDto
             {
                 IsCredit = _isCredit,
-                Rows = validRows,
-                BatchIdempotencyKey = batchKey
+                Rows = _rows.ToList(),
+                BatchIdempotencyKey = batchKey,
+                UploadCorrelationId = _uploadCorrelationId
             };
 
             _result = await OrgService.SubmitBulkTransactionAsync(OrgId, payload);
+            if (_result.Submitted == 0 && _result.Failed > 0)
+            {
+                Snackbar.Add("Batch blocked: resolve every row error before resubmitting.", Severity.Error);
+                return;
+            }
             _step = 3;
             OrgService.NotifyDataChanged();
         }

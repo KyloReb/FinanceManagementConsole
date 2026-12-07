@@ -39,7 +39,7 @@ public class SystemController : ControllerBase
         _logger = logger;
     }
 
-    [Authorize(Roles = Roles.SuperAdmin)]
+    [Authorize(Roles = Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
     [HttpGet("maintenance/history")]
     public async Task<ActionResult<List<MaintenanceHistoryItem>>> GetMaintenanceHistory()
     {

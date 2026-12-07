@@ -33,8 +33,40 @@ public class SubmitBulkTransactionCommandHandler : IRequestHandler<SubmitBulkTra
         
         var resultRows = new List<BulkTransactionRowDto>();
 
-        var batchId = Guid.NewGuid();
+        var correlationId = request.UploadCorrelationId == Guid.Empty ? Guid.NewGuid() : request.UploadCorrelationId;
+        var batchId = correlationId;
         var timestamp = DateTime.UtcNow;
+
+        // All-or-nothing: a single invalid row blocks the whole batch.
+        var invalidRows = request.Rows.Where(r => r.ValidationError != null).ToList();
+        if (invalidRows.Count > 0)
+        {
+            await _auditService.RecordBulkUploadEventAsync(new BulkUploadAuditEventDto
+            {
+                UploadCorrelationId = correlationId,
+                OrganizationId = request.OrganizationId,
+                EventType = "BATCH_SUBMIT_BLOCKED",
+                Status = $"Blocked: {invalidRows.Count} row(s) have validation errors.",
+                RowCount = request.Rows.Count,
+                InvalidCount = invalidRows.Count,
+                Amount = request.Rows.Sum(r => r.Amount)
+            });
+
+            return new BulkUploadResultDto
+            {
+                TotalRows = request.Rows.Count,
+                Submitted = 0,
+                Failed = invalidRows.Count,
+                Rows = request.Rows.Select(r => new BulkTransactionRowDto
+                {
+                    RowNumber = r.RowNumber,
+                    Subscriber = r.Subscriber,
+                    CardNumber = r.CardNumber,
+                    Amount = r.Amount,
+                    ValidationError = r.ValidationError ?? "Batch blocked: another row has validation errors."
+                }).ToList()
+            };
+        }
 
         // 0. Idempotency Check: Prevent duplicate batch processing
         if (!string.IsNullOrEmpty(request.BatchIdempotencyKey))

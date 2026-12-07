@@ -19,4 +19,7 @@ public interface ICacheService
     /// Removes a value from the cache.
     /// </summary>
     Task RemoveAsync(string key);
+
+    /// <summary>Removes every cached entry whose key starts with the given prefix.</summary>
+    Task RemoveByPrefixAsync(string prefix);
 }

@@ -20,6 +20,7 @@ public sealed class TransactionsTests
         await using var ctx = ComponentTestContext.Create(configure: services =>
         {
             services.AddSingleton(client);
+            ComponentTestContext.AddOrganizationService(services, client);
             ComponentTestContext.AddFinanceService(services);
             ComponentTestContext.AddAdminService(services);
             ComponentTestContext.AddViewportMock(services);

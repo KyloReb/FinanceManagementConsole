@@ -11,4 +11,9 @@ public class BulkUploadStateService
     public bool IsCredit { get; set; } = true;
     public Guid OrgId { get; set; }
     public string? OrganizationName { get; set; }
+
+    /// <summary>Links every row change and the final commit to the source workbook upload.</summary>
+    public Guid UploadCorrelationId { get; set; }
+    public string? SourceFileName { get; set; }
+    public string? Sha256 { get; set; }
 }

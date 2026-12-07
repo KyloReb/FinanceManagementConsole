@@ -17,6 +17,9 @@ public class RedisCacheService : ICacheService
     // unreachable endpoint never dominates a page load (which previously paid ~5s per call).
     private static readonly TimeSpan CacheTimeout = TimeSpan.FromMilliseconds(200);
     private static readonly ConcurrentDictionary<string, FallbackEntry> Fallback = new();
+    // IDistributedCache has no prefix scan, so keys written with a known prefix are indexed here.
+    private static readonly ConcurrentDictionary<string, byte> IndexedKeys = new();
+    private const string RecentAuditPrefix = "RecentAuditLogs_";
 
     private readonly IDistributedCache _cache;
 
@@ -78,13 +81,22 @@ public class RedisCacheService : ICacheService
             options.AbsoluteExpirationRelativeToNow = expiration;
 
         Mirror(key, serializedValue, expiration);
+        if (key.StartsWith(RecentAuditPrefix, StringComparison.Ordinal)) IndexedKeys.TryAdd(key, 0);
         await BoundedAsync(async ct => { await _cache.SetStringAsync(key, serializedValue, options, ct).ConfigureAwait(false); return true; }, false).ConfigureAwait(false);
     }
 
     public async Task RemoveAsync(string key)
     {
         Fallback.TryRemove(key, out _);
+        IndexedKeys.TryRemove(key, out _);
         await BoundedAsync(async ct => { await _cache.RemoveAsync(key, ct).ConfigureAwait(false); return true; }, false).ConfigureAwait(false);
+    }
+
+    public async Task RemoveByPrefixAsync(string prefix)
+    {
+        var keys = (prefix == RecentAuditPrefix ? IndexedKeys.Keys : Fallback.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal))).ToList();
+        foreach (var key in keys)
+            await RemoveAsync(key).ConfigureAwait(false);
     }
 
     private static void Mirror(string key, string value, TimeSpan? expiration)

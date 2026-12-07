@@ -9,5 +9,6 @@ public record SubmitBulkTransactionCommand(
     string MakerName,
     bool IsCredit,
     List<BulkTransactionRowDto> Rows,
-    string? BatchIdempotencyKey = null
+    string? BatchIdempotencyKey = null,
+    Guid UploadCorrelationId = default
 ) : IRequest<BulkUploadResultDto>;

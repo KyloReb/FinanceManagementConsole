@@ -2,7 +2,8 @@
 @using FMC.Shared.DTOs
 @using FMC.Shared.Auth
 @using FMC.Services.Api
-@attribute [Authorize(Roles = Roles.Maker)]
+@using FMC.Shared.Utils
+@attribute [Authorize(Roles = Roles.Maker + "," + Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
 @inject BulkUploadStateService StateService
 @inject OrganizationApiService OrgService
 @inject NavigationManager Navigation
@@ -45,10 +46,16 @@
                 Sync & Validate
             </MudButton>
 
-            @* Submit Batch: Finalizes all valid rows in the current session *@
+            @* Submit Batch: all-or-nothing; a single error blocks the commit *@
+            <MudText Typo="Typo.caption" id="fmc-manager-submit-hint" Class="fmc-manager-submit-hint" align-self="center">
+                @(StateService.PendingRows.Any(r => r.ValidationError != null)
+                    ? $"Resolve {StateService.PendingRows.Count(r => r.ValidationError != null)} row error(s) first"
+                    : "All rows must be valid to commit")
+            </MudText>
             <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Send" 
-                       OnClick="SubmitBatch" Disabled="@(_isLoading || _isRevalidating || !StateService.PendingRows.Any(r => r.ValidationError == null))"
-                       Class="fmc-manager-btn success">
+                       OnClick="SubmitBatch" Disabled="@(_isLoading || _isRevalidating || !StateService.PendingRows.Any() || StateService.PendingRows.Any(r => r.ValidationError != null))"
+                       Class="fmc-manager-btn success"
+                       aria-describedby="fmc-manager-submit-hint">
                 @if (_isLoading)
                 {
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
@@ -244,6 +251,51 @@
             </div>
         </MudItem>
     </MudGrid>
+
+    @* ── Upload history: metadata only, scoped to the organization ── *@
+    <MudPaper Elevation="0" Class="fmc-upload-history mt-6 pa-4">
+        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-3">
+            <div>
+                <MudText Typo="Typo.h6" Class="fmc-upload-history-title">Upload History</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">File metadata and audit events for this organization</MudText>
+            </div>
+            <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="LoadUploadHistory" Class="fmc-history-refresh"
+                       aria-label="Refresh upload history">Refresh</MudButton>
+        </div>
+        @if (_uploadHistory == null)
+        {
+            <MudText Typo="Typo.caption">Loading upload history…</MudText>
+        }
+        else if (!_uploadHistory.Any())
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">No uploads recorded yet.</MudText>
+        }
+        else
+        {
+            <div class="fmc-history-scroll">
+                <MudSimpleTable Dense="true" Elevation="0" Class="fmc-history-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th><th>Event</th><th>File</th><th>Uploader</th><th>IP / Device</th><th>Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in _uploadHistory.Take(25))
+                        {
+                            <tr>
+                                <td><span class="fmc-history-mono">@log.CreatedAt.ToLocalTime().ToString("MMM dd HH:mm")</span></td>
+                                <td><span class="fmc-history-badge">@log.Action.Replace("BULK_", "")</span></td>
+                                <td><span class="fmc-history-mono">@(log.EntityName ?? "—")</span></td>
+                                <td>@(log.PerformedBy ?? "System")</td>
+                                <td><span class="fmc-history-mono">@(log.IpAddress ?? "—")</span><br /><span class="mud-text-secondary">@log.Device</span></td>
+                                <td>@(string.IsNullOrWhiteSpace(log.Label) ? "—" : log.Label)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+    </MudPaper>
 </MudContainer>
 
 <style>
@@ -327,6 +379,16 @@
     .fmc-dir-item:active { cursor: grabbing; }
     .fmc-dir-item:hover { background: var(--mud-palette-surface); border-color: var(--mud-palette-primary); transform: translateX(4px); }
     .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+
+    .fmc-manager-submit-hint { color: var(--mud-palette-text-secondary); font-size: 0.72rem; max-width: 190px; }
+    .fmc-upload-history { border: 1px solid var(--mud-palette-divider); border-radius: var(--fmc-radius-md); }
+    .fmc-upload-history-title { font-weight: 900; }
+    .fmc-history-refresh { min-height: 44px; }
+    .fmc-history-scroll { overflow-x: auto; }
+    .fmc-history-table th { font-size: 0.65rem; font-weight: 900; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+    .fmc-history-table td { font-size: 0.75rem; vertical-align: top; }
+    .fmc-history-mono { font-family: 'Roboto Mono', monospace; font-size: 0.72rem; word-break: break-all; }
+    .fmc-history-badge { font-family: 'Roboto Mono', monospace; font-size: 0.65rem; font-weight: 800; color: var(--mud-palette-primary); }
 </style>
 
 @code {
@@ -339,6 +401,7 @@
     private bool _isRevalidating;
     private int _currentPage = 0;
     private int _rowsPerPage = 5;
+    private List<FMC.Shared.DTOs.Admin.AuditLogDto>? _uploadHistory;
     private int TotalCardholders => _allCardholders?.Count(FilterDir) ?? 0;
     private IEnumerable<FMC.Shared.DTOs.User.UserDto> PagedCardholders => 
         _allCardholders?.Where(FilterDir).Skip(_currentPage * _rowsPerPage).Take(_rowsPerPage) ?? Enumerable.Empty<FMC.Shared.DTOs.User.UserDto>();
@@ -353,6 +416,13 @@
         }
 
         await LoadCardholders();
+        await LoadUploadHistory();
+    }
+
+    private async Task LoadUploadHistory()
+    {
+        try { _uploadHistory = await OrgService.GetBulkUploadHistoryAsync(StateService.OrgId); }
+        catch { _uploadHistory = new(); }
     }
 
     private async Task LoadCardholders()
@@ -424,8 +494,10 @@
         
         if (result != null && !result.Canceled)
         {
-            // Only add if they confirmed the amount
+            // Audit first: if the event cannot be written, do not change the batch.
+            await RecordRowAudit("BULK_ROW_ADDED", null, Snapshot(tempRow), tempRow.Amount);
             StateService.PendingRows.Add(tempRow);
+            await LoadUploadHistory();
             Snackbar.Add($"Added {user.DisplayName} to batch.", Severity.Success);
             StateHasChanged();
         }
@@ -465,15 +537,26 @@
     /// </summary>
     private async Task EditRow(BulkTransactionRowDto row)
     {
+        var before = Snapshot(row);
+        var original = Copy(row);
         var parameters = new DialogParameters<Dialogs.EditBulkRowDialog> { { x => x.Row, row } };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-        
+
         var dialog = await DialogService.ShowAsync<Dialogs.EditBulkRowDialog>("Edit Allocation", parameters, options);
         var result = await dialog.Result;
-        
+
         if (result != null && !result.Canceled)
         {
-            // Trigger UI update
+            var changed = Copy(row);
+            var after = Snapshot(changed);
+            if (after != before)
+            {
+                // Record the audit entry before applying the change; a failed audit retains the original row.
+                Restore(row, original);
+                await RecordRowAudit("BULK_ROW_EDITED", before, after, changed.Amount - original.Amount);
+                Restore(row, changed);
+                await LoadUploadHistory();
+            }
             StateHasChanged();
         }
     }
@@ -490,7 +573,9 @@
 
         if (result == true)
         {
+            await RecordRowAudit("BULK_ROW_REMOVED", Snapshot(row), null, -row.Amount);
             StateService.PendingRows.Remove(row);
+            await LoadUploadHistory();
             StateHasChanged();
             Snackbar.Add("Allocation removed from batch.", Severity.Info);
         }
@@ -506,7 +591,11 @@
         try
         {
             var updatedRows = await OrgService.ValidateRowsAsync(StateService.OrgId, StateService.PendingRows);
+            var changed = updatedRows.Where((r, i) => i < StateService.PendingRows.Count && r.ValidationError != StateService.PendingRows[i].ValidationError).Count();
+            if (changed > 0)
+                await RecordRowAudit("BULK_ROW_REVALIDATED", $"{changed} row validation states changed", null, null);
             StateService.PendingRows = updatedRows;
+            await LoadUploadHistory();
             StateHasChanged();
             Snackbar.Add("Batch identities re-verified successfully.", Severity.Success);
         }
@@ -529,21 +618,24 @@
         _isLoading = true;
         try
         {
-            var validRows = StateService.PendingRows.Where(r => r.ValidationError == null).ToList();
-            
-            // Generate unique batch idempotency key
-            string batchKey = $"BATCH-MGR-{StateService.OrgId}-{DateTime.UtcNow.Ticks}";
-            
-            var payload = new BulkTransactionRequestDto 
-            { 
-                IsCredit = StateService.IsCredit, 
-                Rows = validRows,
-                BatchIdempotencyKey = batchKey
+            // Send the full batch; the API enforces all-or-nothing independently of the UI.
+            var payload = new BulkTransactionRequestDto
+            {
+                IsCredit = StateService.IsCredit,
+                Rows = StateService.PendingRows.ToList(),
+                BatchIdempotencyKey = $"BATCH-MGR-{StateService.OrgId}-{DateTime.UtcNow.Ticks}",
+                UploadCorrelationId = StateService.UploadCorrelationId
             };
-            
+
             var result = await OrgService.SubmitBulkTransactionAsync(StateService.OrgId, payload);
-            
-            Snackbar.Add($"Batch submitted successfully: {result.Submitted} queued, {result.Failed} failed.", 
+            if (result.Submitted == 0 && result.Failed > 0)
+            {
+                Snackbar.Add("Batch blocked: every row error must be resolved before committing.", Severity.Error);
+                await LoadUploadHistory();
+                return;
+            }
+
+            Snackbar.Add($"Batch submitted successfully: {result.Submitted} queued, {result.Failed} failed.",
                          result.Failed > 0 ? Severity.Warning : Severity.Success);
             
             // Cleanup session state
@@ -559,5 +651,51 @@
         {
             _isLoading = false;
         }
+    }
+
+    private static BulkTransactionRowDto Copy(BulkTransactionRowDto r) => new()
+    {
+        RowNumber = r.RowNumber,
+        Subscriber = r.Subscriber,
+        CardNumber = r.CardNumber,
+        Amount = r.Amount,
+        ResolvedUserId = r.ResolvedUserId,
+        ValidationError = r.ValidationError
+    };
+
+    private static void Restore(BulkTransactionRowDto target, BulkTransactionRowDto source)
+    {
+        target.RowNumber = source.RowNumber;
+        target.Subscriber = source.Subscriber;
+        target.CardNumber = source.CardNumber;
+        target.Amount = source.Amount;
+        target.ResolvedUserId = source.ResolvedUserId;
+        target.ValidationError = source.ValidationError;
+    }
+
+    private static string Snapshot(BulkTransactionRowDto r) => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        r.RowNumber,
+        r.Subscriber,
+        CardNumber = FinanceUtils.MaskCard(r.CardNumber),
+        r.Amount,
+        r.ValidationError
+    });
+
+    private async Task RecordRowAudit(string eventType, string? before, string? after, decimal? amount)
+    {
+        await OrgService.RecordBulkUploadAuditEventAsync(new FMC.Shared.DTOs.BulkUploadAuditEventDto
+        {
+            UploadCorrelationId = StateService.UploadCorrelationId == Guid.Empty ? Guid.NewGuid() : StateService.UploadCorrelationId,
+            OrganizationId = StateService.OrgId,
+            EventType = eventType,
+            FileName = StateService.SourceFileName,
+            Sha256 = StateService.Sha256,
+            Status = eventType.Replace("BULK_ROW_", ""),
+            RowBefore = before,
+            RowAfter = after,
+            Amount = amount,
+            RowCount = StateService.PendingRows.Count
+        });
     }
 }

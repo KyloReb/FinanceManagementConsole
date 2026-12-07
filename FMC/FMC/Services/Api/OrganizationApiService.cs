@@ -1,4 +1,7 @@
 using System.Net.Http.Json;
+using System.Text.Json;
+using FMC.Shared.DTOs;
+using FMC.Shared.DTOs.Admin;
 using FMC.Shared.DTOs.Organization;
 using FMC.Shared.DTOs.User;
 
@@ -273,16 +276,48 @@ public class OrganizationApiService
         return response.IsSuccessStatusCode;
     }
 
-    public async Task<List<FMC.Shared.DTOs.BulkTransactionRowDto>> ParseExcelCardholderFileAsync(Guid orgId, Stream fileStream)
+    /// <summary>Uploads a workbook and returns parsed rows plus upload metadata.</summary>
+    public async Task<BulkUploadParseResultDto> ParseExcelCardholderFileAsync(Guid orgId, Stream fileStream, string? password = null, Guid? correlationId = null)
     {
         using var content = new MultipartFormDataContent();
         var streamContent = new StreamContent(fileStream);
         streamContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         content.Add(streamContent, "file", "upload.xlsx");
+        content.Add(new StringContent(password ?? string.Empty), "password");
+        content.Add(new StringContent(correlationId?.ToString() ?? string.Empty), "uploadCorrelationId");
 
         var response = await _httpClient.PostAsync($"api/excel/parse-cardholders/{orgId}", content);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            string code = "PARSE_FAILED";
+            string message = $"Upload failed ({(int)response.StatusCode}).";
+            Guid returnedCorrelation = correlationId ?? Guid.Empty;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.TryGetProperty("errorCode", out var c)) code = c.GetString() ?? code;
+                if (doc.RootElement.TryGetProperty("message", out var m)) message = m.GetString() ?? message;
+                if (doc.RootElement.TryGetProperty("uploadCorrelationId", out var r) && Guid.TryParse(r.GetString(), out var rc)) returnedCorrelation = rc;
+            }
+            catch (JsonException) { }
+            throw new BulkUploadParseException(code, message, returnedCorrelation);
+        }
+        return await response.Content.ReadFromJsonAsync<BulkUploadParseResultDto>() ?? new();
+    }
+
+    /// <summary>Records a row-level change in the bulk upload audit trail.</summary>
+    public async Task RecordBulkUploadAuditEventAsync(BulkUploadAuditEventDto bulkEvent)
+    {
+        var response = await _httpClient.PostAsJsonAsync("api/excel/audit-event", bulkEvent);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<List<FMC.Shared.DTOs.BulkTransactionRowDto>>() ?? new();
+    }
+
+    /// <summary>Upload history for the caller's organization (all tenants for admin roles).</summary>
+    public async Task<List<AuditLogDto>> GetBulkUploadHistoryAsync(Guid? orgId = null)
+    {
+        var suffix = orgId.HasValue ? $"?organizationId={orgId.Value}" : string.Empty;
+        return await _httpClient.GetFromJsonAsync<List<AuditLogDto>>($"api/excel/upload-history{suffix}") ?? new();
     }
 
     public async Task<FMC.Shared.DTOs.BulkUploadResultDto> SubmitBulkTransactionAsync(Guid orgId, FMC.Shared.DTOs.BulkTransactionRequestDto payload)

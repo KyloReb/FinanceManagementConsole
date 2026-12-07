@@ -219,11 +219,16 @@ public class OrganizationApiService
     /// <summary>
     /// Retrieves the list of transactions awaiting approval for an organization.
     /// </summary>
-    public async Task<List<FMC.Shared.DTOs.TransactionDto>> GetOrganizationTransactionsAsync(Guid orgId, string? status = null, int count = 50)
+    public async Task<List<FMC.Shared.DTOs.TransactionDto>> GetOrganizationTransactionsAsync(Guid orgId, string? status = null, int count = 50,
+        DateTime? fromDate = null, DateTime? toDate = null, string? category = null)
     {
-        string url = $"api/users/organizations/{orgId}/transactions?count={count}";
-        if (!string.IsNullOrEmpty(status)) url += $"&status={status}";
-        
+        var qb = new List<string> { $"count={count}" };
+        if (!string.IsNullOrEmpty(status)) qb.Add($"status={Uri.EscapeDataString(status)}");
+        if (fromDate.HasValue) qb.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
+        if (toDate.HasValue) qb.Add($"toDate={toDate.Value:yyyy-MM-dd}");
+        if (!string.IsNullOrEmpty(category)) qb.Add($"category={Uri.EscapeDataString(category)}");
+        var url = $"api/users/organizations/{orgId}/transactions?{string.Join("&", qb)}";
+
         return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.TransactionDto>>(url) ?? new();
     }
 

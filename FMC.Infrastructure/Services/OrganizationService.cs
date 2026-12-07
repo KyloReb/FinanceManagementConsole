@@ -850,6 +850,52 @@ public class OrganizationService : IOrganizationService
         }, cancellationToken);
     }
 
+    private sealed record SubscriberInfo(string Name, string? AccountNumber);
+
+    /// <summary>
+    /// Batches the three per-row lookups (identity user, cardholder, organization) into
+    /// exactly three queries for the whole result set instead of three per transaction.
+    /// </summary>
+    private async Task<(IReadOnlyDictionary<string, UserDto> Users, IReadOnlyDictionary<Guid, Cardholder> Cardholders, IReadOnlyDictionary<Guid, Organization> Orgs)> LoadNameDictionariesAsync(
+        IEnumerable<FMC.Domain.Entities.Transaction> transactions, CancellationToken ct)
+    {
+        var txList = transactions as IReadOnlyCollection<FMC.Domain.Entities.Transaction> ?? transactions.ToList();
+        var userIds = txList.Select(t => t.MakerId)
+            .Concat(txList.Select(t => t.ApproverId))
+            .Concat(txList.Select(t => t.TenantId))
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id!)
+            .Distinct()
+            .ToList();
+        var tenantIds = txList.Where(t => Guid.TryParse(t.TenantId, out _))
+            .Select(t => Guid.Parse(t.TenantId))
+            .Distinct()
+            .ToList();
+
+        // These all share the request-scoped DbContext, which forbids concurrent operations.
+        // Three sequential queries still replace the previous three-per-transaction N+1 storm.
+        var users = await _identityService.GetUsersByIdsAsync(userIds);
+        var cardholders = await _repository.GetCardholdersByIdsAsync(tenantIds, ct);
+        var orgs = await _repository.GetOrganizationsByIdsAsync(tenantIds, ct);
+        return (users, cardholders, orgs);
+    }
+
+    private static SubscriberInfo ResolveSubscriber(
+        FMC.Domain.Entities.Transaction t,
+        IReadOnlyDictionary<string, UserDto> users,
+        IReadOnlyDictionary<Guid, Cardholder> cardholders,
+        IReadOnlyDictionary<Guid, Organization> orgs)
+    {
+        if (!Guid.TryParse(t.TenantId, out var tenantGuid)) return new SubscriberInfo("N/A", null);
+        if (cardholders.TryGetValue(tenantGuid, out var cardholder))
+            return new SubscriberInfo($"{cardholder.FirstName} {cardholder.LastName}".Trim(), cardholder.AccountNumber);
+        if (users.TryGetValue(t.TenantId, out var user))
+            return new SubscriberInfo(user.DisplayName, user.AccountNumber);
+        if (orgs.TryGetValue(tenantGuid, out var org))
+            return new SubscriberInfo(org.Name, org.AccountNumber);
+        return new SubscriberInfo("N/A", null);
+    }
+
     /// <inheritdoc />
     public async Task<IEnumerable<FMC.Shared.DTOs.TransactionDto>> GetPendingTransactionsAsync(Guid organizationId, CancellationToken cancellationToken = default)
     {
@@ -872,43 +918,12 @@ public class OrganizationService : IOrganizationService
             transactions = transactions.Where(t => t.Category != "Org Adjustment Pending");
         }
 
-        var result = new List<FMC.Shared.DTOs.TransactionDto>();
-        foreach(var t in transactions)
+        var txList = transactions.ToList();
+        var names = await LoadNameDictionariesAsync(txList, cancellationToken);
+        var result = new List<FMC.Shared.DTOs.TransactionDto>(txList.Count);
+        foreach (var t in txList)
         {
-            var makerAttribute = !string.IsNullOrEmpty(t.MakerId) ? await _identityService.GetUserByIdAsync(t.MakerId) : null;
-            
-            // Resolve Subscriber details (User or Org) from Transaction.TenantId
-            string subscriberName = "N/A";
-            string? accountNumber = null;
-
-            if (Guid.TryParse(t.TenantId, out var tenantGuid))
-            {
-                var cardholder = await _repository.GetCardholderByIdAsync(tenantGuid, cancellationToken);
-                if (cardholder != null)
-                {
-                    subscriberName = $"{cardholder.FirstName} {cardholder.LastName}".Trim();
-                    accountNumber = cardholder.AccountNumber;
-                }
-                else
-                {
-                    var userFromIdentity = await _identityService.GetUserByIdAsync(t.TenantId);
-                    if (userFromIdentity != null)
-                    {
-                        subscriberName = userFromIdentity.DisplayName;
-                        accountNumber = userFromIdentity.AccountNumber;
-                    }
-                    else
-                    {
-                        var org = await _repository.GetByIdAsync(tenantGuid, cancellationToken);
-                        if (org != null)
-                        {
-                            subscriberName = org.Name;
-                            accountNumber = org.AccountNumber;
-                        }
-                    }
-                }
-            }
-
+            var subscriber = ResolveSubscriber(t, names.Users, names.Cardholders, names.Orgs);
             result.Add(new FMC.Shared.DTOs.TransactionDto
             {
                 Id = t.Id,
@@ -918,9 +933,9 @@ public class OrganizationService : IOrganizationService
                 AccountId = t.AccountId,
                 Category = t.Category,
                 Status = t.Status,
-                Subscriber = subscriberName,
-                AccountNumber = accountNumber,
-                MakerName = makerAttribute?.DisplayName ?? "System",
+                Subscriber = subscriber.Name,
+                AccountNumber = subscriber.AccountNumber,
+                MakerName = !string.IsNullOrEmpty(t.MakerId) && names.Users.TryGetValue(t.MakerId, out var maker) ? maker.DisplayName : "System",
                 MakerId = t.MakerId,
                 TenantId = t.TenantId,
                 BatchId = t.BatchId
@@ -1166,44 +1181,12 @@ public class OrganizationService : IOrganizationService
         // 3. Resolve from database
         var transactions = await _repository.GetOrganizationTransactionsAsync(organizationId, status, count, fromDate, toDate, category, cancellationToken);
 
-        var result = new List<FMC.Shared.DTOs.TransactionDto>();
-        foreach (var t in transactions)
+        var txList = transactions.ToList();
+        var names = await LoadNameDictionariesAsync(txList, cancellationToken);
+        var result = new List<FMC.Shared.DTOs.TransactionDto>(txList.Count);
+        foreach (var t in txList)
         {
-            var maker = !string.IsNullOrEmpty(t.MakerId) ? await _identityService.GetUserByIdAsync(t.MakerId) : null;
-            var approver = !string.IsNullOrEmpty(t.ApproverId) ? await _identityService.GetUserByIdAsync(t.ApproverId) : null;
-
-            // Resolve Subscriber details (User or Org) from Transaction.TenantId
-            string subscriberName = "N/A";
-            string? accountNumber = null;
-
-            if (Guid.TryParse(t.TenantId, out var tenantGuid))
-            {
-                var cardholder = await _repository.GetCardholderByIdAsync(tenantGuid, cancellationToken);
-                if (cardholder != null)
-                {
-                    subscriberName = $"{cardholder.FirstName} {cardholder.LastName}".Trim();
-                    accountNumber = cardholder.AccountNumber;
-                }
-                else
-                {
-                    var userFromIdentity = await _identityService.GetUserByIdAsync(t.TenantId);
-                    if (userFromIdentity != null)
-                    {
-                        subscriberName = userFromIdentity.DisplayName;
-                        accountNumber = userFromIdentity.AccountNumber;
-                    }
-                    else
-                    {
-                        var org = await _repository.GetByIdAsync(tenantGuid, cancellationToken);
-                        if (org != null)
-                        {
-                            subscriberName = org.Name;
-                            accountNumber = org.AccountNumber;
-                        }
-                    }
-                }
-            }
-
+            var subscriber = ResolveSubscriber(t, names.Users, names.Cardholders, names.Orgs);
             result.Add(new FMC.Shared.DTOs.TransactionDto
             {
                 Id = t.Id,
@@ -1213,11 +1196,11 @@ public class OrganizationService : IOrganizationService
                 AccountId = t.AccountId,
                 Category = t.Category,
                 Status = string.IsNullOrWhiteSpace(t.Status) ? "Successful" : t.Status,
-                Subscriber = subscriberName,
-                AccountNumber = accountNumber,
-                MakerName = maker?.DisplayName ?? "System",
+                Subscriber = subscriber.Name,
+                AccountNumber = subscriber.AccountNumber,
+                MakerName = !string.IsNullOrEmpty(t.MakerId) && names.Users.TryGetValue(t.MakerId, out var maker) ? maker.DisplayName : "System",
                 MakerId = t.MakerId,
-                ApproverName = approver?.DisplayName,
+                ApproverName = !string.IsNullOrEmpty(t.ApproverId) && names.Users.TryGetValue(t.ApproverId, out var approver) ? approver.DisplayName : null,
                 ActionDate = t.ActionDate,
                 TenantId = t.TenantId,
                 OrganizationId = t.OrganizationId,

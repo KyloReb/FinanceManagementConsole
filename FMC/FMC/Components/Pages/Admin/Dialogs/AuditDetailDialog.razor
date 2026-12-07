@@ -11,22 +11,22 @@
 @inject IBrowserViewportService BrowserViewportService
 @inject FMC.Services.IReportService ReportService
 
-<MudDialog Class="fmc-audit-dialog">
+<MudDialog Class="fmc-audit-dialog fmc-detail-dialog">
     <TitleContent>
         <div class="d-flex align-center gap-2 gap-sm-3">
-            <MudIcon Icon="@GetEventIcon(Log.Action)" Color="@GetEventColor(Log.Action)" Size="Size.Large" />
+            <MudIcon Icon="@GetEventIcon(Log.Action)" Color="@GetEventColor(Log.Action)" Size="Size.Large" aria-hidden="true" />
             <div class="d-flex flex-column" style="min-width:0;">
-                <MudText Typo="Typo.h6" Style="font-weight:900; font-size:clamp(0.85rem, 4vw, 1.25rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Transaction details</MudText>
-                <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size:clamp(0.55rem, 2.5vw, 0.75rem);">ID: #@Log.Id.ToString().PadLeft(6, '0')</MudText>
+                <MudText Typo="Typo.h6" Class="fmc-detail-dialog__title">Transaction Details</MudText>
+                <MudText Typo="Typo.caption" Class="fmc-detail-dialog__meta">ID: #@Log.Id.ToString().PadLeft(6, '0')</MudText>
             </div>
         </div>
     </TitleContent>
     <DialogContent>
-        <div class="fmc-detail-container px-2">
+        <div class="fmc-detail-container fmc-detail-dialog__scroll px-2">
             @* CORE IDENTITY *@
             <div class="detail-section mb-4 mb-sm-6">
-                <MudText Typo="Typo.overline" Style="letter-spacing:0.1em; font-weight:800; opacity:0.6; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Event Identity</MudText>
-                <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start align-sm-center align-start gap-3 mt-2 pa-3 pa-sm-4 fmc-highlight-box">
+                <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Event Identity</MudText>
+                <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start align-sm-center align-start gap-3 mt-2 pa-3 pa-sm-4 fmc-highlight-box fmc-detail-dialog__summary">
                     <div>
                         <MudText Style="font-weight:900; font-size:clamp(0.9rem, 4vw, 1.1rem); color: var(--mud-palette-primary);">@Log.Action</MudText>
                         <MudText Typo="Typo.body2" Class="mud-text-secondary" Style="font-size:clamp(0.6rem, 2.5vw, 0.875rem);">@Log.CreatedAt.ToDisplayString("MMMM dd, yyyy 'at' HH:mm:ss.fff")</MudText>
@@ -54,7 +54,7 @@
             @* ACTOR & CONTEXT *@
             <MudGrid Class="mb-4 mb-sm-6">
                 <MudItem xs="12" sm="6">
-                    <MudText Typo="Typo.overline" Style="letter-spacing:0.1em; font-weight:800; opacity:0.6; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Operator / Actor</MudText>
+                    <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Operator / Actor</MudText>
                     <div class="d-flex align-center gap-3 mt-2">
                         <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small">
                             @(GetInitial(GetFriendlyName()))
@@ -66,7 +66,7 @@
                     </div>
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudText Typo="Typo.overline" Style="letter-spacing:0.1em; font-weight:800; opacity:0.6; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Target Context</MudText>
+                    <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Target Context</MudText>
                     <div class="mt-2">
                         <MudText Style="font-weight:800; font-size:clamp(0.75rem, 3.5vw, 0.9rem); word-break:break-word;">@(string.IsNullOrWhiteSpace(Log.EntityName) || Log.EntityName == "N/A" ? (Log.Organization ?? "Global Infrastructure") : Log.EntityName)</MudText>
                         <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Tenant / Entity</MudText>
@@ -79,7 +79,7 @@
             {
                 var actUpper = Log.Action?.ToUpper() ?? "";
                 var isBatch = actUpper.Contains("BATCH") || (Log.EntityName?.Contains("Bulk") ?? false);
-                
+
                 bool isCorporateToUser;
                 if (Log.Label?.Contains("Credit MULTIPLE") == true)
                 {
@@ -91,47 +91,47 @@
                 }
                 else
                 {
-                    var hasCreditKeyword = actUpper.Contains("CREDIT") 
-                                        || actUpper.Contains("APPROV") 
-                                        || actUpper.Contains("ALLOT") 
-                                        || actUpper.Contains("DEPOSIT") 
+                    var hasCreditKeyword = actUpper.Contains("CREDIT")
+                                        || actUpper.Contains("APPROV")
+                                        || actUpper.Contains("ALLOT")
+                                        || actUpper.Contains("DEPOSIT")
                                         || actUpper.Contains("SUBMITTED")
                                         || actUpper.Contains("FUNDED")
                                         || actUpper.Contains("ADJUSTMENT_REQUESTED")
                                         || (Log.Label?.ToUpper().Contains("CREDIT") ?? false)
                                         || (Log.Label?.ToUpper().Contains("ALLOT") ?? false);
-                                        
+
                     var hasDebitKeyword = actUpper.Contains("DEBIT")
                                        || actUpper.Contains("DEBITED")
                                        || actUpper.Contains("DEBIT_REQUESTED")
-                                       || (Log.Label?.ToUpper().Contains("DEBIT") ?? false) 
+                                       || (Log.Label?.ToUpper().Contains("DEBIT") ?? false)
                                        || (Log.Label?.ToUpper().Contains("CHARGE") ?? false);
-                                       
+
                     isCorporateToUser = hasCreditKeyword || (isBatch && !hasDebitKeyword);
                 }
 
                 var absAmount = Math.Abs(Log.Amount.Value);
                 var orgIdentity = GetOrgIdentity();
                 var cardholderIdentity = GetCardNumber();
-                
+
                 var targetName = string.IsNullOrWhiteSpace(Log.EntityName) || Log.EntityName == "N/A"
                     ? "Cardholder"
                     : Log.EntityName.Replace("Wallet: ", "");
-                
-                var sourceName = isCorporateToUser 
-                    ? _orgName 
+
+                var sourceName = isCorporateToUser
+                    ? _orgName
                     : (isBatch ? "Multiple Cardholders" : targetName);
-                    
-                var destName = isCorporateToUser 
+
+                var destName = isCorporateToUser
                     ? (isBatch ? "Multiple Cardholders" : targetName)
                     : _orgName;
-                    
-                var sourceIcon = isCorporateToUser 
-                    ? Icons.Material.Filled.AccountBalance 
+
+                var sourceIcon = isCorporateToUser
+                    ? Icons.Material.Filled.AccountBalance
                     : (isBatch ? Icons.Material.Filled.People : Icons.Material.Filled.Wallet);
-                    
-                var destIcon = isCorporateToUser 
-                    ? (isBatch ? Icons.Material.Filled.People : Icons.Material.Filled.Wallet) 
+
+                var destIcon = isCorporateToUser
+                    ? (isBatch ? Icons.Material.Filled.People : Icons.Material.Filled.Wallet)
                     : Icons.Material.Filled.AccountBalance;
 
                 // Edge case: org-level adjustment where source==dest (e.g. EntityName is the org name)
@@ -154,7 +154,7 @@
 
                 <div class="detail-section mb-4 mb-sm-6">
                     <div class="mb-2 mb-sm-3">
-                        <MudText Typo="Typo.overline" Style="letter-spacing:0.12em; font-weight:800; opacity:0.55; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Liquidity Flow</MudText>
+                        <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Liquidity Flow</MudText>
                         <MudText Typo="Typo.caption" Class="mud-text-secondary d-none d-sm-block" Style="font-style:italic;">How money moves between the available balance and subscriber wallets.</MudText>
                     </div>
 
@@ -173,7 +173,7 @@
                                 }
                             </div>
                             <div class="fmc-flow-label">
-                                <span class="fmc-flow-name">@sourceName</span>
+                                <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@sourceName">@sourceName</span>
                                     @if (isCorporateToUser && !hideSourceAcct && !string.IsNullOrEmpty(_orgAccountNumber))
                                 {
                                     <span class="fmc-flow-acct">@MaskAccount(_orgAccountNumber)</span>
@@ -216,7 +216,7 @@
                                 }
                             </div>
                             <div class="fmc-flow-label">
-                                <span class="fmc-flow-name">@destName</span>
+                                <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@destName">@destName</span>
                                 @if (!isCorporateToUser && !string.IsNullOrEmpty(_orgAccountNumber))
                                 {
                                     <span class="fmc-flow-acct">@MaskAccount(_orgAccountNumber)</span>
@@ -248,7 +248,7 @@
                                 }
                             </div>
                             <div class="fmc-flow-label">
-                                <span class="fmc-flow-name">@sourceName</span>
+                                <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@sourceName">@sourceName</span>
                                 @if (isCorporateToUser && !hideSourceAcct && !string.IsNullOrEmpty(_orgAccountNumber))
                                 {
                                     <span class="fmc-flow-acct">@MaskAccount(_orgAccountNumber)</span>
@@ -282,7 +282,7 @@
                                 }
                             </div>
                             <div class="fmc-flow-label">
-                                <span class="fmc-flow-name">@destName</span>
+                                <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@destName">@destName</span>
                                 @if (!isCorporateToUser && !string.IsNullOrEmpty(_orgAccountNumber))
                                 {
                                     <span class="fmc-flow-acct">@MaskAccount(_orgAccountNumber)</span>
@@ -305,8 +305,8 @@
                         <MudIcon Icon="@Icons.Material.Filled.AccountTree" Size="Size.Small" Color="Color.Primary" />
                         <MudText Typo="Typo.subtitle2" Style="font-weight: 900; letter-spacing: 0.02em; font-size:clamp(0.7rem, 3vw, 0.875rem);">BATCH BREAKDOWN</MudText>
                     </div>
-                    
-                    <div class="fmc-breakdown-surface">
+
+                    <div class="fmc-breakdown-surface fmc-detail-dialog__table-scroll">
                         @if (TryGetBatchData(out var batchData) && batchData?.Items != null)
                         {
                             @* Desktop table *@
@@ -323,7 +323,7 @@
                                         </div>
                                     </MudTd>
                                     <MudTd Style="text-align: right;">
-                                        <MudText Typo="Typo.body2" Style="font-family:'Roboto Mono',monospace; font-weight: 800; font-size: 0.85rem;" 
+                                        <MudText Typo="Typo.body2" Style="font-family:'Roboto Mono',monospace; font-weight: 800; font-size: 0.85rem;"
                                                  Color="@(batchData.IsCredit ? Color.Success : Color.Error)">
                                             @(batchData.IsCredit ? "+" : "-")₱@item.Amount.ToString("N2")
                                         </MudText>
@@ -381,7 +381,7 @@
 
             @* TELEMETRY *@
             <div class="detail-section mb-4 mb-sm-6">
-                <MudText Typo="Typo.overline" Style="letter-spacing:0.1em; font-weight:800; opacity:0.6; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Network Telemetry</MudText>
+                <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Network Telemetry</MudText>
                 <div class="mt-2 pa-3 pa-sm-4 fmc-surface-box">
                     <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
                         <MudText Typo="Typo.body2" Class="mud-text-secondary" Style="font-size:clamp(0.65rem, 3vw, 0.875rem);">Source IP</MudText>
@@ -396,7 +396,7 @@
 
             @* METADATA / MEMO *@
             <div class="detail-section">
-                <MudText Typo="Typo.overline" Style="letter-spacing:0.1em; font-weight:800; opacity:0.6; font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Details</MudText>
+                <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Details</MudText>
                 <MudPaper Elevation="0" Class="mt-2 pa-3 pa-sm-4 fmc-memo-box">
                     <MudText Typo="Typo.body2" Style="font-style:italic; font-size:clamp(0.7rem, 3vw, 0.875rem); word-break:break-word;">@GetMemo()</MudText>
                 </MudPaper>
@@ -405,10 +405,10 @@
         </div>
     </DialogContent>
     <DialogActions>
-        <div class="d-flex flex-sm-row flex-column-reverse w-100 gap-2">
+        <div class="d-flex flex-sm-row flex-column-reverse w-100 gap-2 fmc-detail-dialog__actions">
             <MudButton OnClick="Close" Color="Color.Default" Variant="Variant.Outlined"
                        Class="flex-grow-1" Style="text-transform:none; font-weight:700; border-radius:10px;">Dismiss</MudButton>
-            <MudButton OnClick="ExportDialogToPdf" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_isDownloadingPdf" 
+            <MudButton OnClick="ExportDialogToPdf" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_isDownloadingPdf"
                        Class="flex-grow-1" Style="text-transform:none; font-weight:700; border-radius:10px;">
                     @if (_isDownloadingPdf)
                     {
@@ -482,7 +482,7 @@
     {
         _orgName = !string.IsNullOrWhiteSpace(Log.Organization) ? Log.Organization : "Nationlink/ Infoserve Inc.";
         _userAccountNumber = GetCardNumber();
-        
+
         List<FMC.Shared.DTOs.User.UserDto>? users = null;
         try { users = await AdminService.GetUsersAsync(); } catch { }
 
@@ -492,25 +492,25 @@
             var actor = users.FirstOrDefault(u => u.Id.Equals(Log.PerformedBy, StringComparison.OrdinalIgnoreCase));
             if (actor != null) _resolvedActorName = actor.DisplayName;
         }
-        
+
         // ── Deep-resolution: look up the target entity by display name ──
         if (users != null && !string.IsNullOrWhiteSpace(Log.EntityName))
         {
             try {
-                var targetName = Log.EntityName.Contains(":") 
-                    ? Log.EntityName.Split(':').Last().Trim() 
+                var targetName = Log.EntityName.Contains(":")
+                    ? Log.EntityName.Split(':').Last().Trim()
                     : Log.EntityName.Trim();
-                    
+
                 var user = users.FirstOrDefault(u =>
                     u.DisplayName.Equals(targetName, StringComparison.OrdinalIgnoreCase) ||
                     u.UserName?.Equals(targetName, StringComparison.OrdinalIgnoreCase) == true);
-                
+
                 if (user != null)
                 {
                     // Hydrate org name from user identity if not yet resolved
                     if (string.IsNullOrEmpty(_orgName) || _orgName == "Nationlink/ Infoserve Inc.")
                         _orgName = user.Organization ?? _orgName;
-                        
+
                     // Resolve the org's stable account number
                     if (string.IsNullOrEmpty(_orgAccountNumber))
                     {
@@ -519,7 +519,7 @@
                         var orgIdStr = org?.Id.ToString() ?? user.OrganizationId?.ToString() ?? Guid.Empty.ToString();
                         _orgAccountNumber = GetStableAccountNumber(orgIdStr, user.OrganizationAccountNumber);
                     }
-                        
+
                     // Resolve the user's stable account number
                     if (string.IsNullOrEmpty(_userAccountNumber) || _userAccountNumber == targetName)
                         _userAccountNumber = GetStableAccountNumber(user.Id, user.AccountNumber);
@@ -586,18 +586,18 @@
         if (_isDownloadingPdf) return;
         _isDownloadingPdf = true;
         StateHasChanged();
-        
+
         try
         {
             var title = "Transaction details report";
             var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             var fileName = $"FMC_EventTrace_{Log.Id.ToString().PadLeft(6, '0')}_{timestamp}.pdf";
-                
+
             var bytes = await Task.Run(() =>
                 ReportService.GenerateAuditPdf(title, new List<AuditLogDto> { Log }));
             using var streamRef = new DotNetStreamReference(new MemoryStream(bytes));
             await JS.InvokeVoidAsync("fmc_downloadFile", fileName, "application/pdf", streamRef);
-            
+
             Snackbar.Add("Transaction details report downloaded successfully.", Severity.Success);
         }
         catch (Exception)
@@ -623,7 +623,7 @@
     {
         if (!string.IsNullOrWhiteSpace(_resolvedActorName)) return _resolvedActorName;
         if (!string.IsNullOrWhiteSpace(Log.UserName) && Log.UserName != "Unknown") return Log.UserName;
-        
+
         var name = Log.PerformedBy ?? "System";
         return Guid.TryParse(name, out _) ? "Administrative Operator" : name;
     }
@@ -684,7 +684,7 @@
     {
         data = null;
         if (string.IsNullOrWhiteSpace(Log.Details) || !Log.Details.Trim().StartsWith("{")) return false;
-        
+
         try {
             data = System.Text.Json.JsonSerializer.Deserialize<BatchDetail>(Log.Details,
                 new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
@@ -716,7 +716,7 @@
         // Priority 1: batch payload contains explicit card numbers
         if (TryGetBatchData(out var batchData) && batchData?.Items != null && batchData.Items.Any())
             return MaskAccount(batchData.Items.First().CardNumber);
-        
+
         // Priority 2: single-transaction JSON details
         if (!string.IsNullOrWhiteSpace(Log.Details) && Log.Details.Trim().StartsWith("{"))
         {
@@ -736,10 +736,10 @@
             if (label.All(c => char.IsDigit(c) || c == '*' || c == '-'))
                 return MaskAccount(Log.Label);
         }
-            
+
         // Priority 4: fall back to entity name or generic placeholder
         var name = Log.EntityName?.Replace("Wallet: ", "");
-        return string.IsNullOrWhiteSpace(name) || name == "N/A" ? "Cardholder" : name; 
+        return string.IsNullOrWhiteSpace(name) || name == "N/A" ? "Cardholder" : name;
     }
 
     /// <summary>
@@ -758,7 +758,7 @@
                     return MaskAccount(propSrc.GetString());
             } catch { }
         }
-        
+
         return !string.IsNullOrWhiteSpace(Log.Organization) ? Log.Organization : "Nationlink/ Infoserve Inc.";
     }
 

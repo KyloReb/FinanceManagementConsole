@@ -11,20 +11,20 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 .fmc-audit-dialog {
-    border-radius: 20px !important;
+    border-radius: var(--fmc-vault-radius) !important;
 }
 
 /* Highlight box used for event identity / amount display */
 .fmc-highlight-box {
     background: rgba(var(--mud-palette-primary-rgb), 0.05);
-    border-radius: 12px;
+    border-radius: var(--fmc-radius-md);
     border: 1px solid rgba(var(--mud-palette-primary-rgb), 0.1);
 }
 
 /* Dashed border surface used for telemetry IP / device block */
 .fmc-surface-box {
     background: var(--mud-palette-background-grey);
-    border-radius: 12px;
+    border-radius: var(--fmc-radius-md);
     border: 1px dashed var(--mud-palette-divider);
 }
 
@@ -32,17 +32,19 @@
 .fmc-memo-box {
     background: var(--mud-palette-surface);
     border: 1px solid var(--mud-palette-divider);
-    border-radius: 12px;
+    border-radius: var(--fmc-radius-md);
     color: var(--mud-palette-text-secondary);
 }
 
 /* Batch breakdown scrollable container */
 .fmc-breakdown-surface {
     background: rgba(var(--mud-palette-info-rgb), 0.02);
-    border-radius: 12px;
+    border-radius: var(--fmc-radius-md);
     border: 1px solid var(--mud-palette-divider);
-    max-height: 240px;
-    overflow-y: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .opacity-50 { opacity: 0.5; }
@@ -75,9 +77,9 @@
     font-weight: 700;
     font-size: clamp(0.65rem, 2.5vw, 0.8rem);
     color: var(--mud-palette-text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     max-width: 100%;
 }
 
@@ -121,7 +123,7 @@
         0 8px 24px rgba(0, 0, 0, 0.06),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
     transition:
-        transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+        transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
         box-shadow 0.35s ease;
     cursor: default;
 }
@@ -219,7 +221,7 @@
     flex: 1 1 auto;
     height: 2.5px;
     margin: 0 16px;
-    border-radius: 4px;
+    border-radius: var(--fmc-radius-sm);
     background: linear-gradient(
         90deg,
         rgba(var(--mud-palette-info-rgb), 0.15),
@@ -232,7 +234,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: var(--fmc-radius-sm);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -304,7 +306,7 @@
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     padding: 3px 14px;
-    border-radius: 20px;
+    border-radius: var(--fmc-radius-lg);
     border: 1px solid rgba(var(--mud-palette-info-rgb), 0.1);
     box-shadow:
         0 4px 16px rgba(0, 0, 0, 0.06),
@@ -382,7 +384,7 @@
         align-items: center;
         width: 100%;
         padding: 16px 4px;
-        border-radius: 14px;
+        border-radius: var(--fmc-radius-lg);
         background: rgba(var(--mud-palette-surface-rgb), 0.2);
         gap: 6px;
     }
@@ -392,7 +394,7 @@
         width: 3px;
         height: 48px;
         margin: 4px 0;
-        border-radius: 4px;
+        border-radius: var(--fmc-radius-sm);
         background: linear-gradient(180deg, rgba(var(--mud-palette-info-rgb), 0.2), rgba(var(--mud-palette-info-rgb), 0.4));
     }
 
@@ -436,7 +438,7 @@
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         padding: 1px 10px;
-        border-radius: 20px;
+        border-radius: var(--fmc-radius-lg);
         border: 1px solid rgba(var(--mud-palette-info-rgb), 0.12);
         white-space: nowrap;
         z-index: 3;
@@ -448,4 +450,18 @@
     10%  { opacity: 1; transform: scale(1); }
     85%  { opacity: 1; transform: scale(1); }
     100% { top: calc(100% + 8px); opacity: 0; transform: scale(0.5); }
+}
+
+/* Reduced motion: the liquidity flow remains readable without moving particles. */
+@media (prefers-reduced-motion: reduce) {
+    .fmc-flow-particle,
+    .fmc-flow-particle-v {
+        animation: none !important;
+        opacity: 0.7;
+    }
+    .fmc-flow-glass-node,
+    .fmc-audit-dialog .mud-button-root {
+        transition: none !important;
+        transform: none !important;
+    }
 }

@@ -65,6 +65,8 @@ public interface IOrganizationRepository
 
     // --- Cardholder Lookups ---
     Task<Cardholder?> GetCardholderByIdAsync(Guid id, CancellationToken ct = default);
+    Task<IReadOnlyDictionary<Guid, Cardholder>> GetCardholdersByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+    Task<IReadOnlyDictionary<Guid, Organization>> GetOrganizationsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
     Task<Cardholder?> GetCardholderByAccountNumberAsync(string accountNumber, CancellationToken ct = default);
     Task<Cardholder?> GetCardholderByAccountNumberAsync(string accountNumber, Guid organizationId, CancellationToken ct = default);
     Task<IEnumerable<Cardholder>> GetAllCardholdersAsync(CancellationToken ct = default);

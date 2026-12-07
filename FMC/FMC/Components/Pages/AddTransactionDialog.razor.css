@@ -1,0 +1,66 @@
+/* AddTransactionDialog — Glass Vault polish.
+   Shared by the New Credit / New Debit entry points on the dashboards. */
+::deep .mud-dialog {
+    border-radius: var(--fmc-vault-radius) !important;
+    background: color-mix(in srgb, var(--mud-palette-surface) 88%, transparent) !important;
+    border: 1px solid var(--mud-palette-divider) !important;
+    box-shadow: var(--fmc-vault-shadow) !important;
+    -webkit-backdrop-filter: blur(var(--fmc-vault-blur));
+    backdrop-filter: blur(var(--fmc-vault-blur));
+    max-width: min(520px, calc(100vw - 32px)) !important;
+}
+
+::deep .mud-dialog-title {
+    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    color: var(--mud-palette-text-primary);
+}
+
+::deep .mud-dialog-content {
+    padding: 16px 24px !important;
+}
+
+::deep .mud-input-control {
+    margin-bottom: 8px;
+}
+
+::deep .mud-input-label {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+::deep .mud-input-slot input,
+::deep .mud-input-slot textarea {
+    font-family: 'Roboto Mono', 'Roboto', sans-serif;
+}
+
+::deep .mud-dialog-actions {
+    display: flex !important;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 16px 24px !important;
+}
+
+::deep .mud-dialog-actions .mud-button-root {
+    min-height: 44px !important;
+    min-width: 88px !important;
+    border-radius: var(--fmc-radius-sm) !important;
+    text-transform: none !important;
+    font-weight: 800 !important;
+}
+
+::deep .mud-button-root:focus-visible,
+::deep .mud-input-slot:focus-within {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::deep .mud-dialog,
+    ::deep .mud-button-root {
+        animation: none !important;
+        transition: none !important;
+    }
+}

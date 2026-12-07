@@ -13,35 +13,35 @@
 
 <style>
     .fmc-sidebar-card {
-        border-radius: 24px !important;
-        background: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.04) !important;
+        border-radius: var(--fmc-vault-radius) !important;
+        background: var(--mud-palette-background-grey) !important;
+        border: 1px solid var(--mud-palette-divider) !important;
+        box-shadow: 0 4px 16px color-mix(in srgb, currentColor 4%, transparent) !important;
     }
     .fmc-profile-tabs {
-        border-radius: 24px !important;
-        background: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
+        border-radius: var(--fmc-vault-radius) !important;
+        background: var(--mud-palette-background-grey) !important;
+        border: 1px solid var(--mud-palette-divider) !important;
         overflow: hidden;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.04) !important;
+        box-shadow: 0 4px 16px color-mix(in srgb, currentColor 4%, transparent) !important;
     }
-    .fmc-activity-table .mud-table-row { background: #f8fafc !important; }
-    .fmc-activity-table .mud-table-row:hover { background: #faf6f0 !important; }
-    .fmc-activity-pager { background: #f8fafc; }
+    .fmc-activity-table .mud-table-row { background: var(--mud-palette-background-grey) !important; }
+    .fmc-activity-table .mud-table-row:hover { background: color-mix(in srgb, var(--fmc-warning) 8%, var(--mud-palette-surface)) !important; }
+    .fmc-activity-pager { background: var(--mud-palette-background-grey); }
     .fmc-date-group { display: flex; align-items: center; height: 40px; flex-shrink: 1; }
     .fmc-date-btn { font-size: 0.6rem; padding: 4px 10px; }
-    .fmc-date-btn.active { background: #4F46E5 !important; color: #fff !important; }
+    .fmc-date-btn.active { background: var(--mud-palette-primary) !important; color: var(--mud-palette-surface) !important; }
     .fmc-dark-mode .fmc-sidebar-card {
-        background: #0f0f1a !important;
-        border-color: #1a1a2e !important;
+        background: var(--mud-palette-surface) !important;
+        border-color: var(--mud-palette-divider) !important;
     }
     .fmc-dark-mode .fmc-profile-tabs {
-        background: #0f0f1a !important;
-        border-color: #1a1a2e !important;
+        background: var(--mud-palette-surface) !important;
+        border-color: var(--mud-palette-divider) !important;
     }
-    .fmc-dark-mode .fmc-activity-table .mud-table-row { background: #0f0f1a !important; }
-    .fmc-dark-mode .fmc-activity-table .mud-table-row:hover { background: #1a1520 !important; }
-    .fmc-dark-mode .fmc-activity-pager { background: #0f0f1a; }
+    .fmc-dark-mode .fmc-activity-table .mud-table-row { background: var(--mud-palette-surface) !important; }
+    .fmc-dark-mode .fmc-activity-table .mud-table-row:hover { background: var(--mud-palette-background-grey) !important; }
+    .fmc-dark-mode .fmc-activity-pager { background: var(--mud-palette-surface); }
 </style>
 
 <div class="fmc-profile-root @(ThemeService.IsDarkMode ? "fmc-dark-mode" : "fmc-light-mode")">
@@ -81,7 +81,7 @@
             <MudItem xs="12" lg="4">
                 <MudPaper Elevation="0" Class="pa-6 d-flex flex-column align-center fmc-sidebar-card" Style="height:100%;">
                     <div class="fmc-avatar-ring mb-4">
-                        <MudAvatar Style="@($"height:110px; width:110px; font-size:2.5rem; font-weight:700; background: {GetAvatarGradient(_user.Id)}; color: white; box-shadow: 0 8px 20px rgba(0,0,0,0.15);")">
+                        <MudAvatar Style="@($"height:110px; width:110px; font-size:2.5rem; font-weight:700; background: {GetAvatarGradient(_user.Id)}; color: white; box-shadow: 0 8px 20px color-mix(in srgb, currentColor 15%, transparent);")">
                             @(GetInitials(_user))
                         </MudAvatar>
                     </div>
@@ -204,12 +204,12 @@
                                     <div class="pa-4">
                                         @for (int i = 0; i < 5; i++)
                                         {
-                                            <div class="d-flex align-center py-3 px-4" style="border-bottom:1px solid #f1f5f9; gap:16px;">
+                                            <div class="d-flex align-center py-3 px-4" style="border-bottom:1px solid var(--mud-palette-background-grey); gap:16px;">
                                                 <div class="fmc-act-skel" style="width:80px; height:12px;"></div>
-                                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:4px;"></div>
+                                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:var(--fmc-radius-sm);"></div>
                                                 <div class="fmc-act-skel" style="flex:1; height:14px;"></div>
                                                 <div class="fmc-act-skel" style="width:90px; height:14px;"></div>
-                                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:10px;"></div>
+                                                <div class="fmc-act-skel" style="width:60px; height:20px; border-radius:var(--fmc-radius-md);"></div>
                                             </div>
                                         }
                                     </div>
@@ -226,7 +226,7 @@
                                     @* ── Title ── *@
                                     <div class="fmc-activity-header">
                                         <div class="fmc-activity-title-bar">
-                                            <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" Class="mr-2" Style="color:#B45309;"/>
+                                            <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" Class="mr-2" Style="color:var(--fmc-warning);"/>
                                             <MudText Typo="Typo.overline" Class="fmc-premium-overline">ACTIVITY SESSION</MudText>
                                         </div>
                                     </div>
@@ -359,7 +359,7 @@
                                                 }
                                                 <div class="fmc-activity-pager">
                                                     <div class="d-flex align-center gap-2">
-                                                        <span style="font-size:0.6rem; font-weight:700; color:#64748b; white-space:nowrap;">Rows:</span>
+                                                        <span style="font-size:0.6rem; font-weight:700; color:var(--mud-palette-text-secondary); white-space:nowrap;">Rows:</span>
                                                         <div class="fmc-date-group">
                                                             @foreach (var sz in new[] { 10, 25, 50 })
                                                             {
@@ -369,11 +369,11 @@
                                                         </div>
                                                     </div>
                                                     <div class="fmc-activity-pager-nav">
-                                                        <button class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null)_activityTable.CurrentPage = 0; })" disabled="@f"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small"/></button>
-                                                        <button class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null) _activityTable.CurrentPage--; })" disabled="@f"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small"/></button>
+                                                        <button type="button" aria-label="First page" title="First page" class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null)_activityTable.CurrentPage = 0; })" disabled="@f"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small"/></button>
+                                                        <button type="button" aria-label="Previous page" title="Previous page" class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null) _activityTable.CurrentPage--; })" disabled="@f"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small"/></button>
                                                         <span class="fmc-pager-current">@(pCur+1) of @pPages</span>
-                                                        <button class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null) _activityTable.CurrentPage++; })" disabled="@l"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"/></button>
-                                                        <button class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null)_activityTable.CurrentPage = pPages - 1; })" disabled="@l"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small"/></button>
+                                                        <button type="button" aria-label="Next page" title="Next page" class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null) _activityTable.CurrentPage++; })" disabled="@l"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"/></button>
+                                                        <button type="button" aria-label="Last page" title="Last page" class="fmc-pager-btn" @onclick="@(() => { if(_activityTable!=null)_activityTable.CurrentPage = pPages - 1; })" disabled="@l"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small"/></button>
                                                     </div>
                                                 </div>
                                             </PagerContent>
@@ -436,7 +436,7 @@
                                         {
                                             <div class="fmc-activity-pager">
                                                 <div class="d-flex align-center gap-2">
-                                                    <span style="font-size:0.6rem; font-weight:700; color:#64748b; white-space:nowrap;">Rows:</span>
+                                                    <span style="font-size:0.6rem; font-weight:700; color:var(--mud-palette-text-secondary); white-space:nowrap;">Rows:</span>
                                                     <div class="fmc-date-group">
                                                         @foreach (var sz in new[] { 10, 25, 50 })
                                                         {
@@ -446,11 +446,11 @@
                                                     </div>
                                                 </div>
                                                 <div class="fmc-activity-pager-nav">
-                                                    <button class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage = 0; StateHasChanged(); })" disabled="@(_activityCurrentPage == 0)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small"/></button>
-                                                    <button class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage--; StateHasChanged(); })" disabled="@(_activityCurrentPage == 0)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small"/></button>
+                                                    <button type="button" aria-label="First page" title="First page" class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage = 0; StateHasChanged(); })" disabled="@(_activityCurrentPage == 0)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small"/></button>
+                                                    <button type="button" aria-label="Previous page" title="Previous page" class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage--; StateHasChanged(); })" disabled="@(_activityCurrentPage == 0)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small"/></button>
                                                     <span class="fmc-pager-current">@(_activityCurrentPage + 1) of @pPagesM</span>
-                                                    <button class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage++; StateHasChanged(); })" disabled="@(_activityCurrentPage >= pPagesM - 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"/></button>
-                                                    <button class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage = pPagesM - 1; StateHasChanged(); })" disabled="@(_activityCurrentPage >= pPagesM - 1)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small"/></button>
+                                                    <button type="button" aria-label="Next page" title="Next page" class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage++; StateHasChanged(); })" disabled="@(_activityCurrentPage >= pPagesM - 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"/></button>
+                                                    <button type="button" aria-label="Last page" title="Last page" class="fmc-pager-btn" @onclick="@(() => { _activityCurrentPage = pPagesM - 1; StateHasChanged(); })" disabled="@(_activityCurrentPage >= pPagesM - 1)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small"/></button>
                                                 </div>
                                             </div>
                                         }
@@ -622,22 +622,16 @@
 
     private string GetAvatarGradient(string userId)
     {
-        if (string.IsNullOrEmpty(userId)) return "linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%)";
-        
-        // Premium color palettes
-        string[][] palettes = new[] {
-            new[] { "#FF6B6B", "#EE0979" }, // Sunset
-            new[] { "#4158D0", "#C850C0" }, // Royal
-            new[] { "#0093E9", "#80D0C7" }, // Ocean
-            new[] { "#00DBDE", "#FC00FF" }, // Neon
-            new[] { "#8EC5FC", "#E0C3FC" }, // Cloud
-            new[] { "#FAD961", "#F76B1C" }, // Fire
-            new[] { "#614385", "#516395" }  // Deep Space
+        // Name kept for compatibility; the profile uses solid Glass Vault tokens, not gradients.
+        if (string.IsNullOrEmpty(userId)) return "var(--mud-palette-primary)";
+        string[] tokens =
+        {
+            "var(--mud-palette-primary)",
+            "var(--fmc-credit)",
+            "var(--fmc-warning)",
+            "var(--mud-palette-error)"
         };
-        
-        int index = Math.Abs(userId.GetHashCode()) % palettes.Length;
-        var colors = palettes[index];
-        return $"linear-gradient(135deg, {colors[0]} 0%, {colors[1]} 100%)";
+        return tokens[(userId.GetHashCode() & 0x7fffffff) % tokens.Length];
     }
 
     private string GetInitials(UserDto? user)

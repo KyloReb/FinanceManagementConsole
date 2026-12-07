@@ -10,20 +10,23 @@
 @inject FMC.Services.IReportService ReportService
 @inject FMC.Services.ThemeService ThemeService
 
-<MudDialog>
+<MudDialog Class="fmc-detail-dialog">
     <TitleContent>
         <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Info" />
-            <MudText Typo="Typo.h6">Transaction Details</MudText>
+            <MudIcon Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Info" aria-hidden="true" />
+            <div class="d-flex flex-column" style="min-width:0;">
+                <MudText Typo="Typo.h6" Class="fmc-detail-dialog__title">Transaction Details</MudText>
+                <MudText Typo="Typo.caption" Class="fmc-detail-dialog__meta">ID: @Transaction.Id.ToString().ToUpper()</MudText>
+            </div>
         </div>
     </TitleContent>
 
     <DialogContent>
         <div class="fmc-dialog-content-root @(ThemeService.IsDarkMode ? "fmc-dark" : "fmc-light")">
-            <div class="fmc-details-container">
+            <div class="fmc-details-container fmc-detail-dialog__scroll">
 
             <!-- ════ Summary Header: Amount + Status + Date ════ -->
-            <div class="fmc-summary-header">
+            <div class="fmc-summary-header fmc-detail-dialog__summary">
                 <div class="fmc-summary-amt">
                     <MudText Class="fmc-amount-display fmc-financial-mono"
                              Color="@(Transaction.Amount < 0 ? Color.Error : Color.Success)">
@@ -40,7 +43,7 @@
 
             <!-- Maker / Initiator (below established date) -->
             <div class="fmc-maker-section">
-                <div class="fmc-detail-label">MAKER / INITIATOR</div>
+                <div class="fmc-detail-label fmc-detail-dialog__section-label">MAKER / INITIATOR</div>
                 <div class="fmc-detail-value maker">@Transaction.MakerName</div>
             </div>
 
@@ -51,26 +54,28 @@
 
                 <!-- Subscriber -->
                 <MudItem xs="12" sm="6">
-                    <div class="fmc-detail-label">SUBSCRIBER</div>
+                    <div class="fmc-detail-label fmc-detail-dialog__section-label">SUBSCRIBER</div>
                     <div class="fmc-detail-value">@Transaction.Subscriber</div>
                 </MudItem>
 
                 <!-- Account Number with toggle -->
                 <MudItem xs="12" sm="6">
-                    <div class="fmc-detail-label">ACCOUNT NUMBER</div>
+                    <div class="fmc-detail-label fmc-detail-dialog__section-label">ACCOUNT NUMBER</div>
                     <div class="d-flex align-center gap-1">
                         <span class="fmc-detail-value mono">@GetMaskedAccount(Transaction.AccountNumber)</span>
                         <MudIconButton Icon="@(_showFullAccount ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
                                        Size="Size.Small"
                                        OnClick="ToggleAccountMask"
                                        Style="opacity: 0.5;"
-                                       aria-label="Toggle full account number visibility" />
+                                       aria-label="Toggle full account number visibility"
+                                       aria-pressed="@(_showFullAccount ? "true" : "false")"
+                                       title="Toggle full account number visibility" />
                     </div>
                 </MudItem>
 
                 <!-- Description / Label -->
                 <MudItem xs="12">
-                    <div class="fmc-detail-label">DESCRIPTION / LABEL</div>
+                    <div class="fmc-detail-label fmc-detail-dialog__section-label">DESCRIPTION / LABEL</div>
                     <div class="fmc-description-block">
                         @{
                             var maskAcc = (string? acc) => string.IsNullOrEmpty(acc) ? "N/A" : (acc.Length < 10 ? acc : $"{acc[..6]}{"******"}{acc[^4..]}");
@@ -101,7 +106,7 @@
 
                 <!-- Reference ID -->
                 <MudItem xs="12" sm="6">
-                    <div class="fmc-detail-label">REFERENCE ID</div>
+                    <div class="fmc-detail-label fmc-detail-dialog__section-label">REFERENCE ID</div>
                     <div class="fmc-detail-value mono">@Transaction.Id.ToString().ToUpper()</div>
                 </MudItem>
 
@@ -109,13 +114,13 @@
                 @if (Transaction.Status != "Pending")
                 {
                     <MudItem xs="12" sm="6">
-                        <div class="fmc-detail-label">RESOLUTION AUTHORITY</div>
+                        <div class="fmc-detail-label fmc-detail-dialog__section-label">RESOLUTION AUTHORITY</div>
                         <div class="fmc-detail-value approver">
                             @(Transaction.ApproverName ?? "System Auto-Settlement")
                         </div>
                     </MudItem>
                     <MudItem xs="12" sm="6">
-                        <div class="fmc-detail-label">
+                        <div class="fmc-detail-label fmc-detail-dialog__section-label">
                             @(Transaction.Status switch {
                                 "Approved" or "Successful" => "APPROVED TIMESTAMP",
                                 "Rejected" => "REJECTED TIMESTAMP",
@@ -168,7 +173,7 @@
 
             <div class="mt-6 mb-2">
                 <div class="mb-3">
-                    <div class="fmc-flow-section-title">Liquidity Flow</div>
+                    <div class="fmc-flow-section-title fmc-detail-dialog__section-label">Liquidity Flow</div>
                     <div class="fmc-flow-subtitle">How money moves between the available balance and subscriber wallets.</div>
                 </div>
 
@@ -187,7 +192,7 @@
                             }
                         </div>
                         <div class="fmc-flow-label">
-                            <span class="fmc-flow-name">@sourceName</span>
+                            <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@sourceName">@sourceName</span>
                             @if (!string.IsNullOrEmpty(sourceAcct) && sourceAcct != "BATCH_SUMMARY" && sourceAcct != "N/A")
                             {
                                 <span class="fmc-flow-acct">@GetMaskedAccount(sourceAcct)</span>
@@ -222,7 +227,7 @@
                             }
                         </div>
                         <div class="fmc-flow-label">
-                            <span class="fmc-flow-name">@destName</span>
+                            <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@destName">@destName</span>
                             @if (!string.IsNullOrEmpty(destAcct) && destAcct != "BATCH_SUMMARY" && destAcct != "N/A")
                             {
                                 <span class="fmc-flow-acct">@GetMaskedAccount(destAcct)</span>
@@ -246,7 +251,7 @@
                             }
                         </div>
                         <div class="fmc-flow-label">
-                            <span class="fmc-flow-name">@sourceName</span>
+                            <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@sourceName">@sourceName</span>
                             @if (!string.IsNullOrEmpty(sourceAcct) && sourceAcct != "BATCH_SUMMARY" && sourceAcct != "N/A")
                             {
                                 <span class="fmc-flow-acct">@GetMaskedAccount(sourceAcct)</span>
@@ -276,7 +281,7 @@
                             }
                         </div>
                         <div class="fmc-flow-label">
-                            <span class="fmc-flow-name">@destName</span>
+                            <span class="fmc-flow-name fmc-detail-dialog__flow-name" title="@destName">@destName</span>
                             @if (!string.IsNullOrEmpty(destAcct) && destAcct != "BATCH_SUMMARY" && destAcct != "N/A")
                             {
                                 <span class="fmc-flow-acct">@GetMaskedAccount(destAcct)</span>
@@ -305,13 +310,13 @@
                         <div style="flex:1;"></div>
                         <div class="fmc-search-pill fmc-batch-search">
                             <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
-                            <input type="text" class="fmc-search-pill-input" placeholder="Search cardholder or account..."
+                            <input type="text" class="fmc-search-pill-input" aria-label="Search cardholder or account" placeholder="Search cardholder or account..."
                                    value="@_batchSearchString" @oninput="OnBatchSearchChanged" />
                         </div>
                     </div>
 
                     @* Desktop Table *@
-                    <div class="d-none d-sm-block fmc-batch-container">
+                    <div class="d-none d-sm-block fmc-batch-container fmc-detail-dialog__table-scroll">
                         <MudTable Items="@Transaction.SubTransactions" Filter="new Func<TransactionDto, bool>(FilterBatchItem)" Dense="true" Hover="true" Elevation="0" Style="background:transparent;">
                             <HeaderContent>
                                 <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6; width:40px;">#</MudTh>
@@ -437,7 +442,7 @@
             }
             else
             {
-                <div class="fmc-actions-bar">
+                <div class="fmc-actions-bar fmc-detail-dialog__actions">
                     <div class="fmc-act-spacer"></div>
                     @if (Transaction.Status == "Pending")
                     {

@@ -151,6 +151,26 @@ public class OrganizationRepository : IOrganizationRepository
         return await _context.Cardholders.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Id == id, ct);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, Cardholder>> GetCardholdersByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        if (ids is null || ids.Count == 0) return new Dictionary<Guid, Cardholder>();
+        var idList = ids.Distinct().ToList();
+        var cardholders = await _context.Cardholders.IgnoreQueryFilters()
+            .Where(c => idList.Contains(c.Id))
+            .ToListAsync(ct);
+        return cardholders.ToDictionary(c => c.Id);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, Organization>> GetOrganizationsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        if (ids is null || ids.Count == 0) return new Dictionary<Guid, Organization>();
+        var idList = ids.Distinct().ToList();
+        var organizations = await _context.Organizations
+            .Where(o => idList.Contains(o.Id))
+            .ToListAsync(ct);
+        return organizations.ToDictionary(o => o.Id);
+    }
+
     public async Task<Cardholder?> GetCardholderByAccountNumberAsync(string accountNumber, CancellationToken ct = default)
     {
         return await _context.Cardholders.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.AccountNumber == accountNumber, ct);

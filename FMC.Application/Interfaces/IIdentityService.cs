@@ -56,6 +56,11 @@ public interface IIdentityService
     Task<UserDto?> GetUserByIdAsync(string id);
 
     /// <summary>
+    /// Batch projection of display names for a set of user IDs. Single query, no roles or balances.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, UserDto>> GetUsersByIdsAsync(IReadOnlyCollection<string> ids);
+
+    /// <summary>
     /// Updates the specified user's profile and roles.
     /// </summary>
     Task<FMCResult> UpdateUserAsync(UpdateUserDto request);

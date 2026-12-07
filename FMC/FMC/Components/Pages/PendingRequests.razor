@@ -1,4 +1,6 @@
 @page "/pending-requests"
+@using System.Diagnostics
+@using Microsoft.Extensions.Logging
 @using FMC.Shared.DTOs
 @using FMC.Shared.Auth
 @using FMC.Services.Api
@@ -12,6 +14,7 @@
 @inject IDialogService DialogService
 @inject ThemeService ThemeService
 @inject FMC.Services.Api.AuthService AuthService
+@inject ILogger<PendingRequests> Logger
 @attribute [Authorize(Roles = "SuperAdmin,CEO,Maker,Approver,SuperAdminApprover")]
 
 <div class="fmc-ops-root @(ThemeService.IsDarkMode ? "fmc-dark-mode" : "fmc-light-mode")">
@@ -22,7 +25,7 @@
             <MudText Typo="Typo.h4" Style="font-weight: 950; letter-spacing: -0.04em; text-transform: uppercase;" Color="Color.Primary">Pending Requests</MudText>
             <MudText Typo="Typo.subtitle1" Style="font-weight: 500; opacity: 0.5;">Comprehensive financial settlement and authorization queue.</MudText>
         </div>
-        
+
         <!-- Action Buttons for Makers -->
         <div class="fmc-header-actions">
             @if (_isMaker)
@@ -40,23 +43,27 @@
     <!-- Integrated Ledger & Queue -->
     <div class="fmc-integrated-ledger">
         <!-- Navigation Tabs -->
-        <div class="fmc-custom-tab-bar">
-            <button class="fmc-tab-btn @(GetActiveTabClass(0))" @onclick="@(() => SetTabAsync(0))" aria-label="View all transactions">
+        <div class="fmc-custom-tab-bar" role="tablist" aria-label="Transaction status">
+            <button type="button" id="fmc-tab-0" role="tab" aria-controls="fmc-tabpanel" aria-selected="@(_activeIndex == 0 ? "true" : "false")"
+                    class="fmc-tab-btn @(GetActiveTabClass(0))" @onclick="@(() => SetTabAsync(0))" aria-label="View all transactions">
                 <MudIcon Icon="@Icons.Material.Filled.List" Size="Size.Small" Class="mr-2" /> ALL
             </button>
-            <button class="fmc-tab-btn @(GetActiveTabClass(1))" @onclick="@(() => SetTabAsync(1))" aria-label="View pending actions">
+            <button type="button" id="fmc-tab-1" role="tab" aria-controls="fmc-tabpanel" aria-selected="@(_activeIndex == 1 ? "true" : "false")"
+                    class="fmc-tab-btn @(GetActiveTabClass(1))" @onclick="@(() => SetTabAsync(1))" aria-label="View pending actions">
                 <MudIcon Icon="@Icons.Material.Filled.PendingActions" Size="Size.Small" Class="mr-2" /> ACTION REQUIRED
             </button>
-            <button class="fmc-tab-btn @(GetActiveTabClass(2))" @onclick="@(() => SetTabAsync(2))" aria-label="View authorized transactions">
+            <button type="button" id="fmc-tab-2" role="tab" aria-controls="fmc-tabpanel" aria-selected="@(_activeIndex == 2 ? "true" : "false")"
+                    class="fmc-tab-btn @(GetActiveTabClass(2))" @onclick="@(() => SetTabAsync(2))" aria-label="View authorized transactions">
                 <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Class="mr-2" /> AUTHORIZED
             </button>
-            <button class="fmc-tab-btn @(GetActiveTabClass(3))" @onclick="@(() => SetTabAsync(3))" aria-label="View denied transactions">
+            <button type="button" id="fmc-tab-3" role="tab" aria-controls="fmc-tabpanel" aria-selected="@(_activeIndex == 3 ? "true" : "false")"
+                    class="fmc-tab-btn @(GetActiveTabClass(3))" @onclick="@(() => SetTabAsync(3))" aria-label="View denied transactions">
                 <MudIcon Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" Class="mr-2" /> DENIED
             </button>
         </div>
 
         <!-- Tab Content Area -->
-        <div class="fmc-tab-content">
+        <div class="fmc-tab-content" id="fmc-tabpanel" role="tabpanel" aria-labelledby="@($"fmc-tab-{_activeIndex}")">
             @if (_activeIndex == 0)
             {
                 @RenderTable(_allGroups, "Global")
@@ -117,7 +124,7 @@
     /// <summary>
     /// Renders the standard transaction table used for All, Authorized, and Denied tabs.
     /// </summary>
-    private RenderFragment RenderTable(List<TransactionGroup> groups, string status) => __builder => 
+    private RenderFragment RenderTable(List<TransactionGroup> groups, string status) => __builder =>
     {
         if (_loading)
         {
@@ -129,7 +136,7 @@
                         <MudSkeleton Width="120px" Height="36px" Animation="Animation.Pulse" SkeletonType="SkeletonType.Rectangle" Style="border-radius: 8px;" />
                     </div>
                 </div>
-                
+
                 <!-- Skeleton Cards (match mobile tx-card format) -->
                 <div class="fmc-skel-card-list">
                     @for (int i = 0; i < 4; i++)
@@ -179,35 +186,35 @@
                     {
                         <div class="d-flex gap-2">
                             <MudTooltip Text="Export to Excel">
-                                <MudIconButton Icon="@Icons.Custom.FileFormats.FileExcel" Color="Color.Success" Variant="Variant.Outlined" 
+                                <MudIconButton Icon="@Icons.Custom.FileFormats.FileExcel" Color="Color.Success" Variant="Variant.Outlined"
                                                OnClick="ExportToExcelAsync" Style="border-radius: 8px;" aria-label="Export to Excel" />
                             </MudTooltip>
                             <MudTooltip Text="Export to PDF">
-                                <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Color="Color.Error" Variant="Variant.Outlined" 
+                                <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Color="Color.Error" Variant="Variant.Outlined"
                                                OnClick="ExportToPdfAsync" Style="border-radius: 8px;" aria-label="Export to PDF" />
                             </MudTooltip>
                         </div>
                     }
 
-                    <div class="fmc-date-group">
-                        <button class="fmc-date-btn @(_activeDateRange == "all" ? "active" : "")" @onclick='() => SetQuickDate("all")'>ALL</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "7d" ? "active" : "")" @onclick='() => SetQuickDate("7d")'>7D</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "1m" ? "active" : "")" @onclick='() => SetQuickDate("1m")'>1M</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "3m" ? "active" : "")" @onclick='() => SetQuickDate("3m")'>3M</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "1y" ? "active" : "")" @onclick='() => SetQuickDate("1y")'>1Y</button>
+                    <div class="fmc-date-group" role="group" aria-label="Quick date range">
+                        <button type="button" aria-label="All dates" aria-pressed="@(_activeDateRange == "all" ? "true" : "false")" class="fmc-date-btn @(_activeDateRange == "all" ? "active" : "")" @onclick='() => SetQuickDate("all")'>ALL</button>
+                        <button type="button" aria-label="Last 7 days" aria-pressed="@(_activeDateRange == "7d" ? "true" : "false")" class="fmc-date-btn @(_activeDateRange == "7d" ? "active" : "")" @onclick='() => SetQuickDate("7d")'>7D</button>
+                        <button type="button" aria-label="Last month" aria-pressed="@(_activeDateRange == "1m" ? "true" : "false")" class="fmc-date-btn @(_activeDateRange == "1m" ? "active" : "")" @onclick='() => SetQuickDate("1m")'>1M</button>
+                        <button type="button" aria-label="Last 3 months" aria-pressed="@(_activeDateRange == "3m" ? "true" : "false")" class="fmc-date-btn @(_activeDateRange == "3m" ? "active" : "")" @onclick='() => SetQuickDate("3m")'>3M</button>
+                        <button type="button" aria-label="Last year" aria-pressed="@(_activeDateRange == "1y" ? "true" : "false")" class="fmc-date-btn @(_activeDateRange == "1y" ? "active" : "")" @onclick='() => SetQuickDate("1y")'>1Y</button>
                     </div>
 
                     <div class="fmc-custom-date-wrap">
                         <div class="fmc-date-input-box">
-                            <span class="fmc-date-label">START DATE</span>
-                            <input type="date" value="@(_filterDateRange?.Start?.ToString("yyyy-MM-dd"))" 
+                            <label class="fmc-date-label" for="fmc-filter-start-date">START DATE</label>
+                            <input id="fmc-filter-start-date" type="date" aria-label="Start date" value="@(_filterDateRange?.Start?.ToString("yyyy-MM-dd"))"
                                    @onchange="@(e => { if(DateTime.TryParse(e.Value?.ToString(), out var d)) { _filterDateRange = new DateRange(d, _filterDateRange?.End); _activeDateRange = "custom"; } StateHasChanged(); })"
                                    class="fmc-raw-date" />
                         </div>
                         <div class="fmc-date-sep"></div>
                         <div class="fmc-date-input-box">
-                            <span class="fmc-date-label">END DATE</span>
-                            <input type="date" value="@(_filterDateRange?.End?.ToString("yyyy-MM-dd"))" 
+                            <label class="fmc-date-label" for="fmc-filter-end-date">END DATE</label>
+                            <input id="fmc-filter-end-date" type="date" aria-label="End date" value="@(_filterDateRange?.End?.ToString("yyyy-MM-dd"))"
                                    @onchange="@(e => { if(DateTime.TryParse(e.Value?.ToString(), out var d)) { _filterDateRange = new DateRange(_filterDateRange?.Start, d); _activeDateRange = "custom"; } StateHasChanged(); })"
                                    class="fmc-raw-date" />
                         </div>
@@ -215,46 +222,47 @@
 
                     <div class="fmc-search-pill">
                         <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
-                        <input type="text" class="fmc-search-pill-input" placeholder="Filter by subscriber, label, or card..." 
+                        <input type="text" class="fmc-search-pill-input" aria-label="Filter by subscriber, label, or card" placeholder="Filter by subscriber, label, or card..."
                                value="@_searchString" @oninput="@(e => { _searchString = e.Value?.ToString() ?? ""; StateHasChanged(); })" />
                     </div>
                 </div>
             </div>
 
-            <!-- Data Table -->
-            <MudTable @ref="_table" Items="@groups" Hover="true" Elevation="0" Class="fmc-premium-table" Striped="false" 
+            <!-- Data Table — scroll wrapper keeps every column reachable at narrow widths -->
+            <div class="fmc-table-scroll">
+            <MudTable @ref="_table" Items="@groups" Hover="true" Elevation="0" Class="fmc-premium-table" Striped="false"
                       Filter="new Func<TransactionGroup,bool>(GroupFilterFunc)"
-                      OnRowClick="@(async (TableRowClickEventArgs<TransactionGroup> e) => { if(e.Item != null && !e.Item.BatchId.HasValue) await OpenDetailAsync(e.Item.Transactions.First()); })" 
+                      OnRowClick="@(async (TableRowClickEventArgs<TransactionGroup> e) => { if(e.Item != null && !e.Item.BatchId.HasValue) await OpenDetailAsync(e.Item.Transactions.First()); })"
                       RowClassFunc="@((group, idx) => group != null && !group.BatchId.HasValue ? "cursor-pointer" : "")">
-                
+
                 <!-- Table Headers -->
                 <HeaderContent>
-                    <MudTh><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.Date))">TIMESTAMP</MudTableSortLabel></MudTh>
-                    <MudTh><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.Label ?? string.Empty))">RECIPIENT & CARD</MudTableSortLabel></MudTh>
-                    
-                    
+                    <MudTh Style="width:var(--fmc-col-timestamp); min-width:0"><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.Date))">TIMESTAMP</MudTableSortLabel></MudTh>
+                    <MudTh Style="width:var(--fmc-col-recipient); min-width:0"><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.Label ?? string.Empty))">RECIPIENT & CARD</MudTableSortLabel></MudTh>
+
+
                     @if (status == "Pending")
                     {
-                        <MudTh><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.MakerName ?? string.Empty))">INITIATOR</MudTableSortLabel></MudTh>
+                        <MudTh Style="width:var(--fmc-col-authority); min-width:0"><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.MakerName ?? string.Empty))">INITIATOR</MudTableSortLabel></MudTh>
                     }
                     else if (status == "Global")
                     {
-                        <MudTh><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.Status))">STATUS</MudTableSortLabel></MudTh>
+                        <MudTh Style="width:var(--fmc-col-authority); min-width:0"><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.Status))">STATUS</MudTableSortLabel></MudTh>
                     }
                     else
                     {
-                        <MudTh><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.ApproverName ?? string.Empty))">SETTLED BY</MudTableSortLabel></MudTh>
+                        <MudTh Style="width:var(--fmc-col-authority); min-width:0"><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.ApproverName ?? string.Empty))">SETTLED BY</MudTableSortLabel></MudTh>
                     }
-                    
-                    <MudTh><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.TotalAmount))">SETTLEMENT</MudTableSortLabel></MudTh>
-                    <MudTh>ACTION</MudTh>
+
+                    <MudTh Style="width:var(--fmc-col-settlement); min-width:0"><MudTableSortLabel SortBy="@(new Func<TransactionGroup, object>(x => x.TotalAmount))">SETTLEMENT</MudTableSortLabel></MudTh>
+                    <MudTh Style="width:var(--fmc-col-action); min-width:0">ACTION</MudTh>
                 </HeaderContent>
-                
+
                 <!-- Row Layout -->
                 <RowTemplate>
                     <MudTd DataLabel="Timestamp">
                          <div class="d-flex flex-column">
-                             <MudText Style="font-weight: 800; font-size: 0.85rem;">@context.Date.ToLocalTime().ToString("MMM dd")</MudText>
+                             <MudText Class="fmc-cell-timestamp" Style="font-weight: 800; font-size: 0.85rem;">@context.Date.ToLocalTime().ToString("MMM dd")</MudText>
                              <MudText Typo="Typo.caption" Style="opacity: 0.5;">@context.Date.ToLocalTime().ToString("HH:mm:ss")</MudText>
                          </div>
                     </MudTd>
@@ -262,24 +270,27 @@
                         @if (context.BatchId.HasValue)
                         {
                             <div class="d-flex align-center" style="min-width:0;">
-                                <MudIconButton Icon="@(context.ShowDetails ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" 
-                                               OnClick="@(() => context.ShowDetails = !context.ShowDetails)" Size="Size.Small" Class="mr-1" />
+                                <MudIconButton Icon="@(context.ShowDetails ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                                               aria-label="@(context.ShowDetails ? "Collapse batch details" : "Expand batch details")"
+                                               aria-expanded="@(context.ShowDetails ? "true" : "false")"
+                                               title="@(context.ShowDetails ? "Collapse batch details" : "Expand batch details")"
+                                               OnClick="@(() => context.ShowDetails = !context.ShowDetails)" Size="Size.Small" Class="mr-1 fmc-row-icon-btn" />
                                 <div style="min-width:0; overflow:hidden;">
                                     <div class="d-flex align-center gap-1">
                                         <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled" Style="font-weight: 800; font-size: 0.6rem; flex-shrink:0;">BATCH</MudChip>
-                                        <MudText Style="font-weight: 900; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@context.Label</MudText>
+                                        <MudText title="@context.Label" Style="font-weight: 900; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@context.Label</MudText>
                                     </div>
-                                    <MudText Typo="Typo.caption" Style="opacity: 0.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">ID: @context.BatchId.Value.ToString().Substring(0, 8)... &bull; @context.Transactions.Count items</MudText>
+                                    <MudText Typo="Typo.caption" title="@($"Batch {context.BatchId.Value}, {context.Transactions.Count} items")" Style="opacity: 0.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">ID: @context.BatchId.Value.ToString().Substring(0, 8)... &bull; @context.Transactions.Count items</MudText>
                                 </div>
                             </div>
                         }
                         else
                         {
                             <div style="min-width:0; overflow:hidden;">
-                                <MudText Style="font-weight: 900; color: var(--mud-palette-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@context.Transactions.First().Subscriber</MudText>
+                                <MudText title="@context.Transactions.First().Subscriber" Style="font-weight: 900; color: var(--mud-palette-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@context.Transactions.First().Subscriber</MudText>
                                 <div class="d-flex align-center gap-1" style="min-width:0;">
                                     <code class="fmc-card-mono" style="font-size: 0.7rem; padding: 2px 6px; flex-shrink:0;">@GetMaskedAccount(context.Transactions.First().AccountNumber)</code>
-                                    <MudText Typo="Typo.caption" Style="opacity: 0.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@context.Transactions.First().Label</MudText>
+                                    <MudText Typo="Typo.caption" title="@context.Transactions.First().Label" Style="opacity: 0.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@context.Transactions.First().Label</MudText>
                                 </div>
                             </div>
                         }
@@ -299,9 +310,9 @@
                             </div>
                         }
                     </MudTd>
-                    
+
                     <MudTd DataLabel="Settlement">
-                        <MudText Color="@(context.TotalAmount < 0 ? Color.Error : Color.Success)" Class="fmc-financial-mono" Style="font-weight: 950; font-size: 1.05rem; letter-spacing: -0.02em;">
+                        <MudText Color="@(context.TotalAmount < 0 ? Color.Error : Color.Success)" Class="fmc-financial-mono fmc-cell-settlement" Style="font-weight: 950; font-size: 1.05rem; letter-spacing: -0.02em;">
                             @context.TotalAmount.ToString("C")
                         </MudText>
                     </MudTd>
@@ -315,29 +326,33 @@
 
                             <div class="d-flex gap-1 align-center">
                                 <MudTooltip Text="Approve">
-                                    <MudIconButton 
-                                        Icon="@(isThisApproveProcessing ? Icons.Material.Filled.HourglassEmpty : Icons.Material.Filled.Check)" 
-                                        OnClick="@(() => HandleGroupApprovalAsync(context, approve: true))" 
+                                    <MudIconButton
+                                        Icon="@(isThisApproveProcessing ? Icons.Material.Filled.HourglassEmpty : Icons.Material.Filled.Check)"
+                                        aria-label="@(isThisApproveProcessing ? "Approving transaction" : "Approve transaction")"
+                                        OnClick="@(() => HandleGroupApprovalAsync(context, approve: true))"
                                         Disabled="isAnyProcessing"
                                         Size="Size.Small"
-                                        Style="background: linear-gradient(135deg, #047857, #059669); color: #fff; border-radius: 8px; width: 34px; height: 34px; box-shadow: 0 3px 10px rgba(5,150,105,0.35);" />
+                                        Style="background: var(--mud-palette-success); color: #fff; border-radius: 8px; width: 44px; height: 44px; box-shadow: 0 3px 10px rgba(var(--mud-palette-success-rgb), 0.35);" />
                                 </MudTooltip>
                                 <MudTooltip Text="Reject">
-                                    <MudIconButton 
-                                        Icon="@(isThisRejectProcessing ? Icons.Material.Filled.HourglassEmpty : Icons.Material.Filled.Close)" 
-                                        OnClick="@(() => HandleGroupApprovalAsync(context, approve: false))" 
+                                    <MudIconButton
+                                        Icon="@(isThisRejectProcessing ? Icons.Material.Filled.HourglassEmpty : Icons.Material.Filled.Close)"
+                                        aria-label="@(isThisRejectProcessing ? "Rejecting transaction" : "Reject transaction")"
+                                        OnClick="@(() => HandleGroupApprovalAsync(context, approve: false))"
                                         Disabled="isAnyProcessing"
                                         Size="Size.Small"
-                                        Style="background: linear-gradient(135deg, #A10B31, #BE123C); color: #fff; border-radius: 8px; width: 34px; height: 34px; box-shadow: 0 3px 10px rgba(190,18,60,0.3);" />
+                                        Style="background: var(--mud-palette-error); color: #fff; border-radius: 8px; width: 44px; height: 44px; box-shadow: 0 3px 10px rgba(var(--mud-palette-error-rgb), 0.3);" />
                                 </MudTooltip>
                             </div>
                         }
                         else if (status != "Global")
                         {
                             <MudTooltip Text="View Details">
-                                <MudIconButton 
-                                    Icon="@Icons.Material.Filled.Visibility" 
-                                    Size="Size.Small" 
+                                <MudIconButton
+                                    Icon="@Icons.Material.Filled.Visibility"
+                                    aria-label="@(context.BatchId.HasValue ? "Toggle batch details" : "View transaction details")"
+                                    title="@(context.BatchId.HasValue ? "Toggle batch details" : "View transaction details")"
+                                    Size="Size.Small" Class="fmc-row-icon-btn"
                                     OnClick="@(async () => { if(context.BatchId.HasValue) { context.ShowDetails = !context.ShowDetails; } else { await OpenDetailAsync(context.Transactions.First()); } })" />
                             </MudTooltip>
                         }
@@ -348,7 +363,7 @@
                     @if (context.ShowDetails && context.BatchId.HasValue)
                     {
                         <MudTr>
-                            <td colspan="6" class="pa-0">
+                            <td colspan="5" class="pa-0">
                                 <div class="pa-4" style="background: rgba(var(--mud-palette-primary-rgb), 0.02); border-bottom: 1px solid var(--mud-palette-divider);">
                                     <MudTable Items="@context.Transactions" Dense="true" Hover="true" Elevation="0" Context="tx">
                                         <HeaderContent>
@@ -364,7 +379,7 @@
                                                 <MudText Typo="Typo.body2" Color="@(tx.Amount < 0 ? Color.Error : Color.Success)" Style="font-weight: 800;">@tx.Amount.ToString("C")</MudText>
                                             </MudTd>
                                             <MudTd Style="text-align: right;">
-                                                <MudIconButton Icon="@Icons.Material.Filled.Info" Size="Size.Small" OnClick="@(() => OpenDetailAsync(tx))" />
+                                                <MudIconButton Icon="@Icons.Material.Filled.Info" aria-label="View transaction details" title="View transaction details" Size="Size.Small" Class="fmc-row-icon-btn" OnClick="@(() => OpenDetailAsync(tx))" />
                                             </MudTd>
                                         </RowTemplate>
                                     </MudTable>
@@ -416,31 +431,32 @@
                     <div class="fmc-pager-root">
                         <div class="fmc-pager-info">
                             <span class="fmc-pager-label">Rows per page:</span>
-                            <div class="fmc-pager-options">
+                            <div class="fmc-pager-options" role="group" aria-label="Rows per page">
                                 @foreach (var ps in new[] { 10, 25, 50, 100 })
                                 {
-                                    <button class="fmc-pager-opt @(pagerSize == ps ? "active" : "")" @onclick="@(() => { if(_table != null) _table.RowsPerPage = ps; })">@ps</button>
+                                    <button type="button" aria-label="@($"{ps} rows per page")" aria-pressed="@(pagerSize == ps ? "true" : "false")" class="fmc-pager-opt @(pagerSize == ps ? "active" : "")" @onclick="@(() => { if(_table != null) _table.RowsPerPage = ps; })">@ps</button>
                                 }
                             </div>
                         </div>
-                        <div class="fmc-pager-nav">
-                            <button class="fmc-pager-btn" @onclick="@(() => { if(_table != null) _table.CurrentPage = 0; })" disabled="@isFirst" title="First page">
+                        <div class="fmc-pager-nav" role="group" aria-label="Table pages">
+                            <button type="button" class="fmc-pager-btn" aria-label="First page" @onclick="@(() => { if(_table != null) _table.CurrentPage = 0; })" disabled="@isFirst" title="First page">
                                 <MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" />
                             </button>
-                            <button class="fmc-pager-btn" @onclick="@(() => { if(_table != null) _table.CurrentPage--; })" disabled="@isFirst" title="Previous page">
+                            <button type="button" class="fmc-pager-btn" aria-label="Previous page" @onclick="@(() => { if(_table != null) _table.CurrentPage--; })" disabled="@isFirst" title="Previous page">
                                 <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" />
                             </button>
-                            <span class="fmc-pager-current">@(pagerCur + 1) of @pagerPages</span>
-                            <button class="fmc-pager-btn" @onclick="@(() => { if(_table != null) _table.CurrentPage++; })" disabled="@isLast" title="Next page">
+                            <span class="fmc-pager-current" aria-live="polite">@(pagerCur + 1) of @pagerPages</span>
+                            <button type="button" class="fmc-pager-btn" aria-label="Next page" @onclick="@(() => { if(_table != null) _table.CurrentPage++; })" disabled="@isLast" title="Next page">
                                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
                             </button>
-                            <button class="fmc-pager-btn" @onclick="@(() => { if(_table != null) _table.CurrentPage = pagerPages - 1; })" disabled="@isLast" title="Last page">
+                            <button type="button" class="fmc-pager-btn" aria-label="Last page" @onclick="@(() => { if(_table != null) _table.CurrentPage = pagerPages - 1; })" disabled="@isLast" title="Last page">
                                 <MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" />
                             </button>
                         </div>
                     </div>
                 </PagerContent>
             </MudTable>
+            </div>
 
             <!-- Mobile Card View -->
             <div class="fmc-mobile-cards">
@@ -483,7 +499,10 @@
                 {
                     @foreach (var group in displayedGroups)
                     {
-                        <div class="fmc-mobile-tx-card" @onclick="@(async () => { if(!group.BatchId.HasValue) await OpenDetailAsync(group.Transactions.First()); })" style="cursor:pointer;">
+                        <div class="fmc-mobile-tx-card" role="button" tabindex="0"
+                             @onclick="@(async () => { if(!group.BatchId.HasValue) await OpenDetailAsync(group.Transactions.First()); })"
+                             @onkeydown="@(async (KeyboardEventArgs e) => { if ((e.Key == "Enter" || e.Key == " ") && !group.BatchId.HasValue) await OpenDetailAsync(group.Transactions.First()); })"
+                             style="cursor:pointer;">
                             <div class="fmc-mobile-tx-top">
                                 <div class="fmc-mobile-tx-info">
                                     <span class="fmc-mobile-tx-entity">@(group.Transactions.FirstOrDefault()?.Subscriber ?? group.Label)</span>
@@ -513,7 +532,7 @@
                             else if (status != "Global")
                             {
                                 <div class="fmc-mobile-tx-detail">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" OnClick="@(async () => { if(group.BatchId.HasValue) { group.ShowDetails = !group.ShowDetails; } else { await OpenDetailAsync(group.Transactions.First()); } })" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Visibility" aria-label="@(group.BatchId.HasValue ? "Toggle batch details" : "View transaction details")" title="@(group.BatchId.HasValue ? "Toggle batch details" : "View transaction details")" Size="Size.Small" Class="fmc-row-icon-btn" OnClick="@(async () => { if(group.BatchId.HasValue) { group.ShowDetails = !group.ShowDetails; } else { await OpenDetailAsync(group.Transactions.First()); } })" />
                                 </div>
                             }
                             @if (group.ShowDetails && group.BatchId.HasValue)
@@ -534,26 +553,26 @@
                     <div class="fmc-mobile-pager">
                         <div class="fmc-mobile-pager-row">
                             <span class="fmc-mobile-pager-label">Rows per page:</span>
-                            <div class="fmc-mobile-pager-options">
+                            <div class="fmc-mobile-pager-options" role="group" aria-label="Rows per page">
                                 @foreach (var size in new[] { 10, 25, 50 })
                                 {
-                                    <button class="fmc-mobile-pager-btn @(_mobilePageSize == size ? "active" : "")" @onclick="@(() => { _mobilePageSize = size; _mobileCurrentPage = 0; StateHasChanged(); })">@size</button>
+                                    <button type="button" aria-label="@($"{size} rows per page")" aria-pressed="@(_mobilePageSize == size ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobilePageSize == size ? "active" : "")" @onclick="@(() => { _mobilePageSize = size; _mobileCurrentPage = 0; StateHasChanged(); })">@size</button>
                                 }
-                                <button class="fmc-mobile-pager-btn @(_mobilePageSize >= totalItems ? "active" : "")" @onclick="@(() => { _mobilePageSize = totalItems; _mobileCurrentPage = 0; StateHasChanged(); })">All</button>
+                                <button type="button" aria-label="Show all rows" aria-pressed="@(_mobilePageSize >= totalItems ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobilePageSize >= totalItems ? "active" : "")" @onclick="@(() => { _mobilePageSize = totalItems; _mobileCurrentPage = 0; StateHasChanged(); })">All</button>
                             </div>
                         </div>
-                        <div class="fmc-mobile-pager-nav">
-                            <button class="fmc-mobile-nav-btn" @onclick="@(() => { _mobileCurrentPage = 0; StateHasChanged(); })" disabled="@(_mobileCurrentPage == 0)">
+                        <div class="fmc-mobile-pager-nav" role="group" aria-label="Table pages">
+                            <button type="button" class="fmc-mobile-nav-btn" aria-label="First page" @onclick="@(() => { _mobileCurrentPage = 0; StateHasChanged(); })" disabled="@(_mobileCurrentPage == 0)">
                                 <MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" />
                             </button>
-                            <button class="fmc-mobile-nav-btn" @onclick="@(() => { _mobileCurrentPage--; StateHasChanged(); })" disabled="@(_mobileCurrentPage == 0)">
+                            <button type="button" class="fmc-mobile-nav-btn" aria-label="Previous page" @onclick="@(() => { _mobileCurrentPage--; StateHasChanged(); })" disabled="@(_mobileCurrentPage == 0)">
                                 <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" />
                             </button>
-                            <span class="fmc-mobile-pager-count">@(_mobileCurrentPage + 1) of @totalPages</span>
-                            <button class="fmc-mobile-nav-btn" @onclick="@(() => { _mobileCurrentPage++; StateHasChanged(); })" disabled="@(_mobileCurrentPage >= totalPages - 1)">
+                            <span class="fmc-mobile-pager-count" aria-live="polite">@(_mobileCurrentPage + 1) of @totalPages</span>
+                            <button type="button" class="fmc-mobile-nav-btn" aria-label="Next page" @onclick="@(() => { _mobileCurrentPage++; StateHasChanged(); })" disabled="@(_mobileCurrentPage >= totalPages - 1)">
                                 <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
                             </button>
-                            <button class="fmc-mobile-nav-btn" @onclick="@(() => { _mobileCurrentPage = totalPages - 1; StateHasChanged(); })" disabled="@(_mobileCurrentPage >= totalPages - 1)">
+                            <button type="button" class="fmc-mobile-nav-btn" aria-label="Last page" @onclick="@(() => { _mobileCurrentPage = totalPages - 1; StateHasChanged(); })" disabled="@(_mobileCurrentPage >= totalPages - 1)">
                                 <MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" />
                             </button>
                         </div>
@@ -568,48 +587,58 @@
 <style>
     :root {
         --fmc-font-premium: 'Outfit', -apple-system, sans-serif;
+        /* Explicit ledger column widths — table-layout:fixed needs real widths,
+           otherwise long nowrap content pushes ACTION out of the drawer-open column. */
+        --fmc-col-timestamp: 14%;
+        --fmc-col-recipient: 32%;
+        --fmc-col-authority: 18%;
+        --fmc-col-settlement: 18%;
+        --fmc-col-action: 18%;
     }
+    /* Glass Vault palette: Ledger Indigo / Audit Blue + semantic status colors. */
     .fmc-light-mode {
-        --fmc-premium-primary: #92400E;
-        --fmc-premium-primary-rgb: 146, 64, 14;
-        --fmc-premium-success: #065F46;
-        --fmc-premium-error: #991B1B;
-        --fmc-premium-warning: #A16207;
-        --fmc-premium-bg-subtle: rgba(146, 64, 14, 0.04);
+        --fmc-premium-primary: #3f51b5;
+        --fmc-premium-primary-rgb: 63, 81, 181;
+        --fmc-premium-success: var(--fmc-credit);
+        --fmc-premium-error: var(--fmc-debit);
+        --fmc-premium-warning: var(--fmc-warning);
+        --fmc-premium-bg-subtle: rgba(63, 81, 181, 0.04);
     }
     .fmc-dark-mode {
-        --fmc-premium-primary: #A78BFA;
-        --fmc-premium-primary-rgb: 167, 139, 250;
-        --fmc-premium-success: #6EE7B7;
-        --fmc-premium-error: #FDA4AF;
-        --fmc-premium-warning: #FCD34D;
-        --fmc-premium-bg-subtle: rgba(167, 139, 250, 0.08);
+        --fmc-premium-primary: #3f51b5;
+        --fmc-premium-primary-rgb: 63, 81, 181;
+        --fmc-premium-success: var(--fmc-credit);
+        --fmc-premium-error: var(--fmc-debit);
+        --fmc-premium-warning: var(--fmc-warning);
+        --fmc-premium-bg-subtle: rgba(144, 202, 249, 0.08);
     }
     /* Styling Definitions */
     /* Main Integrated Ledger Surfaces - Adaptive */
-    .fmc-light-mode .fmc-integrated-ledger { 
-        background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%) !important;
-        border: 1px solid rgba(148, 163, 184, 0.15) !important;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+    .fmc-light-mode .fmc-integrated-ledger {
+        background: color-mix(in srgb, var(--mud-palette-surface) 76%, transparent) !important;
+        border: 1px solid var(--mud-palette-divider) !important;
+        box-shadow: var(--fmc-vault-shadow) !important;
+        backdrop-filter: blur(var(--fmc-vault-blur));
     }
 
-    .fmc-dark-mode .fmc-integrated-ledger { 
-        background: linear-gradient(145deg, var(--mud-palette-surface), rgba(20, 22, 30, 0.95)) !important;
-        border: 1px solid rgba(255, 255, 255, 0.05) !important;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
-        backdrop-filter: blur(12px);
+    .fmc-dark-mode .fmc-integrated-ledger {
+        background: color-mix(in srgb, var(--mud-palette-surface) 76%, transparent) !important;
+        border: 1px solid var(--mud-palette-divider) !important;
+        box-shadow: var(--fmc-vault-shadow-dark) !important;
+        backdrop-filter: blur(var(--fmc-vault-blur));
     }
 
-    .fmc-integrated-ledger { border-radius: 20px; overflow: hidden; }
-    
+    .fmc-integrated-ledger { border-radius: var(--fmc-vault-radius); overflow: hidden; }
+
     .fmc-custom-tab-bar { display: flex; width: 100%; background: linear-gradient(90deg, rgba(var(--mud-palette-primary-rgb), 0.06), transparent); height: 64px; border-bottom: 1px solid rgba(var(--mud-palette-divider-rgb), 0.5); }
-    .fmc-tab-btn { flex: 1; border: none; background: transparent; color: var(--mud-palette-text-secondary); font-weight: 900; font-size: 0.75rem; letter-spacing: 0.1em; display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border-right: 1px solid rgba(var(--mud-palette-divider-rgb), 0.1); outline: none; }
+    .fmc-tab-btn { flex: 1; min-height: 64px; border: none; background: transparent; color: var(--mud-palette-text-secondary); font-weight: 900; font-size: 0.75rem; letter-spacing: 0.1em; display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border-right: 1px solid rgba(var(--mud-palette-divider-rgb), 0.1); }
+    .fmc-tab-btn:focus-visible { outline: 2px solid var(--fmc-premium-primary); outline-offset: -4px; border-radius: 8px; }
     .fmc-tab-btn:last-child { border-right: none; }
     .fmc-tab-btn:hover { background: rgba(var(--mud-palette-primary-rgb), 0.03); color: var(--mud-palette-text-primary); text-shadow: 0 0 12px rgba(var(--mud-palette-primary-rgb), 0.2); }
     .fmc-tab-btn.active { color: var(--mud-palette-primary); background: linear-gradient(180deg, transparent, rgba(var(--mud-palette-primary-rgb), 0.08)); position: relative; text-shadow: 0 0 16px rgba(var(--mud-palette-primary-rgb), 0.3); }
     .fmc-tab-btn.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--mud-palette-primary), var(--mud-palette-info)); border-radius: 4px 4px 0 0; }
     .fmc-tab-content { min-height: auto; background: transparent !important; }
-    
+
     /* Native Compact Range Picker */
     .fmc-compact-range-wrapper {
         display: flex; align-items: center; background: var(--mud-palette-background-grey);
@@ -626,13 +655,71 @@
         cursor: pointer;
     }
     .fmc-range-divider { width: 1px; height: 24px; background: var(--mud-palette-divider); margin: 0 4px; }
-    
-    .fmc-premium-table { padding-bottom: 8px; background: transparent !important; table-layout: fixed; width: 100%; overflow-x: hidden; }
+
+    /* The ledger keeps a fixed 5-column layout, but the wrapper scrolls
+       horizontally so no column is clipped between 768px and 1100px. */
+    .fmc-table-scroll {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-color: var(--mud-palette-divider) transparent;
+        scrollbar-width: thin;
+    }
+    .fmc-table-scroll > .fmc-premium-table { min-width: 900px; width: 100%; }
+    .fmc-premium-table { padding-bottom: 8px; background: transparent !important; table-layout: fixed; }
     .fmc-premium-table .mud-table-head { background-color: transparent !important; }
-    .fmc-premium-table .mud-th { font-weight: 950 !important; color: var(--mud-palette-text-secondary); font-size: 0.65rem !important; letter-spacing: 0.12em; text-transform: uppercase; padding: 22px 16px !important; border-bottom: 2px solid var(--mud-palette-divider); background: transparent !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fmc-premium-table .mud-td { padding: 16px 16px !important; border-bottom: 1px solid var(--mud-palette-divider); background: transparent !important; overflow: hidden; }
-    
-    .fmc-light-mode .fmc-premium-table .mud-table-row { background-color: white !important; }
+    /* MudBlazor 9 puts .mud-table-cell on the real header/cell elements;
+       table-layout must be on the table element, not the MudTable wrapper div. */
+    .fmc-premium-table table.mud-table-root { table-layout: fixed !important; width: 100%; }
+    .fmc-premium-table .mud-table-cell,
+    .fmc-premium-table .mud-th,
+    .fmc-premium-table .mud-td {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+    .fmc-premium-table thead .mud-table-cell,
+    .fmc-premium-table .mud-th { font-weight: 950 !important; color: var(--mud-palette-text-secondary); font-size: 0.65rem !important; letter-spacing: 0.12em; text-transform: uppercase; padding: 22px 16px !important; border-bottom: 2px solid var(--mud-palette-divider); background: transparent !important; white-space: normal; }
+    .fmc-premium-table tbody .mud-table-cell,
+    .fmc-premium-table .mud-td { padding: 16px 16px !important; border-bottom: 1px solid var(--mud-palette-divider); background: transparent !important; white-space: normal; }
+    /* Inline ellipsis rules on recipient/label/batch text would otherwise clip values
+       and force neighbouring columns wider. title attributes keep the full value on hover. */
+    .fmc-premium-table tbody .mud-table-cell [style*="white-space:nowrap"],
+    .fmc-premium-table tbody .mud-table-cell [style*="white-space: nowrap"],
+    .fmc-premium-table tbody .mud-table-cell [style*="overflow:hidden"],
+    .fmc-premium-table tbody .mud-table-cell [style*="overflow: hidden"],
+    .fmc-premium-table .mud-td [style*="white-space:nowrap"],
+    .fmc-premium-table .mud-td [style*="overflow:hidden"] {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        word-break: break-word;
+        max-width: 100%;
+    }
+    .fmc-row-icon-btn.mud-icon-button { width: 44px !important; height: 44px !important; padding: 10px !important; }
+
+    /* Drawer-open content column (769–1100px): shrink type and give ACTION enough room. */
+    @@media (min-width: 769px) and (max-width: 1100px) {
+        .fmc-ops-root {
+            --fmc-col-timestamp: 13%;
+            --fmc-col-recipient: 29%;
+            --fmc-col-authority: 18%;
+            --fmc-col-settlement: 17%;
+            --fmc-col-action: 23%;
+        }
+        .fmc-premium-table thead .mud-table-cell,
+        .fmc-premium-table .mud-th { font-size: 0.58rem !important; letter-spacing: 0.06em; padding: 16px 10px !important; }
+        .fmc-premium-table tbody .mud-table-cell,
+        .fmc-premium-table .mud-td { padding: 12px 10px !important; }
+        .fmc-premium-table .fmc-cell-timestamp { font-size: 0.75rem !important; }
+        .fmc-premium-table .fmc-cell-settlement { font-size: 0.9rem !important; }
+        .fmc-premium-table .fmc-card-mono { font-size: 0.66rem; padding: 2px 5px; max-width: 100%; }
+    }
+
+    .fmc-light-mode .fmc-premium-table .mud-table-row { background-color: var(--mud-palette-surface) !important; }
     .fmc-dark-mode .fmc-premium-table .mud-table-row { background-color: var(--mud-palette-surface) !important; }
     .fmc-financial-mono { font-family: 'Roboto Mono', monospace; }
     .fmc-card-mono { font-family: 'Roboto Mono', monospace; font-size: 0.8rem; background: rgba(var(--mud-palette-background-grey-rgb), 0.6); padding: 5px 10px; border-radius: 8px; opacity: 0.9; border: 1px solid var(--mud-palette-divider); color: var(--mud-palette-primary); }
@@ -685,19 +772,24 @@
         box-shadow: 0 10px 25px rgba(180, 83, 9, 0.05);
         color: #B45309;
     }
-    
-    .fmc-enterprise-btn { border-radius: 12px !important; height: 44px !important; padding: 0 20px !important; font-weight: 800 !important; text-transform: none !important; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; font-size: 0.85rem !important; border: none !important; }
-    .fmc-enterprise-btn.mud-button-filled-primary { background: linear-gradient(135deg, var(--mud-palette-primary), #6366f1) !important; box-shadow: 0 4px 14px rgba(var(--mud-palette-primary-rgb), 0.35) !important; }
-    .fmc-enterprise-btn:hover { transform: translateY(-2px); filter: brightness(1.15); box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important; }
-    .fmc-enterprise-btn.secondary { background: linear-gradient(135deg, rgba(var(--mud-palette-surface-rgb), 1), rgba(var(--mud-palette-surface-rgb), 0.8)) !important; border: 1px solid rgba(var(--mud-palette-text-primary-rgb), 0.1) !important; color: var(--mud-palette-text-primary) !important; box-shadow: 0 4px 12px rgba(0,0,0,0.05) !important; }
-    .fmc-enterprise-btn.info { background: linear-gradient(135deg, #0284c7, #38bdf8) !important; color: white !important; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important; }
+
+    .fmc-enterprise-btn { box-sizing: border-box; border-radius: 8px !important; min-height: 44px !important; height: 44px !important; padding: 0 20px !important; font-weight: 800 !important; text-transform: none !important; transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important; font-size: 0.8rem !important; border: 1px solid var(--mud-palette-divider) !important; box-shadow: none !important; }
+    .fmc-enterprise-btn.mud-button-filled-primary { background: var(--mud-palette-primary) !important; color: #fff !important; border: 1px solid var(--mud-palette-primary) !important; box-shadow: none !important; }
+    .fmc-enterprise-btn:hover { transform: translateY(-2px); }
+    .fmc-enterprise-btn:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+    /* New Debit: 12% error tint with a full error border. */
+    .fmc-enterprise-btn.secondary { background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface)) !important; border: 1px solid var(--mud-palette-error) !important; color: var(--mud-palette-error) !important; box-shadow: none !important; }
+    .fmc-enterprise-btn.secondary:hover { background: color-mix(in srgb, var(--mud-palette-error) 18%, var(--mud-palette-surface)) !important; }
+    /* Bulk Upload: neutral translucent surface with a thin divider — no accent color. */
+    .fmc-enterprise-btn.info { background: color-mix(in srgb, var(--mud-palette-surface) 82%, transparent) !important; color: var(--mud-palette-text-primary) !important; border: 1px solid var(--mud-palette-divider) !important; box-shadow: none !important; }
+    .fmc-enterprise-btn.info:hover { background: color-mix(in srgb, var(--mud-palette-surface) 92%, transparent) !important; }
 
     .cursor-pointer { cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
     .cursor-pointer:hover { background-color: rgba(var(--mud-palette-primary-rgb), 0.04) !important; transform: scale(1.002); }
-    
+
     /* Fix calendar picker visibility and theme integration */
-    ::-webkit-calendar-picker-indicator { 
-        cursor: pointer; 
+    ::-webkit-calendar-picker-indicator {
+        cursor: pointer;
         filter: var(--fmc-calendar-filter);
         opacity: 0.6;
         transition: opacity 0.2s;
@@ -730,7 +822,7 @@
         max-width: 480px;
         width: 90%;
         transform-origin: center;
-        animation: fmc-modal-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        animation: fmc-modal-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .fmc-page-error-icon, .fmc-page-success-icon {
@@ -742,7 +834,7 @@
         justify-content: center;
         margin-bottom: 8px;
         position: relative;
-        animation: fmc-icon-entrance 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s both;
+        animation: fmc-icon-entrance 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
     }
 
     .fmc-page-error-icon {
@@ -1085,9 +1177,9 @@
         cursor: pointer;
         transition: all 0.15s ease;
     }
-    .fmc-mobile-approve-btn { background: linear-gradient(135deg, #047857, #059669); color: #fff; }
+    .fmc-mobile-approve-btn { background: var(--mud-palette-success); color: #fff; }
     .fmc-mobile-approve-btn:active { transform: scale(0.97); }
-    .fmc-mobile-reject-btn { background: linear-gradient(135deg, #A10B31, #BE123C); color: #fff; }
+    .fmc-mobile-reject-btn { background: var(--mud-palette-error); color: #fff; }
     .fmc-mobile-reject-btn:active { transform: scale(0.97); }
     .fmc-mobile-tx-detail {
         display: flex;
@@ -1352,16 +1444,44 @@
         cursor: default;
     }
     .fmc-mobile-nav-btn .mud-icon-root { font-size: 1.2rem !important; }
+
+    /* ── Accessible targets, focus and motion (all breakpoints) ── */
+    .fmc-date-btn, .fmc-pager-opt, .fmc-pager-btn,
+    .fmc-mobile-pager-btn, .fmc-mobile-nav-btn,
+    .fmc-mobile-approve-btn, .fmc-mobile-reject-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .fmc-date-btn:focus-visible, .fmc-pager-opt:focus-visible, .fmc-pager-btn:focus-visible,
+    .fmc-mobile-pager-btn:focus-visible, .fmc-mobile-nav-btn:focus-visible,
+    .fmc-mobile-approve-btn:focus-visible, .fmc-mobile-reject-btn:focus-visible,
+    .fmc-mobile-tx-card:focus-visible, .fmc-raw-date:focus-visible,
+    .fmc-search-pill-input:focus-visible {
+        outline: 2px solid var(--fmc-premium-primary);
+        outline-offset: 2px;
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .fmc-page-error-inner, .fmc-page-success-inner,
+        .fmc-page-error-icon, .fmc-page-success-icon,
+        .fmc-tab-btn.active::after {
+            animation: none !important;
+            transform: none !important;
+            transition: none !important;
+        }
+    }
 </style>
 
 @code {
     #region Injections & State
-    
-    [CascadingParameter] 
+
+    [CascadingParameter]
     private Task<AuthenticationState> AuthStateTask { get; set; } = default!;
-    
-    [Inject] 
+
+    [Inject]
     private IJSRuntime JS { get; set; } = default!;
+
+    // Timing instrumentation for the timing regression check (see PendingRequestsPerformanceTests).
+    private readonly Stopwatch _loadStopwatch = new();
 
     private Guid _orgId;
     private string? _currentUserId;
@@ -1378,6 +1498,10 @@
     private List<TransactionGroup> _pendingGroups = new();
     private List<TransactionGroup> _approvedGroups = new();
     private List<TransactionGroup> _rejectedGroups = new();
+    private List<FMC.Shared.DTOs.Organization.OrganizationDto> _orgs = new();
+
+    // Tabs are loaded on first activation; only the pending queue loads eagerly.
+    private readonly HashSet<int> _loadedTabs = new();
 
     // UI State
     private bool _loading = true;
@@ -1390,10 +1514,12 @@
     private bool _showSuccessOverlay = false;
     private string _successTitle = "";
     private string _successSubtext = "";
-    private int _activeIndex = 0;
+    // ACTION REQUIRED is the primary queue; the other tabs load on first activation.
+    private int _activeIndex = 1;
     private string _searchString = "";
-    private DateRange? _filterDateRange = new DateRange(DateTime.Today.AddDays(-7), DateTime.Today);
-    private string _activeDateRange = "7d";
+    // Default to All: pending approvals must never disappear behind a 7-day window.
+    private DateRange? _filterDateRange = new DateRange(null, null);
+    private string _activeDateRange = "all";
     private int _mobilePageSize = 10;
     private int _mobileCurrentPage = 0;
     private MudTable<TransactionGroup>? _table;
@@ -1404,9 +1530,14 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Blazor Server prerenders once on the server and again on the interactive circuit.
+        // Skipping API work in the prerender pass removes a complete duplicate load.
+        if (!RendererInfo.IsInteractive) return;
+
+        _loadStopwatch.Restart();
         var authState = await AuthStateTask;
         var user = authState.User;
-        
+
         // Resolve RBAC permissions
         _isApprover = user.IsInRole(Roles.Approver) || user.IsInRole(Roles.SuperAdminApprover);
         _isMaker = user.IsInRole(Roles.Maker);
@@ -1415,34 +1546,58 @@
         _isSuperAdminApprover = user.IsInRole(Roles.SuperAdminApprover);
         _currentUserId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         _currentUserName = user.Identity?.Name ?? "Approver";
-        try { var me = await AuthService.GetCurrentUserAsync(); if (me != null) _currentUserName = me.DisplayName; } catch { }
-        
-        if (_isSuperAdmin || _isSuperAdminApprover)
+
+        // The display-name lookup is independent of queue data — start it now, await at the end.
+        var currentUserTask = ResolveCurrentUserNameAsync();
+        try
         {
-            var orgs = await OrgService.GetOrganizationsAsync();
-            if (orgs.Any())
+            if (_isSuperAdmin || _isSuperAdminApprover)
             {
-                await LoadAllOrgsQueueDataAsync(orgs);
+                var orgs = await OrgService.GetOrganizationsAsync();
+                // Match Home: the mother account is infrastructure, not a tenant ledger.
+                _orgs = orgs.Where(o => o.Name != "Nationlink/Infoserve Inc." && o.Name != "Nationlink/ Infoserve Inc.").ToList();
+                if (_orgs.Any())
+                    await LoadTabDataAsync(_activeIndex);
+                else
+                {
+                    ShowApprovalErrorAsync("No organizations found.", false);
+                    _loading = false;
+                }
             }
             else
             {
-                ShowApprovalErrorAsync("No organizations found.", false);
-                _loading = false;
+                var orgIdClaim = user.FindFirst("OrganizationId")?.Value;
+                if (Guid.TryParse(orgIdClaim, out var id))
+                {
+                    _orgId = id;
+                    await LoadTabDataAsync(_activeIndex);
+                }
+                else
+                {
+                    ShowApprovalErrorAsync("Organizational context unresolved.", false);
+                    _loading = false;
+                }
             }
         }
-        else
+        finally
         {
-            var orgIdClaim = user.FindFirst("OrganizationId")?.Value;
-            if (Guid.TryParse(orgIdClaim, out var id))
-            {
-                _orgId = id;
-                await LoadQueueDataAsync();
-            }
-            else
-            {
-                ShowApprovalErrorAsync("Organizational context unresolved.", false);
-                _loading = false;
-            }
+            await currentUserTask;
+            _loadStopwatch.Stop();
+            Logger.LogInformation("[PendingRequests] interactive load {ElapsedMs}ms; tabs loaded: {Tabs}",
+                _loadStopwatch.ElapsedMilliseconds, string.Join(',', _loadedTabs));
+        }
+    }
+
+    private async Task ResolveCurrentUserNameAsync()
+    {
+        try
+        {
+            var me = await AuthService.GetCurrentUserAsync();
+            if (me != null) _currentUserName = me.DisplayName;
+        }
+        catch
+        {
+            // The auth-state name is already a valid fallback.
         }
     }
 
@@ -1451,24 +1606,65 @@
     #region Data Loading & Structuring
 
     /// <summary>
-    /// Fetches the latest transaction history from all orgs and consolidates (SuperAdmin path).
+    /// Fetches a single status bucket from the server (status is part of the query string) instead
+    /// of pulling the whole history and filtering it in the browser circuit.
     /// </summary>
-    private async Task LoadAllOrgsQueueDataAsync(List<FMC.Shared.DTOs.Organization.OrganizationDto> orgs)
+    private async Task<List<FMC.Shared.DTOs.TransactionDto>> FetchHistoryAsync(string? status, int count)
     {
+        if (_isSuperAdmin || _isSuperAdminApprover)
+        {
+            var tasks = _orgs.Select(o => OrgService.GetOrganizationTransactionsAsync(o.Id, status, count));
+            var results = await Task.WhenAll(tasks);
+            return results.SelectMany(r => r).ToList();
+        }
+        return await OrgService.GetOrganizationTransactionsAsync(_orgId, status, count);
+    }
+
+    /// <summary>
+    /// Loads a tab the first time it is activated. The pending queue is the only eager tab.
+    /// </summary>
+    private async Task LoadTabDataAsync(int tabIndex)
+    {
+        if (_loadedTabs.Contains(tabIndex)) return;
         _loading = true;
+        StateHasChanged();
         try
         {
-            var fetchCount = _isSuperAdmin || _isSuperAdminApprover ? 200 : 2000;
-            var tasks = orgs.Select(o => OrgService.GetOrganizationTransactionsAsync(o.Id, count: fetchCount));
-            var results = await Task.WhenAll(tasks);
-            _allTransactions = results.SelectMany(r => r).ToList();
-            if (_isSuperAdmin || _isSuperAdminApprover)
-                _allTransactions = _allTransactions.Where(t => t.Category is "Org Adjustment Pending" or "System Adjustment").ToList();
-            
-            _allGroups = GroupTransactions(_allTransactions);
-            _pendingGroups = GroupTransactions(_allTransactions.Where(t => t.Status == "Pending").ToList());
-            _approvedGroups = GroupTransactions(_allTransactions.Where(t => t.Status == "Approved" || t.Status == "Successful").ToList());
-            _rejectedGroups = GroupTransactions(_allTransactions.Where(t => t.Status == "Rejected").ToList());
+            switch (tabIndex)
+            {
+                case 0: // All
+                    _allTransactions = await FetchHistoryAsync(null, 200);
+                    if (_isSuperAdmin || _isSuperAdminApprover)
+                        _allTransactions = _allTransactions.Where(t => t.Category is "Org Adjustment Pending" or "System Adjustment").ToList();
+                    _allGroups = GroupTransactions(_allTransactions);
+                    break;
+
+                case 1: // Pending — uncapped endpoint so old requests are never dropped by Take(200)
+                    if (_isSuperAdmin || _isSuperAdminApprover)
+                    {
+                        var tasks = _orgs.Select(o => OrgService.GetPendingTransactionsAsync(o.Id));
+                        var results = await Task.WhenAll(tasks);
+                        _pendingGroups = GroupTransactions(results.SelectMany(r => r).ToList());
+                    }
+                    else
+                    {
+                        var pending = await OrgService.GetOrganizationTransactionsAsync(_orgId, status: "Pending", count: 200);
+                        _pendingGroups = GroupTransactions(pending.Where(t => t.Category != "Org Adjustment Pending").ToList());
+                    }
+                    break;
+
+                case 2: // Authorized — two explicit status filters, server-side
+                    var approved = await FetchHistoryAsync("Approved", 200);
+                    var successful = await FetchHistoryAsync("Successful", 200);
+                    _approvedGroups = GroupTransactions(approved.Concat(successful).ToList());
+                    break;
+
+                case 3: // Denied
+                    var rejected = await FetchHistoryAsync("Rejected", 200);
+                    _rejectedGroups = GroupTransactions(rejected);
+                    break;
+            }
+            _loadedTabs.Add(tabIndex);
         }
         catch (Exception ex)
         {
@@ -1482,34 +1678,12 @@
     }
 
     /// <summary>
-    /// Fetches the latest transaction history from a single org and segregates it into tab queues.
+    /// Invalidates lazy-tab state after a mutation and reloads the visible tab.
     /// </summary>
     private async Task LoadQueueDataAsync()
     {
-        _loading = true;
-        try
-        {
-            var allHistory = await OrgService.GetOrganizationTransactionsAsync(_orgId, count: 2000); 
-            _allTransactions = allHistory.ToList();
-            
-            _allGroups = GroupTransactions(_allTransactions);
-            var pendingTxs = _allTransactions.Where(t => t.Status == "Pending");
-            if (_isSuperAdmin || _isSuperAdminApprover)
-                pendingTxs = pendingTxs.Where(t => t.Category == "Org Adjustment Pending");
-            else
-                pendingTxs = pendingTxs.Where(t => t.Category != "Org Adjustment Pending");
-            _pendingGroups = GroupTransactions(pendingTxs.ToList());
-            _approvedGroups = GroupTransactions(_allTransactions.Where(t => t.Status == "Approved" || t.Status == "Successful").ToList());
-            _rejectedGroups = GroupTransactions(_allTransactions.Where(t => t.Status == "Rejected").ToList());
-        }
-        catch (Exception ex)
-        {
-            ShowApprovalErrorAsync($"Load Failed: {ex.Message}", false);
-        }
-        finally
-        {
-            _loading = false;
-        }
+        _loadedTabs.Clear();
+        await LoadTabDataAsync(_activeIndex);
     }
 
     private List<TransactionGroup> GroupTransactions(List<TransactionDto> txs)
@@ -1541,13 +1715,15 @@
     /// Retrieves the active CSS class for tab highlights.
     /// </summary>
     private string GetActiveTabClass(int idx) => _activeIndex == idx ? "active" : string.Empty;
-    
+
     /// <summary>
     /// Switches the active view tab.
     /// </summary>
     private async Task SetTabAsync(int idx)
     {
+        if (_activeIndex == idx) return;
         _activeIndex = idx;
+        await LoadTabDataAsync(idx);
     }
 
     /// <summary>
@@ -1589,18 +1765,26 @@
     /// <summary>
     /// Filters the transaction groups based on the search string and date range constraints.
     /// </summary>
+    /// <summary>
+    /// API timestamps arrive as UTC while the filters use local calendar days.
+    /// Compare in the user's local calendar so a transaction never falls on the wrong day.
+    /// </summary>
+    private static DateTime ToLocalCalendarDate(DateTime value) =>
+        (value.Kind == DateTimeKind.Utc ? value.ToLocalTime() : value).Date;
+
     private bool GroupFilterFunc(TransactionGroup group)
     {
         // Check date bounds
         if (_filterDateRange?.Start.HasValue == true && _filterDateRange?.End.HasValue == true)
         {
-            if (group.Date.Date < _filterDateRange.Start.Value.Date || group.Date.Date > _filterDateRange.End.Value.Date)
+            var groupDay = ToLocalCalendarDate(group.Date);
+            if (groupDay < _filterDateRange.Start.Value.Date || groupDay > _filterDateRange.End.Value.Date)
                 return false;
         }
 
         if (string.IsNullOrWhiteSpace(_searchString)) return true;
-        
-        return group.Transactions.Any(tx => 
+
+        return group.Transactions.Any(tx =>
             (tx.Subscriber?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
             (tx.AccountNumber?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
             (tx.Label?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
@@ -1616,7 +1800,8 @@
     {
         if (_filterDateRange?.Start.HasValue == true && _filterDateRange?.End.HasValue == true)
         {
-            if (tx.Date.Date < _filterDateRange.Start.Value.Date || tx.Date.Date > _filterDateRange.End.Value.Date)
+            var txDay = ToLocalCalendarDate(tx.Date);
+            if (txDay < _filterDateRange.Start.Value.Date || txDay > _filterDateRange.End.Value.Date)
                 return false;
         }
         if (string.IsNullOrWhiteSpace(_searchString)) return true;
@@ -1636,7 +1821,7 @@
     {
         var parameters = new DialogParameters { ["OrgId"] = _orgId };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-        
+
         var dialog = await DialogService.ShowAsync<UserSelectionDialog>("Identity Resolution", parameters, options);
         var result = await dialog.Result;
 
@@ -1645,7 +1830,7 @@
             var adjustParams = new DialogParameters { ["User"] = selectedUser, ["IsCredit"] = isCredit };
             var adjustDialog = await DialogService.ShowAsync<UserBalanceDialog>("Record transaction", adjustParams, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
             var adjustResult = await adjustDialog.Result;
-            
+
             if (adjustResult is not null && !adjustResult.Canceled)
             {
                 await LoadQueueDataAsync();
@@ -1660,7 +1845,7 @@
     {
         var parameters = new DialogParameters { ["OrgId"] = _orgId };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-        
+
         var dialog = await DialogService.ShowAsync<BulkUploadDialog>("Bulk Cardholder Upload", parameters, options);
         var result = await dialog.Result;
 
@@ -1675,13 +1860,13 @@
     /// </summary>
     private async Task OpenDetailAsync(TransactionDto tx)
     {
-        var parameters = new DialogParameters 
-        { 
+        var parameters = new DialogParameters
+        {
             ["Transaction"] = tx,
             ["IsOwnTransaction"] = tx.MakerId == _currentUserId
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
-        
+
         var dialog = await DialogService.ShowAsync<PendingDetailDialog>("Authorization Protocol", parameters, options);
         var result = await dialog.Result;
 
@@ -1707,8 +1892,8 @@
         else
         {
             bool? result = await DialogService.ShowMessageBoxAsync(
-                "Confirm Rejection", 
-                "Are you sure you want to reject this transaction?", 
+                "Confirm Rejection",
+                "Are you sure you want to reject this transaction?",
                 yesText: "Yes, Reject", cancelText: "No, Cancel");
             if (result != true) return;
 
@@ -1726,7 +1911,7 @@
             _processingIsApprove = approve;
             StateHasChanged();
 
-            var success = approve 
+            var success = approve
                 ? await OrgService.ApproveTransactionAsync(tx.Id)
                 : await OrgService.RejectTransactionAsync(tx.Id, _rejectionReason ?? $"Rejected by {_currentUserName}.");
 
@@ -1788,8 +1973,8 @@
                     ";
                     var rejectOptions = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, NoHeader = true };
                     bool? confirm = await DialogService.ShowMessageBoxAsync(title: default, markupMessage: new MarkupString(rejectMarkup), yesText: "Confirm Reject", cancelText: "Go Back", options: rejectOptions);
-                    
-                    if (confirm != true) 
+
+                    if (confirm != true)
                     {
                         _processingGroupId = null;
                         return;
@@ -1798,7 +1983,7 @@
                     // Require rejection reasoning for entire batches
                     var parameters = new DialogParameters { ["ContentText"] = "Enter rejection reason for this entire batch." };
                     var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
-                    
+
                     var dialog = await DialogService.ShowAsync<RejectionDialog>("Batch Rejection", parameters, options);
                     var result = await dialog.Result;
 
@@ -1816,7 +2001,7 @@
                 var tx = group.Transactions.First();
                 await HandleApprovalAsync(tx, approve);
             }
-            
+
             await LoadQueueDataAsync();
         }
         catch (Exception ex)
@@ -1844,7 +2029,7 @@
             : string.Empty;
 
         _errorTitle = isLiquidityError ? "INSUFFICIENT LIQUIDITY" : (isBatch ? "BATCH FAILED" : "ACTION FAILED");
-        
+
         if (isLiquidityError)
         {
             _errorSubtext = $"The organization's available balance is too low to cover this settlement{batchNote}. Contact your SuperAdmin to top-up the wallet.";
@@ -1907,7 +2092,7 @@
     {
         public Guid? BatchId { get; set; }
         public List<TransactionDto> Transactions { get; set; } = new();
-        
+
         public decimal TotalAmount => Transactions.Sum(t => t.Amount);
         public string? Label => Transactions.FirstOrDefault()?.Label;
         public string? MakerName => Transactions.FirstOrDefault()?.MakerName;
@@ -1915,7 +2100,7 @@
         public string Status => Transactions.All(t => t.Status == Transactions.First().Status) ? Transactions.First().Status : "Mixed";
         public DateTime Date => Transactions.Any() ? Transactions.Max(t => t.ActionDate ?? t.Date) : DateTime.UtcNow;
         public string? AccountNumber => BatchId.HasValue ? null : Transactions.FirstOrDefault()?.AccountNumber;
-        
+
         /// <summary>
         /// Used by the UI to toggle the accordion visibility of child transactions.
         /// </summary>

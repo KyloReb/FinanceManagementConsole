@@ -54,7 +54,7 @@
         <AuthorizeView Roles='@($"{Roles.SuperAdmin},{Roles.CEO},{Roles.Maker},{Roles.Approver},{Roles.SuperAdminApprover}")' Context="notifState">
             <Authorized>
                 <MudMenu @bind-Open="_notifOpen" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
-                         Dense="true" PopoverClass="fmc-notif-popover mud-elevation-25">
+                         aria-label="Notifications menu" Dense="true" PopoverClass="fmc-notif-popover mud-elevation-25">
                     <ActivatorContent>
                         <div class="fmc-bell-wrap @(_notifOpen ? "fmc-bell-active" : "")" role="button" tabindex="0" aria-label="Notifications"
                              @onclick="ToggleNotif" @onclick:stopPropagation="true"
@@ -126,7 +126,7 @@
                 @* ACCOUNT DROPDOWN (Avatar & Name as Trigger) *@
                 @* ACCOUNT DROPDOWN (Avatar & Name as Trigger) *@
                 <MudMenu @bind-Open="_userMenuOpen" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" 
-                         Dense="true" Class="ml-1" PopoverClass="fmc-user-popover mud-elevation-25">
+                         aria-label="Account menu" Dense="true" Class="ml-1" PopoverClass="fmc-user-popover mud-elevation-25">
                     <ActivatorContent>
                         <div class="fmc-user-trigger @(_userMenuOpen ? "active" : "")" role="button" tabindex="0" aria-label="Account menu"
                              @onclick="ToggleUserMenu" @onclick:stopPropagation="true"
@@ -583,6 +583,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (RendererInfo.IsInteractive)
+        {
+            // MudMenu's generated activator wrapper is unnamed; label it from its inner control.
+            try { await JSRuntime.InvokeVoidAsync("fmcLabelMenuActivators"); } catch { }
+        }
+
         if (firstRender && RendererInfo.IsInteractive)
         {
             // Dismiss the institutional splash screen once the app is interactive

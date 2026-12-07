@@ -286,12 +286,12 @@ Fast lookup: grep a page, dialog, card, or component name here, then read only t
 
 | Page | Entry file | Cards / sections | Dialogs opened from it |
 |---|---|---|---|
-| Home | `Pages/Home.razor` | Glass Vault dashboard: Outfit title + Roboto Mono `FMC · GOVERNED OPERATIONS` meta, translucent blurred KPI/main/audit surfaces; wallet health cards, liquidity diagram; embeds `Admin/SystemHealthPanel` at L620 | — |
-| System Health Panel (embedded) | `Admin/SystemHealthPanel.razor` | heading L19, infra list L101-111, global alert L239-245; data `FMC.Infrastructure/Services/SystemHealthService.cs` | — |
-| Pending Requests | `Pages/PendingRequests.razor` | pending queue, role-based filters | `UserSelectionDialog` L1640, `UserBalanceDialog` L1646, `BulkUploadDialog` L1664, `PendingDetailDialog` L1685, `SecurityVerificationDialog` L1703/1760, `RejectionDialog` L1717/1802 |
-| Transactions | `Pages/Transactions.razor` | main surface L30 | `AddTransactionDialog` L857, `PendingDetailDialog` L940-946 |
+| Home | `Pages/Home.razor` | Glass Vault dashboard: Outfit title + Roboto Mono `FMC · GOVERNED OPERATIONS` meta, translucent blurred KPI/main/audit surfaces; wallet health cards, liquidity diagram; SuperAdmin/SuperAdminApprover pending surface tokenized (`.fmc-pending-surface`); wallet header and equal columns shrink with the drawer (`min-width:0`, flexible search pill); cardholder + recent-settlements tables wrapped in `.fmc-table-scroll`; embeds `Admin/SystemHealthPanel` at L620 | — |
+| System Health Panel (embedded) | `Admin/SystemHealthPanel.razor` | heading L19, infra list L101-111, global alert L239-245; Glass Vault tokens in `SystemHealthPanel.razor.css` (surface/radius/blur/status); data `FMC.Infrastructure/Services/SystemHealthService.cs` | — |
+| Pending Requests | `Pages/PendingRequests.razor` | pending queue, role-based filters; ACTION REQUIRED is the eager tab, other tabs fetched with server-side status/category filters on first activation; interactive-only load with parallel current-user lookup; explicit `--fmc-col-*` widths on all 5 `MudTh` (base 14/32/18/18/18, drawer-open 13/29/18/17/23) with `table-layout:fixed` on the real table element, 900px min-width, fixed 44px action icons and wrapping recipient/label text; phone cards ≤768px; default date range All; accessible tablist/date/pager controls; palette: solid primary Credit, 12% error tint + full error border Debit, neutral surface + divider Bulk Upload; Stopwatch timing log + `PendingRequestsPerformanceTests` regression guard | `UserSelectionDialog`, `UserBalanceDialog`, `BulkUploadDialog`, `PendingDetailDialog`, `SecurityVerificationDialog`, `RejectionDialog` |
+| Transactions | `Pages/Transactions.razor` | main surface L30 | `AddTransactionDialog` L857 (Glass Vault styling in new `AddTransactionDialog.razor.css`), `PendingDetailDialog` L940-946 |
 | Settings | `Pages/Settings.razor` | three `fmc-settings-card` panels L20/48/69 | `ChangePasswordDialog` L96 |
-| Profile | `Pages/Profile.razor` | sidebar and tab cards L56/64/69/82/103/201 | — |
+| Profile | `Pages/Profile.razor` + `Pages/Profile.razor.css` | sidebar and tab cards; tokenized Glass Vault palette and `--fmc-vault-radius`/`--fmc-radius-*` with no hardcoded colors; bounce easing and side-tab stripe removed; 44px tab/date/pager/export/Edit targets; eight pager buttons named; solid token avatar; menu activators named via `Layout/MainLayout.razor` + `wwwroot/js/a11y.js` | — |
 | Reports | `Pages/Reports.razor` | report-type pills, org dropdown, per-type KPI and table sections | — |
 | Budgets | `Pages/Budgets.razor` | budget cards | — |
 | Accounts | `Pages/Accounts.razor` | account table and cards | — |
@@ -307,7 +307,8 @@ Fast lookup: grep a page, dialog, card, or component name here, then read only t
 | Forgot Password | `Pages/Auth/ForgotPassword.razor` | wrapped in `Layout/AuthShell`; two-step form (request/reset), `role=alert`/`role=status` alerts, sr-only `ValidationSummary`, named resend button replaces OTP adornment, `HelperId` hints with password requirement | — |
 | Auth Shell (shared) | `Layout/AuthShell.razor` | split glass brand/action frame: NLK brand, governed-access principles, Outfit headings, mono meta, Outfit/Roboto/Mono type ramp; panel rule, primary CTA slot | — |
 | Verify Email | `Pages/Auth/VerifyEmail.razor` | `MudCard` L12 | — |
-| Maker Dashboard (embedded) | `Dashboard/MakerDashboard.razor` | Glass Vault KPI cards and main surfaces, Outfit heading + mono role meta, tinted status actions; cards are `role="group"` with nested action buttons stopped from bubbling | `SecurityVerificationDialog` L727/917, `PendingDetailDialog` L785/821, `UserSelectionDialog` L835, `UserBalanceDialog` L847, `BulkUploadDialog` L861 |
+| Maker Dashboard (embedded) | `Dashboard/MakerDashboard.razor` + `Dashboard/MakerDashboard.razor.css` | Glass Vault KPI cards and main surfaces, Outfit heading + mono role meta; action palette is solid primary Credit, 12% error tint with full error border Debit, neutral translucent surface with thin divider Bulk Upload (8px radius, 44px, no gradients/glow, focus ring); cards are `role="group"` with nested action buttons stopped from bubbling; KPI cards shrink with the drawer (`min-width:0`) | `SecurityVerificationDialog`, `PendingDetailDialog`, `UserSelectionDialog`, `UserBalanceDialog`, `BulkUploadDialog` |
+| App Shell (shared) | `Components/App.razor`, `Layout/MainLayout.razor`, `wwwroot/js/a11y.js` | app chrome and drawer; `fmcLabelMenuActivators` names MudMenu's generated activator wrappers (notifications, account) for screen readers | — |
 | Audit Log Panel (embedded) | `Dashboard/AuditLogPanel.razor` | forensic telemetry stream, row `role="group"` with focus-visible path, Details button opens forensic event detail and dismisses tooltip on Escape | `AuditDetailDialog` L630 |
 | Pending Approval Queue (embedded) | `Dashboard/PendingApprovalQueue.razor` | glass surface L14, `aria-pressed` filter/toggle state, translucent forensic tooltip | `AuditDetailDialog` L281-283 |
 
@@ -316,7 +317,7 @@ Fast lookup: grep a page, dialog, card, or component name here, then read only t
 | Dialog | File | Typical opener |
 |---|---|---|
 | `ChangePasswordDialog` | `Shared/Dialogs/ChangePasswordDialog.razor` | Settings |
-| `AddTransactionDialog` | `Pages/AddTransactionDialog.razor` | Transactions |
+| `AddTransactionDialog` | `Pages/AddTransactionDialog.razor` + `.razor.css` | Transactions; shared by New Credit / New Debit entry points, Glass Vault polished |
 | `UserDialog` | `Pages/Admin/UserDialog.razor` | Manage Users |
 | `UserBalanceDialog` | `Pages/Admin/UserBalanceDialog.razor` | Pending Requests, Organization Profile, Maker Dashboard |
 | `OrganizationDialog` | `Pages/Admin/OrganizationDialog.razor` | Manage Organizations, Organization Profile |
@@ -325,8 +326,8 @@ Fast lookup: grep a page, dialog, card, or component name here, then read only t
 | `MaintenanceSuccessDialog` | `Pages/Admin/MaintenanceSuccessDialog.razor` | System Controls |
 | `UserSelectionDialog` | `Pages/Admin/Dialogs/UserSelectionDialog.razor` | Pending Requests, Maker Dashboard |
 | `RejectionDialog` | `Pages/Admin/Dialogs/RejectionDialog.razor` | Pending Requests, PendingDetailDialog |
-| `PendingDetailDialog` | `Pages/Admin/Dialogs/PendingDetailDialog.razor` | Pending Requests, Transactions, Maker Dashboard |
+| `PendingDetailDialog` | `Pages/Admin/Dialogs/PendingDetailDialog.razor` | Pending Requests, Transactions, Maker Dashboard; shares `.fmc-detail-dialog__*` primitives in `wwwroot/app.css` with `AuditDetailDialog` (same "Transaction Details" title, section labels, action hierarchy); MudDialog owns the only vertical scrollbar |
 | `EditBulkRowDialog` | `Pages/Admin/Dialogs/EditBulkRowDialog.razor` | Bulk Upload Manager |
-| `BulkUploadDialog` | `Pages/Admin/Dialogs/BulkUploadDialog.razor` | Pending Requests, Maker Dashboard |
-| `AuditDetailDialog` | `Pages/Admin/Dialogs/AuditDetailDialog.razor` | Audit Explorer, audit panels |
+| `BulkUploadDialog` | `Pages/Admin/Dialogs/BulkUploadDialog.razor` | Pending Requests, Maker Dashboard; Glass Vault polish (vault radius/blur, 44px actions, focus rings, phone wrapping) |
+| `AuditDetailDialog` | `Pages/Admin/Dialogs/AuditDetailDialog.razor` | Audit Explorer, audit panels (System Activity Log); shares `.fmc-detail-dialog__*` primitives in `wwwroot/app.css` with `PendingDetailDialog`; batch breakdown scrolls horizontally only |
 | `AuditLogDetailDialog` | `Pages/Admin/AuditLogDetailDialog.razor` | defined; no known opener |

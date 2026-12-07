@@ -32,7 +32,7 @@
                     </div>
                 </MudItem>
             </MudGrid>
-            
+
             <MudGrid Spacing="2" Class="mb-8">
                 @if (!context.User.IsInRole(Roles.SuperAdmin) && !context.User.IsInRole(Roles.SuperAdminApprover))
                 {
@@ -105,8 +105,8 @@
                     {
                         <div class="fmc-equal-col">
                             <div class="fmc-oversight-wrapper">
-                                <ExecutiveAlertPanel Organizations="_organizations" 
-                                                     Loading="_loading" 
+                                <ExecutiveAlertPanel Organizations="_organizations"
+                                                     Loading="_loading"
                                                      OnActionCompleted="RefreshDashboard"
                                                      OnDismissed="HandleOversightDismissed"
                                                      OnAlertsChanged="HandleOversightAvailabilityChanged" />
@@ -268,13 +268,13 @@
                                         </div>
                                         <div style="flex:1; min-width:0;">
                                             <div class="d-flex align-center gap-2">
-                                                <MudText Typo="Typo.h6" Style="font-weight: 950; letter-spacing: -0.02em; white-space: nowrap; font-size: 1.1rem;">Subscriber Wallet Health</MudText>
+                                                <MudText Typo="Typo.h6" Style="font-weight: 950; letter-spacing: -0.02em; overflow-wrap: anywhere; font-size: 1.1rem;">Subscriber Wallet Health</MudText>
                                                 @* Summary Risk Status *@
                                                 @if (!_auditLoading && GetFilteredSubscribers().Any())
                                                 {
                                                     var criticalCount = GetFilteredSubscribers().Count(o => o.WalletLimit > 0 && (o.Usage / o.WalletLimit) >= 0.9m);
                                                     var warnCount     = GetFilteredSubscribers().Count(o => o.WalletLimit > 0 && (o.Usage / o.WalletLimit) >= 0.7m && (o.Usage / o.WalletLimit) < 0.9m);
-                                                    
+
                                                     <div class="d-flex align-center gap-1 ml-1">
                                                         @if (criticalCount > 0) { <span class="fmc-status-dot critical" title="@criticalCount CRITICAL"></span> }
                                                         @if (warnCount > 0)     { <span class="fmc-status-dot warning" title="@warnCount WARNING"></span> }
@@ -286,31 +286,31 @@
                                         @if (_isSuperAdmin || _isSuperAdminApprover)
                                         {
                                             <MudTooltip Text="Refresh Data" Arrow="true" Placement="Placement.Top">
-                                                <MudIconButton Icon="@Icons.Material.Filled.Refresh" 
-                                                               Color="Color.Primary" 
-                                                               Size="Size.Small" 
+                                                <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                                                               Color="Color.Primary"
+                                                               Size="Size.Small"
                                                                OnClick="RefreshDashboard"
                                                                Class="@("d-flex d-sm-none " + (_loading || _auditLoading ? "fmc-spin" : ""))"
                                                                Style="background: rgba(var(--mud-palette-primary-rgb), 0.05); border-radius: 8px; width: 32px; height: 32px; flex-shrink: 0;" />
                                             </MudTooltip>
                                         }
                                     </div>
-                                    
+
                                     @if (_isSuperAdmin || _isSuperAdminApprover)
                                     {
                                         <div class="d-flex align-center gap-2 fmc-header-controls">
                                             <MudTooltip Text="Refresh Data" Arrow="true" Placement="Placement.Top">
-                                                <MudIconButton Icon="@Icons.Material.Filled.Refresh" 
-                                                               Color="Color.Primary" 
-                                                               Size="Size.Small" 
+                                                <MudIconButton Icon="@Icons.Material.Filled.Refresh"
+                                                               Color="Color.Primary"
+                                                               Size="Size.Small"
                                                                OnClick="RefreshDashboard"
                                                                Class="@("d-none d-sm-inline-flex " + (_loading || _auditLoading ? "fmc-spin" : ""))"
                                                                Style="background: rgba(var(--mud-palette-primary-rgb), 0.05); border-radius: 8px; width: 32px; height: 32px; flex-shrink: 0;" />
                                             </MudTooltip>
-                                            <div class="fmc-search-pill" style="width:220px; flex-shrink:0;">
+                                            <div class="fmc-search-pill" style="width:clamp(140px, 18vw, 220px); min-width:120px; max-width:100%; flex-shrink:1;">
                                                 <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
-                                                <input @bind-value="_walletSearchQuery" @bind-value:event="oninput" 
-                                                       placeholder="Search tenants..." 
+                                                <input @bind-value="_walletSearchQuery" @bind-value:event="oninput"
+                                                       placeholder="Search tenants..."
                                                        class="fmc-search-pill-input" />
                                             </div>
                                         </div>
@@ -323,24 +323,24 @@
                                     @* Desktop: horizontal button toolbar *@
                                     <div class="fmc-filter-toolbar d-none d-sm-flex align-center gap-1 mt-2">
                                         <MudText Typo="Typo.caption" Style="font-weight: 900; opacity: 0.5; margin-right: 8px; letter-spacing: 0.05em; font-size: 0.65rem; white-space: nowrap;">OVERSIGHT PRIORITY:</MudText>
-                                        <button class="fmc-filter-chip @(_walletSortOrder == "util_high" || _walletSortOrder == "util_low" ? "active" : "")" 
+                                        <button class="fmc-filter-chip @(_walletSortOrder == "util_high" || _walletSortOrder == "util_low" ? "active" : "")"
                                                 data-sort="@(_walletSortOrder == "util_low" ? "util_low" : "util_high")"
                                                 @onclick="ToggleUtilizationSort">
-                                            <MudIcon Icon="@(_walletSortOrder == "util_low" ? Icons.Material.Filled.TrendingDown : Icons.Material.Filled.TrendingUp)" 
+                                            <MudIcon Icon="@(_walletSortOrder == "util_low" ? Icons.Material.Filled.TrendingDown : Icons.Material.Filled.TrendingUp)"
                                                      Size="Size.Small" Class="mr-2" Style="font-size: 0.9rem;" />
                                             @(_walletSortOrder == "util_low" ? "LOWEST UTILIZATION" : "HIGHEST UTILIZATION")
                                         </button>
                                         <button class="fmc-filter-chip" @onclick="ToggleAllCards">
-                                            <MudIcon Icon="@(_allMinimized ? Icons.Material.Filled.UnfoldMore : Icons.Material.Filled.UnfoldLess)" 
+                                            <MudIcon Icon="@(_allMinimized ? Icons.Material.Filled.UnfoldMore : Icons.Material.Filled.UnfoldLess)"
                                                      Size="Size.Small" Class="mr-2" Style="font-size: 0.9rem;" />
                                             @(_allMinimized ? "SHOW ALL" : "MINIMIZE ALL")
                                         </button>
-                                        <button class="fmc-filter-chip @(_walletSortOrder == "alpha" || _walletSortOrder == "alpha_desc" ? "active" : "")" 
+                                        <button class="fmc-filter-chip @(_walletSortOrder == "alpha" || _walletSortOrder == "alpha_desc" ? "active" : "")"
                                                 @onclick="ToggleAlphaSort">
                                             <MudIcon Icon="@Icons.Material.Filled.SortByAlpha" Size="Size.Small" Class="mr-2" Style="font-size: 0.9rem;" />
                                             @(_walletSortOrder == "alpha_desc" ? "Z-A" : "A-Z")
                                         </button>
-                                        <button class="fmc-filter-chip @(_walletSortOrder == "recent" ? "active" : "")" 
+                                        <button class="fmc-filter-chip @(_walletSortOrder == "recent" ? "active" : "")"
                                                 data-sort="recent" @onclick="@(() => _walletSortOrder = "recent")">
                                             <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" Class="mr-2" Style="font-size: 0.9rem;" />
                                             RECENTLY CREDITED
@@ -349,19 +349,19 @@
 
                                     @* Mobile: premium filter chips *@
                                     <div class="d-flex d-sm-none flex-wrap align-center gap-1 mt-2 fmc-mobile-filter-row">
-                                        <button class="fmc-filter-chip @(_walletSortOrder == "util_high" || _walletSortOrder == "util_low" ? "active" : "")" 
+                                        <button class="fmc-filter-chip @(_walletSortOrder == "util_high" || _walletSortOrder == "util_low" ? "active" : "")"
                                                 data-sort="@(_walletSortOrder == "util_low" ? "util_low" : "util_high")"
                                                 @onclick="ToggleUtilizationSort">
-                                            <MudIcon Icon="@(_walletSortOrder == "util_low" ? Icons.Material.Filled.TrendingDown : Icons.Material.Filled.TrendingUp)" 
+                                            <MudIcon Icon="@(_walletSortOrder == "util_low" ? Icons.Material.Filled.TrendingDown : Icons.Material.Filled.TrendingUp)"
                                                      Size="Size.Small" Style="font-size:0.8rem;" />
                                             <span>@(_walletSortOrder == "util_low" ? "LOWEST" : "HIGHEST")</span>
                                         </button>
-                                        <button class="fmc-filter-chip @(_walletSortOrder == "alpha" || _walletSortOrder == "alpha_desc" ? "active" : "")" 
+                                        <button class="fmc-filter-chip @(_walletSortOrder == "alpha" || _walletSortOrder == "alpha_desc" ? "active" : "")"
                                                 @onclick="ToggleAlphaSort">
                                             <MudIcon Icon="@(_walletSortOrder == "alpha_desc" ? Icons.Material.Filled.SortByAlpha : Icons.Material.Filled.SortByAlpha)" Size="Size.Small" Style="font-size:0.8rem;" />
                                             <span>@(_walletSortOrder == "alpha_desc" ? "Z-A" : "A-Z")</span>
                                         </button>
-                                        <button class="fmc-filter-chip @(_walletSortOrder == "recent" ? "active" : "")" 
+                                        <button class="fmc-filter-chip @(_walletSortOrder == "recent" ? "active" : "")"
                                                 data-sort="recent" @onclick="@(() => _walletSortOrder = "recent")">
                                             <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" Style="font-size:0.8rem;" />
                                         </button>
@@ -508,7 +508,7 @@
                                                             </div>
                                                         </MudTooltip>
                                                     }
-                                                        
+
                                                         @* ── Minimize Toggle ── *@
                                                         <div @onclick:stopPropagation="true" style="display: inline-block;">
                                                             <MudIconButton Icon="@(_cardCollapsed.GetValueOrDefault(capturedId) ? Icons.Material.Filled.KeyboardArrowDown : Icons.Material.Filled.KeyboardArrowUp)"
@@ -614,7 +614,7 @@
                                 </div>
                             }
                         </MudPaper>
-                        
+
                         @* ── SYSTEM HEALTH PULSE (SuperAdmin / SuperAdminApprover) ── *@
                         @if (_isSuperAdmin || _isSuperAdminApprover)
                         {
@@ -645,13 +645,13 @@
                                     </MudChip>
                                 </div>
 
-                                <MudTextField @bind-Value="_cardholderSearch" Placeholder="Search cardholders..." Adornment="Adornment.Start" 
+                                <MudTextField @bind-Value="_cardholderSearch" Placeholder="Search cardholders..." Adornment="Adornment.Start"
                                               AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mb-4"
                                               Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
 
                                 @* Desktop Table *@
-                                <div class="d-none d-md-block">
-                                    <MudTable Items="@cardholders" Hover="true" Elevation="0" Dense="true" Class="fmc-table-transparent" 
+                                <div class="d-none d-md-block fmc-table-scroll">
+                                    <MudTable Items="@cardholders" Hover="true" Elevation="0" Dense="true" Class="fmc-table-transparent"
                                               Filter="new Func<UserDto,bool>(FilterCardholders)">
                                         <HeaderContent>
                                             <MudTh Style="font-size:0.65rem; font-weight:900; letter-spacing:0.08em; color:var(--mud-palette-text-secondary);">
@@ -803,26 +803,26 @@
                                         var isDebit = isBatchCancel || act == "DEBIT" || act == "REJECT" || act == "REJECTED" || act == "EXHAUSTION_WARNING" || act == "BATCH_REJECTED" || act.Contains("FAILED");
                                         var isSecurity = isBatchSubmit || act.Contains("LOGIN") || act.Contains("AUTH") || act.Contains("SECURITY") || act.Contains("PASSWORD");
                                         var isFinancial = isCredit || isDebit || log.Amount > 0;
-                                        
+
                                         var clr = isApproved ? "credit" :
                                                   (isBatchSubmit ? "info" :
                                                   (isBatchCancel ? "debit" :
-                                                  (isCredit ? "credit" : 
-                                                  (isDebit ? "debit" : 
+                                                  (isCredit ? "credit" :
+                                                  (isDebit ? "debit" :
                                                   (isSecurity ? "info" : "warning")))));
 
                                         var icon = isApproved ? Icons.Material.Filled.CheckCircle :
                                                    (isBatchSubmit ? Icons.Material.Filled.Backup :
                                                    (isBatchCancel ? Icons.Material.Filled.Cancel :
-                                                   (isCredit ? Icons.Material.Filled.CheckCircle : 
-                                                   (isDebit ? Icons.Material.Filled.Error : 
+                                                   (isCredit ? Icons.Material.Filled.CheckCircle :
+                                                   (isDebit ? Icons.Material.Filled.Error :
                                                    (isSecurity ? Icons.Material.Filled.Security : Icons.Material.Filled.Info)))));
-                                        
+
                                         var localTime = log.CreatedAt.ToDisplayTime();
                                         var capturedLog = log;
                                         <div class="fmc-audit-item @clr fmc-audit-item-clickable"
                                              @onclick="@(() => OpenAuditLogDialog(capturedLog))">
-                                             
+
                                             <!-- Premium Floating Forensic Tooltip -->
                                             <div class="fmc-row-tooltip">
                                                 <div class="tooltip-header @clr">
@@ -901,9 +901,9 @@
                                     </div>
                                 </div>
                                 <div class="fmc-audit-footer">
-                                    <MudButton Variant="Variant.Text" 
-                                               Color="Color.Primary" 
-                                               FullWidth="true" 
+                                    <MudButton Variant="Variant.Text"
+                                               Color="Color.Primary"
+                                               FullWidth="true"
                                                Style="text-transform:none; font-weight:800; padding: 12px 0;"
                                                Href="/admin/audit">
                                         View Full Audit Trail
@@ -981,6 +981,7 @@
                                     </div>
                                     <MudButton Variant="Variant.Text" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" Href="/transactions">Open Ledger</MudButton>
                                 </div>
+                                <div class="fmc-table-scroll">
                                 <MudTable Items="@_recentTransactions" Hover="true" Dense="true" Elevation="0" Class="fmc-table-transparent">
                                     <HeaderContent>
                                         <MudTh>SETTLEMENT DATE</MudTh>
@@ -1001,6 +1002,7 @@
                                         </MudTd>
                                     </RowTemplate>
                                 </MudTable>
+                                </div>
                             </MudPaper>
                         </MudItem>
 
@@ -1187,10 +1189,10 @@
     protected override async Task OnInitializedAsync()
     {
         if (!RendererInfo.IsInteractive) return;
-        try 
+        try
         {
             _loading = true;
-            
+
             var authState = await AuthProvider.GetAuthenticationStateAsync();
             var user = authState.User;
             _isCeo = user.IsInRole(Roles.CEO);
@@ -1198,7 +1200,7 @@
             _isSuperAdminApprover = user.IsInRole(Roles.SuperAdminApprover);
             try { var me = await AuthService.GetCurrentUserAsync(); if (me != null) _currentUserName = me.DisplayName; }
             catch { _currentUserName = user.Identity?.Name ?? "Approver"; }
-            
+
             if (_isSuperAdmin || _isSuperAdminApprover || _isCeo || user.IsInRole(Roles.Maker) || user.IsInRole(Roles.Approver))
             {
                 if (!user.IsInRole(Roles.SuperAdmin) && !user.IsInRole(Roles.SuperAdminApprover))
@@ -1210,16 +1212,16 @@
                         var usersTask = OrgService.GetUsersAsync(orgId);
                         var auditTask = OrgService.GetRecentAuditLogsAsync(_auditLogLimit, "financial");
                         var allAuditTask = LoadActivityPageAsync();
-                        
+
                         await Task.WhenAll(orgTask, usersTask, auditTask, allAuditTask);
-                        
+
                         var org = await orgTask;
-                        if (org != null) 
+                        if (org != null)
                         {
                             _organizations = new List<OrganizationDto> { org };
                             _totalBalance = org.TotalBalance;
                         }
-                        
+
                         _users = (await usersTask).ToList();
                         _auditLogs = (await auditTask).ToList();
                         _allAuditLogs = (await allAuditTask).ToList();
@@ -1230,9 +1232,9 @@
                     var orgsTask = OrgService.GetOrganizationsAsync();
                     var auditTask = OrgService.GetRecentAuditLogsAsync(_auditLogLimit, "financial");
                     var allAuditTask = LoadActivityPageAsync();
-                    
+
                     await Task.WhenAll(orgsTask, auditTask, allAuditTask);
-                    
+
                     _organizations = (await orgsTask).Where(o => o.Name != "Nationlink/Infoserve Inc.").ToList();
                     _auditLogs = (await auditTask).ToList();
                     _allAuditLogs = (await allAuditTask).ToList();
@@ -1257,11 +1259,11 @@
                         _pendingLoading = false;
                     }
                 }
-                
+
                 PrepareLineChartData();
                 _auditLoading = false;
             }
-            else 
+            else
             {
                 _totalBalance = await FinanceService.GetTotalBalanceAsync();
                 _monthlyExpenses = await FinanceService.GetMonthlyExpensesAsync();
@@ -1294,7 +1296,7 @@
 
     private void HandleThemeChanged() => InvokeAsync(StateHasChanged);
 
-    private async Task RefreshDashboard() 
+    private async Task RefreshDashboard()
     {
         _auditLoading = true;
         StateHasChanged();
@@ -1395,12 +1397,12 @@
     {
         var parameters = new DialogParameters { ["Organization"] = org, ["IsCredit"] = isCredit, ["RequireApproval"] = _isSuperAdmin };
         var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
-        
+
         var dialog = await DialogService.ShowAsync<FMC.Components.Pages.Admin.OrganizationBalanceDialog>(
-            isCredit ? "Credit Wallet" : "Debit Wallet", 
-            parameters, 
+            isCredit ? "Credit Wallet" : "Debit Wallet",
+            parameters,
             options);
-            
+
         var result = await dialog.Result;
         if (result is not null && !result.Canceled)
         {
@@ -1444,7 +1446,7 @@
     {
         _auditLogLimit = newLimit;
         _auditLoading = true;
-        StateHasChanged(); 
+        StateHasChanged();
         var auditLogs = await OrgService.GetRecentAuditLogsAsync(_auditLogLimit, "financial");
         _auditLogs = auditLogs.ToList();
         PrepareLineChartData();
@@ -1559,7 +1561,7 @@
             .OrderByDescending(o => o.RemainingBalance)
             .Take(7)
             .ToList();
-        
+
         if (_topSubscribers.Any())
         {
             _pieData = _topSubscribers.Select(o => (double)Math.Max(0, o.RemainingBalance)).ToArray();
@@ -1568,7 +1570,7 @@
 
             var usageData = _topSubscribers.Select(o => (double)o.Usage).ToArray();
             var remainingData = _topSubscribers.Select(o => (double)Math.Max(0, o.RemainingBalance)).ToArray();
-            
+
             _utilizationSeries = new List<ChartSeries<double>>
             {
                 new ChartSeries<double> { Name = "Balance Used", Data = usageData },
@@ -1581,7 +1583,7 @@
             _pieLabels = Array.Empty<string>();
         }
 
-        _lineChartOptions = new ChartOptions { 
+        _lineChartOptions = new ChartOptions {
             ChartPalette = new[] { "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#6366f1", "#06b6d4" }
         };
         StateHasChanged();

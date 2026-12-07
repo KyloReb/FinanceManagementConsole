@@ -223,4 +223,125 @@ html.dark {
     from { transform: scale(0.9); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
 }
-
+
+/* ===========================================================================
+   Shared transaction-detail dialog primitives (Glass Vault).
+   Both PendingDetailDialog and AuditDetailDialog use these classes so their
+   title, header, section labels, scrolling and action hierarchy stay aligned.
+   =========================================================================== */
+.fmc-detail-dialog {
+    border-radius: var(--fmc-vault-radius) !important;
+    overflow: hidden;
+}
+
+.fmc-detail-dialog__title {
+    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.fmc-detail-dialog__meta {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--mud-palette-text-secondary);
+    letter-spacing: 0.04em;
+}
+
+.fmc-detail-dialog__section-label {
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mud-palette-text-secondary);
+    opacity: 0.65;
+    margin-bottom: 4px;
+}
+
+.fmc-detail-dialog__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-radius: var(--fmc-radius-md);
+    background: color-mix(in srgb, var(--mud-palette-primary) 5%, transparent);
+    border: 1px solid var(--mud-palette-divider);
+    margin-bottom: 16px;
+}
+
+/* MudDialog's .mud-dialog-content owns vertical scrolling. This wrapper only
+   provides focus styling so we do not stack a second vertical scrollbar. */
+.fmc-detail-dialog__scroll {
+    min-width: 0;
+}
+
+.fmc-detail-dialog__table-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-color: var(--mud-palette-divider) transparent;
+    scrollbar-width: thin;
+}
+
+.fmc-detail-dialog__table-scroll .mud-table { min-width: 520px; }
+
+/* Generic ledger scroller used by dashboard tables outside the detail dialogs. */
+.fmc-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-color: var(--mud-palette-divider) transparent;
+    scrollbar-width: thin;
+}
+.fmc-table-scroll > .mud-table { min-width: 720px; }
+
+.fmc-detail-dialog__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.fmc-detail-dialog__actions .mud-button-root,
+.fmc-detail-dialog .mud-icon-button {
+    min-height: 44px !important;
+    min-width: 44px !important;
+}
+
+.fmc-detail-dialog__actions button:focus-visible,
+.fmc-detail-dialog__scroll button:focus-visible,
+.fmc-detail-dialog__scroll input:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+.fmc-detail-dialog__flow-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+@media (max-width: 600px) {
+    .fmc-detail-dialog__actions { justify-content: stretch; }
+    .fmc-detail-dialog__actions > * { flex: 1 1 44%; }
+    .fmc-detail-dialog__summary { padding: 10px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fmc-detail-dialog *,
+    .fmc-detail-dialog *::before,
+    .fmc-detail-dialog *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+    .fmc-detail-dialog__flow-name { opacity: 1; }
+}
+

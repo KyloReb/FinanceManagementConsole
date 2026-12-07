@@ -353,6 +353,28 @@ public class IdentityService : IIdentityService
         return userDtos;
     }
 
+    public async Task<IReadOnlyDictionary<string, UserDto>> GetUsersByIdsAsync(IReadOnlyCollection<string> ids)
+    {
+        if (ids is null || ids.Count == 0) return new Dictionary<string, UserDto>();
+
+        var idList = ids.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+        if (idList.Count == 0) return new Dictionary<string, UserDto>();
+
+        var users = await _context.Users
+            .Where(u => idList.Contains(u.Id))
+            .Select(u => new UserDto
+            {
+                Id = u.Id,
+                UserName = u.UserName,
+                Email = u.Email,
+                FirstName = u.FirstName,
+                LastName = u.LastName,
+            })
+            .ToListAsync();
+
+        return users.ToDictionary(u => u.Id);
+    }
+
     public async Task<UserDto?> GetUserByIdAsync(string id)
     {
         var user = await _context.Users

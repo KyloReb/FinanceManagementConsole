@@ -53,6 +53,12 @@ public class ResilientOrganizationRepository : IOrganizationRepository
     public Task<Cardholder?> GetCardholderByIdAsync(Guid id, CancellationToken ct = default) =>
         _pipeline.ExecuteAsync(async token => await _inner.GetCardholderByIdAsync(id, token), ct).AsTask();
 
+    public Task<IReadOnlyDictionary<Guid, Cardholder>> GetCardholdersByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        _pipeline.ExecuteAsync(async token => await _inner.GetCardholdersByIdsAsync(ids, token), ct).AsTask();
+
+    public Task<IReadOnlyDictionary<Guid, Organization>> GetOrganizationsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        _pipeline.ExecuteAsync(async token => await _inner.GetOrganizationsByIdsAsync(ids, token), ct).AsTask();
+
     public Task<Cardholder?> GetCardholderByAccountNumberAsync(string accountNumber, CancellationToken ct = default) =>
         _pipeline.ExecuteAsync(async token => await _inner.GetCardholderByAccountNumberAsync(accountNumber, token), ct).AsTask();
 

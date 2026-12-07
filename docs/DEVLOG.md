@@ -235,3 +235,82 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - standardize New Credit / New Debit / Bulk Upload palette on dashboard and pending queue
   - add a Stopwatch-based pending load regression test and update CODE_MAP §6
   ```
+
+## 2026-12-07 — Task O: responsive Activity Session toolbar and Profile skeletons
+
+- **Files changed:** `FMC/FMC/Components/Pages/Profile.razor`, `FMC/FMC/Components/Pages/Profile.razor.css`, `FMC.Tests.Component/PendingRequestsPerformanceTests.cs` (timing limit made load-tolerant), `CODE_MAP.md`, `docs/DEVLOG.md`.
+- **Details:** the Activity Session toolbar no longer keeps every control in one `nowrap` row. It wraps, and below 1100px the activity search takes a full-width row. The controls are now explicitly named: activity category filter (`ALL/FINANCIAL/SECURITY`), quick date range (`ALL/7D/1M/3M/1Y`), custom date range (`START/END`), exports and activity search. Groups carry `aria-label`, date inputs have labels and ids, and the search input has an accessible name. The malformed CSS fragment with orphan `border` declarations and a stray `}` was removed. Loading now shows structured skeletons for the profile card, personal details and activity rows, with `aria-busy`; date inputs are 28px tall inside a 44px wrapper and reduced-motion disables the shimmer.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` — 0 errors / 0 warnings; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` — 57 passed / 0 failed; `git diff --check` clean. Headless Chrome at 390/768/800/900/1024/1100/1440 with the drawer open: search bar fully visible at every width, all four filter groups and both export buttons visible, no document overflow, no toolbar button below 44px; date inputs 28px. Skeletons confirmed with delayed API responses (23 skeletons and `aria-busy` on the loading page). `impeccable detect --json --changed` — 0 findings. Rendered audit at 390/768/1440 in light and dark: 0 unnamed controls and no document overflow; remaining small controls are shared shell items outside this page. Screenshots and metrics under `artifacts/profile-toolbar/` and `artifacts/profile-audit-final/`. No commit or push was made.
+- **Decisions/open items:** wrapping was chosen over a horizontal scroller so filters stay visible on phones. The two shared-shell controls remain 32–34px and are tracked in the saved audit. The timing regression test now uses a 10s wall-clock guard because structural assertions already verify parallelism and a tight limit flaked when test assemblies run together.
+- **Commit message:**
+  ```
+  fix(profile): wrap activity filters and add loading skeletons
+
+  - let the activity toolbar wrap so the search field stays fully visible
+  - name category, date, custom range, export and search controls
+  - add structured profile and activity skeletons with aria-busy
+  - fix malformed CSS and enlarge date inputs; relax flaky timing guard
+  ```
+
+## 2026-12-07 — Task P: activity exports and row-size control
+
+- **Files changed:** `FMC.Shared/DTOs/ActivityReportRow.cs` (new), `FMC/FMC/Services/ReportService.cs`, `FMC/FMC/Components/Pages/Profile.razor`, `FMC.Application/Transactions/Queries/GetUserTransactionsQuery.cs`, `CODE_MAP.md`, `docs/DEVLOG.md`.
+- **Details:** PDF and XLS exports now use a dedicated `ActivityReportRow` model. Financial/All reports keep `# / Date / Cardholder / Card Number / Amount / Status`; the security report uses `# / Date / Detail / Type / Status` with no Amount. Card numbers still go through `FinanceUtils.MaskCard`, which keeps the first 6 and last 4 digits. The source transactions query now projects subscriber names and account numbers in two batched lookups, so the export no longer prints an empty cardholder or a fully masked number. File names changed from `Activity_<timestamp>` to `<user>_<Financial|Security|All>_<timestamp>`. The rows buttons now drive `MudTable.RowsPerPage` through binding and `SetRowsPerPage`, so desktop, custom pager and mobile cards share one page size.
+- **Verification:** build 0 errors / 0 warnings; tests 57 passed / 0 failed. Headless Chrome confirmed 10 → 25 rows and pager `1 of 15` → `1 of 6` after clicking 25. Exported files: `David_Rebancos_Financial_20261207_133744.xlsx/.pdf`, `David_Rebancos_Security_20261207_133747.xlsx/.pdf`, `David_Rebancos_All_20261207_133749.xlsx/.pdf`. XLS header check: financial `Date | Cardholder | Card Number | Amount | Status` with values such as `DCCO Multipurpose Cooperative | 636413******1009`; security `Date | Detail | Type | Status`. PDF files generated successfully with the same column rules (binary PDF text is font-encoded, so column values were checked in XLS and in source). No commit or push was made.
+- **Decisions/open items:** a dedicated activity report model avoids changing the shared transaction report used by other pages. When no category is selected the file uses `All`. Shared-shell touch targets remain outside this task's scope.
+- **Commit message:**
+  ```
+  fix(profile): correct activity exports and row-size control
+
+  - populate cardholder and card number in user transaction queries
+  - use Detail/Type/Status columns for security PDF and XLS exports
+  - name exports <user>_<filter>_<timestamp> and keep masked card digits
+  - make the 10/25/50 row buttons drive the desktop table
+  ```
+
+## 2026-12-07 — Task Q: activity IP column/export and Bulk Upload audit
+
+- **Files changed:** `FMC/FMC/Components/Pages/Profile.razor`, `FMC/FMC/Components/Pages/Profile.razor.css`, `FMC.Shared/DTOs/ActivityReportRow.cs`, `FMC/FMC/Services/ReportService.cs`, `CODE_MAP.md`, `docs/DEVLOG.md`.
+- **Details:** the Activity Session table now has an `IP ADDRESS` column directly after STATUS, rendered in Roboto Mono with `—` when missing, and each skeleton row gained the matching sixth placeholder. Phone activity cards show the IP for every entry (financial and security), not only rows without an amount. Financial audit events now carry `AuditLogDto.IpAddress` into `ActivityEntry`, so the column is meaningful beyond auth rows. `ActivityReportRow` gained `IpAddress`; XLS keeps its existing columns and appends `IP Address` (financial `Date | Cardholder | Card Number | Amount | Status | IP Address`, security `Date | Detail | Type | Status | IP Address`); PDF keeps the `#` column and appends `IP Address` as the last column in both modes, with `-` when missing. File names remain `<user>_<filter>_<timestamp>`. Task 3 was audit-only: `BulkUploadDialog.razor` was not changed.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` — 0 errors / 0 warnings; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` — 57 passed / 0 failed; `git diff --check` clean. Headless Chrome: desktop headers `TIMESTAMP | DETAIL | TYPE | STATUS | IP ADDRESS | AMOUNT` at 768/1440, IP cell computed font `"Roboto Mono", monospace`, no document overflow; skeletons confirmed at 5 rows × 6 cells with `aria-busy`; phone cards at 390 show IP in both FINANCIAL (`—` or `127.0.0.1 (Localhost)`) and SECURITY (`::1`) views. XLS headers read from downloaded files confirmed the appended `IP Address` column and preserved file names. Bulk Upload audit: all three steps rendered at 390/768/1440 in light and dark for Maker, with focus, long-content scroll and contrast measurements; SuperAdminApprover step 1 rendered under the same component. `impeccable detect --json --changed` — 0 findings. Snapshots/metrics under `artifacts/ip-column/`, `artifacts/activity-exports/`, `artifacts/bulk-upload-audit/` and `artifacts/impeccable-detect.json`. No commit or push was made.
+- **Decisions/open items:** XLS was left without a `#` column (existing behavior) while PDF keeps it; the request's column lists were read as the full report layout, with the explicit change being the appended IP column. UI uses an em dash for a missing IP and exports use a hyphen, matching each surface's existing placeholder convention. Bulk Upload findings are report-only: (P0 for that role) SuperAdminApprover has no Bulk Upload opener and the parse API is `[Authorize(Roles = "Maker,SuperAdmin")]`, returning 403 — step 1 was rendered via a temporary, fully reverted opener patch; (P1) success/primary token pairings fail 4.5:1 in light/dark; (P1) the opacity-0 file input is the first tab stop with no name or visible focus; (P1) the template link has no visible focus ring; (P2) link and Credit/Debit targets are below 44px; (P2) a hard-coded 1.2s `Task.Delay` slows every parse. Dev-only test batches were submitted (1 + 1 + 25 rows) to reach step 3. Audit score: 14/20 Good.
+- **Commit message:**
+  ```
+  feat(profile): surface activity IP in table, cards and exports
+
+  - add IP ADDRESS column after STATUS in Roboto Mono with skeleton cell
+  - show IP on every phone activity card, not just amount-less rows
+  - append IP Address to ActivityReportRow, XLS and PDF reports
+  - carry financial audit-log IPs into activity entries
+  ```
+
+## 2026-12-07 — Task R: bulk upload password, audit governance and all-or-nothing commit
+
+- **Files changed:** new `FMC.Shared/DTOs/BulkUploadAuditEventDto.cs`, `BulkUploadParseResultDto.cs`, `FMC.Application/Exceptions/BulkUploadExceptions.cs`, `FMC/FMC/Services/Api/BulkUploadParseException.cs`, `Documentation/bulk_upload_audit_governance.md`; modified `IExcelParserService.cs`, `IAuditService.cs`, `ICacheService.cs`, `RedisCacheService.cs`, `ExcelParserService.cs`, `AuditService.cs`, `FMC.Infrastructure.csproj`, `ExcelController.cs`, `AuditController.cs`, `OrganizationsController.cs`, `SystemController.cs`, `SubmitBulkTransactionCommand(.cs + Handler)`, `BulkTransactionRequestDto.cs`, `AuthenticationHeaderHandler.cs`, `BulkUploadDialog.razor`, `BulkUploadManager.razor`, `EditBulkRowDialog.razor`, `BulkUploadStateService.cs`, `OrganizationApiService.cs`, `AuditExplorer.razor`, `AuditDetailDialog.razor`, `Transactions.razor`, `PendingRequests.razor`, `FmcApiFactory.cs`, `AuthorizationTests.cs`, `TransactionsTests.cs`, `Documentation/maker_bulk_upload_feature.md`, `CODE_MAP.md`, `docs/DEVLOG.md`.
+- **Details:** password-protected workbooks prompt for the file password in the dialog (3 attempts, password never stored); NPOI decrypts the OLE container and ClosedXML still parses rows; API enforces 5 MB / 10,000 rows and returns machine-readable 422 codes. Upload metadata (file name, SHA-256, size, counts, password flag, uploader, IP, device) is written to `AuditLog.Details` only — no file bytes. Row add/edit/remove/revalidate each emit a per-change event before the in-memory mutation, all chained by `UploadCorrelationId` (also `Transaction.BatchId`). Commit is all-or-nothing in both UIs and the API; `BATCH_SUBMIT_BLOCKED` is recorded. Audit Explorer is limited to SuperAdmin/SuperAdminApprover with an `UPLOADS` filter; org users see an org-scoped upload-history panel and a "Source upload" link on Transactions; auth-logs are now user-scoped for non-admins; audit cache is invalidated on writes. SuperAdminApprover now has an opener and API access, uploading into their own org; they also got maintenance-history access. "Discard" in the edit dialog now restores the original row.
+- **Verification:** build 0 warnings / 0 errors; tests 57 passed / 0 failed (2 authorization/component tests updated for the new role rules); `git diff --check` clean. Browser: encrypted upload shows the password panel; wrong password shows the inline error; a file with one invalid row disables Submit with the reason text; manager Upload History renders; SuperAdminApprover opener and step 2 work. Snapshots under `artifacts/bulk-governance/`.
+- **Decisions/open items:** metadata only was confirmed; per-change events and SuperAdminApprover access were confirmed. NPOI's transitive ImageSharp advisory warnings are suppressed because that drawing code path is unused. The locally generated encrypted workbook was invalid for both EPPlus and NPOI, so the successful-unlock branch could not be verified — re-test with a workbook encrypted by Excel itself. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(bulk-upload): govern uploads with password and forensic audit trail
+
+  - prompt for workbook password and keep the file only until unlocked
+  - record upload metadata and per-row edits/removes in AuditLog
+  - enforce all-or-nothing commits in UI and API
+  - restrict full audit to admins; org users see scoped upload history
+  ```
+
+## 2026-12-07 — Task S: restore org-user dashboard and upload access
+
+- **Files changed:** `FMC.Api/Controllers/AuditController.cs`, `FMC.Api/Controllers/ExcelController.cs`, `FMC.Api/Controllers/OrganizationsController.cs`, `FMC/FMC/Components/Pages/PendingRequests.razor`, `FMC.Tests.Api/AuthorizationTests.cs`, `Documentation/bulk_upload_audit_governance.md`, `docs/DEVLOG.md`.
+- **Details:** restored organization-role access to `GET api/audit/logs` and `POST api/audit/search` with server-side tenant forcing (own org only; admins keep all tenants) while keeping the Audit Explorer page admin-only. `auth-logs` remains self-scoped for non-admins. Bulk upload endpoints now resolve the target organization from the authenticated user record via `IApplicationDbContext.Users` keyed by `ClaimTypes.NameIdentifier` instead of trusting the route value or inbound claim; a missing organization returns a clear 400. Applied to parse, validate, audit-event, upload-history and bulk submit. The Bulk Upload button is hidden when `_orgId` is empty; SuperAdmin falls back to the first organization when no claim exists.
+- **Verification:** build 0 warnings / 0 errors; tests 57 passed / 0 failed; `git diff --check` clean. Browser re-check as david (Maker): no "Dashboard Load Failed", zero 403 responses, Bulk Upload opener present, and the valid workbook reached step 2 with 1 VALID row.
+- **Decisions/open items:** the earlier blanket admin-only role restriction on audit data endpoints was too broad — the page stays admin-only while the data endpoint is org-scoped. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(bulk-upload): restore org-scoped audit reads and upload access
+
+  - let org roles read their own audit history for the dashboard
+  - resolve upload organization from the user record, not the route
+  - hide bulk upload when organization context is missing
+  ```

@@ -1,5 +1,9 @@
+using FMC.Application.Exceptions;
 using FMC.Application.Interfaces;
+using FMC.Shared.Auth;
 using FMC.Shared.DTOs;
+using FMC.Shared.DTOs.Admin;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -14,38 +18,167 @@ namespace FMC.Api.Controllers;
 
 [ApiController]
 [Route("api/excel")]
-[Authorize(Roles = "Maker,SuperAdmin")]
+[Authorize]
 public class ExcelController : ControllerBase
 {
+    private const long MaxUploadBytes = 5 * 1024 * 1024;
     private readonly IExcelParserService _parser;
     private readonly IApplicationDbContext _context;
+    private readonly IAuditService _auditService;
 
-    public ExcelController(IExcelParserService parser, IApplicationDbContext context)
+    public ExcelController(IExcelParserService parser, IApplicationDbContext context, IAuditService auditService)
     {
         _parser = parser;
         _context = context;
+        _auditService = auditService;
     }
 
     [HttpPost("parse-cardholders/{organizationId:guid}")]
-    public async Task<IActionResult> ParseCardholders(Guid organizationId, IFormFile file, CancellationToken ct)
+    [Authorize(Roles = Roles.Maker + "," + Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
+    public async Task<IActionResult> ParseCardholders(
+        Guid organizationId,
+        IFormFile file,
+        [FromForm] string? password,
+        [FromForm] string? uploadCorrelationId,
+        CancellationToken ct)
     {
+        var resolvedOrg = await ResolveOrganizationAsync(organizationId);
+        if (resolvedOrg == null || resolvedOrg == Guid.Empty)
+            return BadRequest(new { error = "Organization context missing for this user." });
+        organizationId = resolvedOrg.Value;
         if (file == null || file.Length == 0)
             return BadRequest("No file provided.");
-
+        if (file.Length > MaxUploadBytes)
+            return BadRequest("The file exceeds the 5 MB limit.");
         if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
             return BadRequest("Only .xlsx files are supported.");
 
-        using var stream = file.OpenReadStream();
-        var rows = await _parser.ParseCardholdersAsync(stream, organizationId, ct);
-        
-        return Ok(rows);
+        Guid correlationId = Guid.TryParse(uploadCorrelationId, out var parsedCorrelation) ? parsedCorrelation : Guid.NewGuid();
+        byte[] bytes;
+        using (var source = file.OpenReadStream())
+        using (var buffer = new MemoryStream())
+        {
+            await source.CopyToAsync(buffer, ct);
+            bytes = buffer.ToArray();
+        }
+
+        var sha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        string? failureStatus = null;
+
+        try
+        {
+            using var stream = new MemoryStream(bytes);
+            var rows = await _parser.ParseCardholdersAsync(stream, organizationId, password, ct);
+            if (rows.Count > 10_000) return BadRequest("A batch cannot exceed 10,000 rows.");
+
+            await RecordUploadEvent(organizationId, correlationId, file.FileName, bytes.Length, sha256,
+                rows.Count, rows.Count(r => r.ValidationError == null), rows.Count(r => r.ValidationError != null),
+                !string.IsNullOrEmpty(password), "Parsed", rows.Where(r => r.ValidationError == null).Sum(r => r.Amount));
+
+            return Ok(new BulkUploadParseResultDto
+            {
+                Rows = rows,
+                UploadCorrelationId = correlationId,
+                FileName = file.FileName,
+                Sha256 = sha256,
+                FileSizeBytes = bytes.Length
+            });
+        }
+        catch (WorkbookPasswordRequiredException ex)
+        {
+            failureStatus = "PasswordRequired";
+            await RecordUploadEvent(organizationId, correlationId, file.FileName, bytes.Length, sha256, 0, 0, 0, true, failureStatus, null);
+            return UnprocessableEntity(new { errorCode = "PASSWORD_REQUIRED", message = ex.Message, uploadCorrelationId = correlationId.ToString() });
+        }
+        catch (InvalidWorkbookPasswordException ex)
+        {
+            failureStatus = "InvalidPassword";
+            await _auditService.RecordBulkUploadEventAsync(new BulkUploadAuditEventDto
+            {
+                UploadCorrelationId = correlationId, OrganizationId = organizationId,
+                EventType = "BULK_FILE_UNLOCK_FAILED", FileName = file.FileName, Sha256 = sha256,
+                FileSizeBytes = bytes.Length, PasswordProtected = true, Status = failureStatus
+            });
+            return UnprocessableEntity(new { errorCode = "INVALID_PASSWORD", message = ex.Message, uploadCorrelationId = correlationId.ToString() });
+        }
+    }
+
+    [HttpPost("audit-event")]
+    [Authorize(Roles = Roles.Maker + "," + Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
+    public async Task<IActionResult> RecordAuditEvent([FromBody] BulkUploadAuditEventDto bulkEvent, CancellationToken ct)
+    {
+        var resolvedEventOrg = await ResolveOrganizationAsync(bulkEvent.OrganizationId);
+        if (resolvedEventOrg == null || resolvedEventOrg == Guid.Empty)
+            return BadRequest(new { error = "Organization context missing for this user." });
+        bulkEvent.OrganizationId = resolvedEventOrg.Value;
+        var allowed = new[] { "BULK_ROW_ADDED", "BULK_ROW_EDITED", "BULK_ROW_REMOVED", "BULK_ROW_REVALIDATED" };
+        if (!allowed.Contains(bulkEvent.EventType)) return BadRequest("Unsupported bulk upload event type.");
+        await _auditService.RecordBulkUploadEventAsync(bulkEvent);
+        return Ok();
+    }
+
+    [HttpGet("upload-history")]
+    [Authorize]
+    public async Task<IActionResult> UploadHistory([FromQuery] int count = 50, [FromQuery] Guid? organizationId = null)
+    {
+        var resolvedOrg = await ResolveOrganizationAsync(organizationId ?? Guid.Empty);
+        if (resolvedOrg == null || resolvedOrg == Guid.Empty)
+            return BadRequest(new { error = "Organization context missing for this user." });
+        var query = new AuditLogQueryDto { Action = "BULK_", PageSize = Math.Clamp(count, 1, 200), TenantId = resolvedOrg.Value.ToString() };
+        var result = await _auditService.SearchLogsAsync(query);
+        return Ok(result.Items);
+    }
+
+    /// <summary>
+    /// Resolves the organization from the authenticated user record rather than trusting the
+    /// route value or the inbound claim type. SuperAdmin may target any organization.
+    /// </summary>
+    private async Task<Guid?> ResolveOrganizationAsync(Guid requested)
+    {
+        if (User.IsInRole(Roles.SuperAdmin))
+            return requested != Guid.Empty ? requested : ParseOrganizationClaim();
+
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return null;
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        return user?.OrganizationId;
+    }
+
+    private Guid? ParseOrganizationClaim()
+    {
+        var value = User.FindFirst("OrganizationId")?.Value;
+        return Guid.TryParse(value, out var id) ? id : null;
+    }
+
+    private Task RecordUploadEvent(Guid organizationId, Guid correlationId, string fileName, long size, string sha256,
+        int rowCount, int validCount, int invalidCount, bool passwordProtected, string status, decimal? amount)
+    {
+        return _auditService.RecordBulkUploadEventAsync(new BulkUploadAuditEventDto
+        {
+            UploadCorrelationId = correlationId,
+            OrganizationId = organizationId,
+            EventType = "BULK_FILE_UPLOADED",
+            FileName = fileName,
+            Sha256 = sha256,
+            FileSizeBytes = size,
+            RowCount = rowCount,
+            ValidCount = validCount,
+            InvalidCount = invalidCount,
+            PasswordProtected = passwordProtected,
+            Status = status,
+            Amount = amount
+        });
     }
 
     [HttpPost("validate-rows/{organizationId:guid}")]
+    [Authorize(Roles = Roles.Maker + "," + Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
     public async Task<IActionResult> ValidateRows(Guid organizationId, [FromBody] List<BulkTransactionRowDto> rows, CancellationToken ct)
     {
         if (rows == null) return BadRequest("No rows provided.");
-        var updatedRows = await _parser.ValidateRowsAsync(rows, organizationId, ct);
+        var resolvedOrg = await ResolveOrganizationAsync(organizationId);
+        if (resolvedOrg == null || resolvedOrg == Guid.Empty)
+            return BadRequest(new { error = "Organization context missing for this user." });
+        var updatedRows = await _parser.ValidateRowsAsync(rows, resolvedOrg.Value, ct);
         return Ok(updatedRows);
     }
 
@@ -85,6 +218,7 @@ public class ExcelController : ControllerBase
     }
 
     [HttpPost("fix-ids")]
+    [Authorize(Roles = Roles.SuperAdmin)]
     public async Task<IActionResult> FixIds(CancellationToken ct)
     {
         var cardholders = await _context.Cardholders.IgnoreQueryFilters().ToListAsync(ct);

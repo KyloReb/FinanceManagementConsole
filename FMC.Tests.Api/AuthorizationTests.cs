@@ -59,7 +59,7 @@ public sealed class AuthorizationTests : IDisposable
 
         var response = await client.GetAsync("/api/audit/logs");
 
-        // An allowed role reaches the action; it must not be challenged as 401.
+        // An org user reaches the action; tenant scoping is applied server-side.
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);

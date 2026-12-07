@@ -3,6 +3,7 @@ using FMC.Shared.Auth;
 using FMC.Shared.DTOs.Organization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FMC.Api.Controllers;
 
@@ -20,15 +21,18 @@ public class OrganizationsController : ControllerBase
     private readonly FMC.Application.Interfaces.IOrganizationService _organizationService;
     private readonly MediatR.IMediator _mediator;
     private readonly ILogger<OrganizationsController> _logger;
+    private readonly IApplicationDbContext _context;
 
     public OrganizationsController(
         FMC.Application.Interfaces.IOrganizationService organizationService,
         MediatR.IMediator mediator,
-        ILogger<OrganizationsController> logger)
+        ILogger<OrganizationsController> logger,
+        IApplicationDbContext context)
     {
         _organizationService = organizationService;
         _mediator = mediator;
         _logger = logger;
+        _context = context;
     }
 
     /// <summary>
@@ -238,11 +242,21 @@ public class OrganizationsController : ControllerBase
     /// Maker Endpoint: Submits a batch of transaction requests parsed from Excel.
     /// </summary>
     [HttpPost("{id:guid}/transactions/bulk")]
-    [Authorize(Roles = Roles.Maker + "," + Roles.SuperAdmin)]
+    [Authorize(Roles = Roles.Maker + "," + Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
     public async Task<ActionResult<FMC.Shared.DTOs.BulkUploadResultDto>> BulkSubmitTransactions(Guid id, [FromBody] FMC.Shared.DTOs.BulkTransactionRequestDto request, CancellationToken ct)
     {
         var makerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "System";
         var makerName = User.Identity?.Name ?? "Unknown Maker";
+
+        // Makers and SuperAdminApprovers may only submit into their own organization,
+        // resolved from the user record instead of the inbound claim/route value.
+        if (!User.IsInRole(Roles.SuperAdmin))
+        {
+            var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId)) return Forbid();
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+            if (user?.OrganizationId == null || user.OrganizationId != id) return Forbid();
+        }
 
         var command = new FMC.Application.Transactions.Commands.SubmitBulkTransactionCommand(
             id, 
@@ -250,7 +264,8 @@ public class OrganizationsController : ControllerBase
             makerName, 
             request.IsCredit, 
             request.Rows,
-            request.BatchIdempotencyKey);
+            request.BatchIdempotencyKey,
+            request.UploadCorrelationId);
 
         var result = await _mediator.Send(command, ct);
         return Ok(result);

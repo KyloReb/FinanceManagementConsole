@@ -34,6 +34,9 @@
                            Class="fmc-enterprise-btn">New Credit</MudButton>
                 <MudButton Variant="Variant.Filled" Color="Color.Surface" StartIcon="@Icons.Material.Filled.Remove" OnClick="@(() => OpenUserSelectionAsync(isCredit: false))"
                            Class="fmc-enterprise-btn secondary">New Debit</MudButton>
+            }
+            @if ((_isMaker || _isSuperAdmin || _isSuperAdminApprover) && _orgId != Guid.Empty)
+            {
                 <MudButton Variant="Variant.Filled" Color="Color.Info" StartIcon="@Icons.Material.Filled.FileUpload" OnClick="OpenBulkUploadAsync"
                            Class="fmc-enterprise-btn info">Bulk Upload</MudButton>
             }
@@ -1556,6 +1559,11 @@
                 var orgs = await OrgService.GetOrganizationsAsync();
                 // Match Home: the mother account is infrastructure, not a tenant ledger.
                 _orgs = orgs.Where(o => o.Name != "Nationlink/Infoserve Inc." && o.Name != "Nationlink/ Infoserve Inc.").ToList();
+                // SuperAdminApprover works inside their own organization; no cross-tenant picker.
+                // SuperAdmin uses their own org claim when present, otherwise the first available org.
+                var ownOrg = user.FindFirst("OrganizationId")?.Value;
+                if (Guid.TryParse(ownOrg, out var ownId)) _orgId = ownId;
+                else if (_isSuperAdmin && _orgs.Any()) _orgId = _orgs.First().Id;
                 if (_orgs.Any())
                     await LoadTabDataAsync(_activeIndex);
                 else

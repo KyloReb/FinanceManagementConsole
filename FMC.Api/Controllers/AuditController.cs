@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FMC.Api.Controllers;
 
-[Authorize(Roles = Roles.SuperAdmin + "," + Roles.CEO + "," + Roles.Maker + "," + Roles.Approver + "," + Roles.SuperAdminApprover)]
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class AuditController : ControllerBase
@@ -21,26 +21,26 @@ public class AuditController : ControllerBase
     [HttpGet("auth-logs")]
     public async Task<ActionResult<List<AuditLogDto>>> GetAuthLogs()
     {
-        return Ok(await _auditService.GetAuthLogsAsync());
+        // Profile activity is personal for organization users; admin roles keep global history.
+        var isAdmin = User.IsInRole(Roles.SuperAdmin) || User.IsInRole(Roles.SuperAdminApprover);
+        if (isAdmin) return Ok(await _auditService.GetAuthLogsAsync());
+
+        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Forbid();
+        return Ok(await _auditService.GetAuthLogsForUserAsync(userId));
     }
 
     [HttpGet("logs")]
     public async Task<ActionResult<List<AuditLogDto>>> GetRecentLogs([FromQuery] int count = 20, [FromQuery] string? category = null, [FromQuery] string? tenantId = null)
     {
-        // Security: Non-SuperAdmins and non-SuperAdminApprovers can only see their own organization logs
+        // Organization users can only read their own organization's audit history.
+        // SuperAdmin and SuperAdminApprover keep cross-tenant visibility.
         if (!User.IsInRole(Roles.SuperAdmin) && !User.IsInRole(Roles.SuperAdminApprover))
         {
             var userOrgClaim = User.FindFirst("OrganizationId")?.Value;
-            if (!string.IsNullOrEmpty(userOrgClaim))
-            {
-                tenantId = userOrgClaim;
-            }
-            else
-            {
-                return Forbid();
-            }
+            if (!string.IsNullOrEmpty(userOrgClaim)) tenantId = userOrgClaim;
+            else return Forbid();
         }
-
         return Ok(await _auditService.GetRecentLogsAsync(count, category, tenantId));
     }
 
@@ -50,14 +50,8 @@ public class AuditController : ControllerBase
         if (!User.IsInRole(Roles.SuperAdmin) && !User.IsInRole(Roles.SuperAdminApprover))
         {
             var userOrgClaim = User.FindFirst("OrganizationId")?.Value;
-            if (!string.IsNullOrEmpty(userOrgClaim))
-            {
-                query.TenantId = userOrgClaim;
-            }
-            else
-            {
-                return Forbid();
-            }
+            if (!string.IsNullOrEmpty(userOrgClaim)) query.TenantId = userOrgClaim;
+            else return Forbid();
         }
         return Ok(await _auditService.SearchLogsAsync(query));
     }

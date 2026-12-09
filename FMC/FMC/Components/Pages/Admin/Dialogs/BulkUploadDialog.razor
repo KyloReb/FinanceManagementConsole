@@ -704,7 +704,7 @@
             await stream.CopyToAsync(ms);
             ms.Position = 0;
 
-            var result = await OrgService.ParseExcelCardholderFileAsync(OrgId, ms, password, _uploadCorrelationId);
+            var result = await OrgService.ParseExcelCardholderFileAsync(OrgId, ms, password, _uploadCorrelationId, file.Name);
             _rows = result.Rows;
             _uploadMeta = result;
             _uploadCorrelationId = result.UploadCorrelationId;

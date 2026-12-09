@@ -463,3 +463,65 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - disable Cancel while saving and Edit while busy
   - force an initial render so fast API calls still show progress
   ```
+
+## 2026-12-09 — Task 12: modern ledger table and grouped, filterable upload history
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/BulkUploadDialog.razor`, `FMC/FMC/FMC/Services/Api/OrganizationApiService.cs`, `FMC.Shared/DTOs/Admin/AuditLogDto.cs`, `FMC.Infrastructure/Services/AuditService.cs`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** source audit of the manager table found a stock MudBlazor table (no Glass Vault table system), no phone card view (horizontal scroll only), tooltip-only validation errors, hardcoded radii/shadow, no ledger row bar, repeated "Resolved Cardholder" filler and default search/pager. Replaced `MudTable` with a semantic `<table>`: `scope="col"` headers with `aria-sort` and client-side sorting, 64px rows, 8% indigo hover, 3px credit/debit bar, tinted mono card chips, tinted bordered status chips, visible ERROR detail rows, tokenized pill search and 44px pager. Added a ≤768px card list using the same row data and inline controls. Upload history gained Pending Requests-style date pills (ALL/7D/1M/3M/1Y), custom start/end dates, a search pill, and a grouped tree per `UploadCorrelationId` (`EntityId` added to `AuditLogDto` and mapped in `SearchLogsAsync`): parent shows real file name/time/uploader/change count, children show `HH:mm:ss` and FROM → TO lines parsed from `RowBefore`/`RowAfter` (amount delta chip, masked card), with malformed JSON falling back to raw text. Fixed the constant `upload.xlsx`: the multipart filename now comes from `IBrowserFile.Name` via `ParseExcelCardholderFileAsync(..., fileName)`.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed; `git diff --check` clean apart from pre-existing CRLF warnings; `impeccable detect --json --changed` → `[]`. Headless Chrome at 1440: one custom table, zero MudBlazor tables, aria-sort on the active header, 3px green bar, 10 rows and `1 of 3` pager, search/sort/pager all worked; edit + save produced 24/24 rows and history `ROW #1 · AMOUNT ₱1,500.00 → ₱2,000.00` plus `ROW #2 · REMOVED`; history parent showed `bulk-25.xlsx` with child `HH:mm:ss` timestamps and a working search/date toolbar. At 390 the table is hidden, 10 cards render, no document overflow; zero console errors/403s. Screenshots under `artifacts/task12/` (gitignored).
+- **Decisions/open items:** the card tree shows one level (upload → its changes), not a deeper hierarchy; expanded groups persist across filter changes, and custom dates override the quick pills. History date filters compare local calendar days. FROM → TO diffs only list changed fields, so unchanged values stay quiet. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(bulk-upload): modernize ledger table and group upload history
+
+  - replace MudTable with a tokenized semantic table and phone card list
+  - add history date filters, search and per-upload change groups
+  - show FROM -> TO row diffs with child timestamps
+  - use the real workbook filename in upload audit events
+  ```
+
+## 2026-12-09 — Task 13: ledger hint row and history paging/toolbar polish
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** added a trailing hint row to the custom allocation ledger (and matching phone-card hint): it reads "Showing 1–10 of 25 — more rows on the next page" while more pages remain and "End of batch — all 25 row(s) shown" on the last page. Upload history now pages grouped uploads at 10 by default (10/25/50 options, 44px pager, mono page count), the Refresh control is an icon-only 44px button placed after the start/end date inputs, and the history search pill fills the remaining toolbar width. The allocation ledger search pill also drops its old 380px cap so it consumes the free space in the full-width layout.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed. Headless Chrome at 1440: first page hint `Showing 1–10 of 25 — more rows on the next page`, last page `End of batch — all 25 row(s) shown`; ledger search 1078px inside a 1118px toolbar; history rendered 10 groups with pager `1 of 3`, next page changed to `2 of 3`; toolbar order was date pills → custom dates → 44px icon-only refresh → search pill (502px of 1078px). Zero console errors. Screenshots under `artifacts/task13/` (gitignored).
+- **Decisions/open items:** page size applies to upload groups (parents), not child change rows; filter/refresh changes reset history to page 1. No commit or push was made.
+- **Commit message:**
+  ```
+  polish(bulk-upload): page history and add ledger end hint
+
+  - show next-page/end-of-batch hint on the last ledger row
+  - page upload history at 10 groups with a compact pager
+  - make refresh icon-only and let search pills fill the toolbar
+  ```
+
+## 2026-12-09 — Task 14: ledger alignment and unified palette
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the ledger got a `<colgroup>` whose percentages sum to 100% (5% / 27% / 24% / 22% / 22%; 5% / 23% / 22% / 20% / 23% / 7% in edit mode), so the # column is now genuinely narrow instead of absorbing leftover width. CARD IDENTITY was renamed CARD NUMBER and both it and VALIDATION are header- and cell-centered (amount stays right-aligned). The ledger hint row is centered and Upload History gained its own centered "Showing 1–10 of N uploads… / End of history…" hint. A single token palette (`--fmc-accent`, `--fmc-ink`, `--fmc-line`, `--fmc-soft`, `--fmc-ok/bad/warn`) now drives the status pill, table header/hover, chips, diff inks and history hover instead of scattered literal colors — staying inside DESIGN.md's indigo + status-ink system.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed. Headless Chrome at 1440: header widths `# 56 / SUBSCRIBER 302 / CARD NUMBER 268 / AMOUNT 246 / VALIDATION 246`, card and validation headers/cells centered, amount right, both hints centered with correct copy, tinted header/chip backgrounds from the theme palette; at 390 no document overflow and the card hint stayed centered. Zero console errors. Screenshots under `artifacts/task14/` (gitignored).
+- **Decisions/open items:** a fixed 56px col was ignored by the fixed-layout table (the leftover went to that column), so widths are now percentages that total 100%; the # column is 56px at a 1120px container and scales down gracefully on narrower viewports. No commit or push was made.
+- **Commit message:**
+  ```
+  style(bulk-upload): align ledger columns and unify the palette
+
+  - size columns with a full-width colgroup and narrow the # column
+  - rename CARD NUMBER and center it with VALIDATION
+  - center both ledger and history hints
+  - drive all manager colors from one token palette
+  ```
+
+## 2026-12-09 — Task 15: full-page outcome and rejection overlays
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor`, `FMC/FMC/Components/Dashboard/MakerDashboard.razor`, `FMC/FMC/wwwroot/js/a11y.js`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the REQUEST WITHDRAWN / error outcomes in `PendingDetailDialog` moved from an in-dialog overlay into a full-page Glass Vault `alertdialog` with the action centered directly below the text; the normal dialog actions are hidden while an outcome is shown. The dialog keeps an identity CSS transform, which made `position:fixed` size to the dialog, so the overlay is moved to `document.body` in `OnAfterRenderAsync` via the new `fmcMoveToBody` helper in `a11y.js`. Maker Dashboard's batch rejection prompt is no longer a small `MudMessageBox`: it is a full-page REJECT BATCH card ("This will reject the entire batch and all its transactions. This action is permanent and cannot be undone.") with centered Go Back / Confirm Reject buttons, resolved through a `TaskCompletionSource<bool>` so the flow stays awaitable. Both use the shared `.fmc-page-*-overlay` / `.fmc-overlay-*` classes with local token aliases.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed; `git diff --check` clean apart from pre-existing CRLF warnings. Headless Chrome: after cancelling an own request, the overlay rendered `REQUEST WITHDRAWN` / "Transaction has been removed.", `role=alertdialog`, Done below the text and horizontally centered, zero normal dialog actions; before the portal fix its rect was 600×749 inside the dialog, after it was 1440×900 covering the viewport. Injected DOM check confirmed both the detail overlay and dashboard rejection overlay compute `position:fixed`, `z-index:9999`, blur and full-viewport size. Screenshots under `artifacts/task15/` (gitignored).
+- **Decisions/open items:** the reject confirmation was verified through the shared overlay CSS and DOM geometry rather than an end-to-end click, because no pending batch remained to reject after earlier verification runs; the code path itself is unchanged apart from replacing the message box. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: promote outcome and rejection prompts to full-page overlays
+
+  - make withdrawal outcomes cover the page with a centered Done action
+  - portal fixed overlays out of the transformed dialog
+  - replace batch reject message box with a full-page confirmation card
+  ```

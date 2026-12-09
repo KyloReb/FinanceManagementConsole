@@ -577,6 +577,26 @@
         </div>
     }
 
+    @if (_showRejectConfirm)
+    {
+        <div class="fmc-page-error-overlay fmc-dashboard-overlay" role="alertdialog" aria-modal="true"
+             aria-label="Reject batch" aria-describedby="fmc-reject-confirm-subtext">
+            <div class="fmc-page-error-inner">
+                <div class="fmc-page-error-icon">
+                    <MudIcon Icon="@Icons.Material.Filled.Cancel" Style="font-size: 2.5rem; color: inherit;" />
+                </div>
+                <MudText Typo="Typo.h5" Class="fmc-overlay-title error">REJECT BATCH</MudText>
+                <div id="fmc-reject-confirm-subtext" class="fmc-overlay-subtext">
+                    This will reject the <b>entire batch</b> and all its transactions. This action is permanent and cannot be undone.
+                </div>
+                <div class="fmc-overlay-actions">
+                    <MudButton Variant="Variant.Outlined" Class="fmc-overlay-cancel" OnClick="CancelRejectBatch">Go Back</MudButton>
+                    <MudButton Variant="Variant.Filled" Class="fmc-overlay-action error" OnClick="ConfirmRejectBatch">Confirm Reject</MudButton>
+                </div>
+            </div>
+        </div>
+    }
+
     @if (_showErrorOverlay)
     {
         <div class="fmc-page-error-overlay" role="alertdialog" aria-modal="true"
@@ -629,6 +649,8 @@
     private bool _showSuccessOverlay;
     private string _successTitle = "";
     private string _successSubtext = "";
+    private bool _showRejectConfirm;
+    private TaskCompletionSource<bool>? _rejectConfirmTcs;
 
     // Overlay accessibility: focus is moved into the alertdialog on open and returned
     // to the dashboard root when it closes.
@@ -924,18 +946,11 @@
         }
         else
         {
-            string batchRejectMarkup = @"
-                <div class='d-flex flex-column align-center text-center pt-6 pb-2 px-2'>
-                    <div class='mb-4' style='background: rgba(239,68,68,0.1); border-radius: 50%; width:72px; height:72px; display:flex; align-items:center; justify-content:center; box-shadow: 0 0 20px rgba(239,68,68,0.2);'>
-                        <svg style='width:36px;height:36px;color:#ef4444;' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle><line x1='15' y1='9' x2='9' y2='15'></line><line x1='9' y1='9' x2='15' y2='15'></line></svg>
-                    </div>
-                    <h3 style='font-weight:900;letter-spacing:0.05em;font-size:1.1rem;color:var(--mud-palette-text-primary);margin-bottom:8px;'>REJECT BATCH</h3>
-                    <p style='color:var(--mud-palette-text-secondary);font-size:0.85rem;line-height:1.6;max-width:280px;'>This will reject the <b>entire batch</b> and all its transactions. This action is permanent and cannot be undone.</p>
-                </div>
-            ";
-            var rejectOptions = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, NoHeader = true };
-            bool? result = await DialogService.ShowMessageBoxAsync(title: default, markupMessage: new MarkupString(batchRejectMarkup), yesText: "Confirm Reject", cancelText: "Go Back", options: rejectOptions);
-            if (result != true) return;
+            // Full-page confirmation instead of a small message box.
+            _rejectConfirmTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _showRejectConfirm = true;
+            StateHasChanged();
+            if (!await _rejectConfirmTcs.Task) return;
         }
 
         try
@@ -1012,6 +1027,22 @@
         _successSubtext = subtext;
         _showSuccessOverlay = true;
         _focusOverlayAction = true;
+        StateHasChanged();
+    }
+
+    private void ConfirmRejectBatch()
+    {
+        _showRejectConfirm = false;
+        _rejectConfirmTcs?.TrySetResult(true);
+        _rejectConfirmTcs = null;
+        StateHasChanged();
+    }
+
+    private void CancelRejectBatch()
+    {
+        _showRejectConfirm = false;
+        _rejectConfirmTcs?.TrySetResult(false);
+        _rejectConfirmTcs = null;
         StateHasChanged();
     }
 
@@ -1116,5 +1147,24 @@
     .fmc-page-success-icon {
         background: rgba(67, 160, 71, 0.12);
         box-shadow: 0 0 40px rgba(67, 160, 71, 0.3);
+    }
+
+    /* Shared Glass Vault confirmation/outcome card language. */
+    .fmc-dashboard-overlay {
+        --fmc-ink-success: var(--mud-palette-success);
+        --fmc-ink-error: var(--mud-palette-error);
+        --fmc-font-premium: 'Outfit', 'Inter', system-ui, sans-serif;
+        background: rgba(0, 0, 0, 0.6);
+    }
+    .fmc-dashboard-overlay .fmc-overlay-subtext {
+        max-width: 380px; text-align: center; line-height: 1.6;
+        font-size: 0.95rem; color: var(--mud-palette-text-secondary);
+    }
+    .fmc-overlay-actions { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+    .fmc-overlay-cancel {
+        min-width: 140px; min-height: 44px; border-radius: var(--fmc-radius-sm);
+        font-family: var(--fmc-font-premium); font-weight: 700; text-transform: none;
+        border-color: var(--mud-palette-divider) !important; color: var(--mud-palette-text-primary) !important;
+        background: transparent !important; box-shadow: none !important;
     }
 </style>

@@ -277,12 +277,12 @@ public class OrganizationApiService
     }
 
     /// <summary>Uploads a workbook and returns parsed rows plus upload metadata.</summary>
-    public async Task<BulkUploadParseResultDto> ParseExcelCardholderFileAsync(Guid orgId, Stream fileStream, string? password = null, Guid? correlationId = null)
+    public async Task<BulkUploadParseResultDto> ParseExcelCardholderFileAsync(Guid orgId, Stream fileStream, string? password = null, Guid? correlationId = null, string? fileName = null)
     {
         using var content = new MultipartFormDataContent();
         var streamContent = new StreamContent(fileStream);
         streamContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        content.Add(streamContent, "file", "upload.xlsx");
+        content.Add(streamContent, "file", string.IsNullOrWhiteSpace(fileName) ? "upload.xlsx" : Path.GetFileName(fileName));
         content.Add(new StringContent(password ?? string.Empty), "password");
         content.Add(new StringContent(correlationId?.ToString() ?? string.Empty), "uploadCorrelationId");
 

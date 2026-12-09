@@ -8,3 +8,9 @@ window.fmcLabelMenuActivators = function () {
         el.setAttribute('aria-label', labelled ? labelled.getAttribute('aria-label') : 'Open menu');
     });
 };
+
+// Move a fixed overlay out of an animated dialog (whose transform would otherwise
+// become the containing block) so it truly covers the viewport.
+window.fmcMoveToBody = function (el) {
+    if (el && el.parentElement !== document.body) document.body.appendChild(el);
+};

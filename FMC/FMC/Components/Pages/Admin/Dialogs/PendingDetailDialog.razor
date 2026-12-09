@@ -10,7 +10,7 @@
 @inject FMC.Services.IReportService ReportService
 @inject FMC.Services.ThemeService ThemeService
 
-<MudDialog Class="fmc-detail-dialog">
+<MudDialog Class="@DialogClass">
     <TitleContent>
         <div class="d-flex align-center gap-2">
             <MudIcon Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Info" aria-hidden="true" />
@@ -399,27 +399,35 @@
             }
         </div>
 
-        <!-- ════ Success Overlay ════ -->
+        <!-- ════ Full-page outcome overlays ════ -->
         @if (_showSuccessOverlay)
         {
-            <div class="fmc-success-overlay @(_isRejection ? "rejected" : "")">
-                <div class="fmc-success-icon-container">
-                    <MudIcon Icon="@(_isRejection ? Icons.Material.Filled.Gavel : Icons.Material.Filled.Verified)" Class="fmc-success-icon" />
+            <div @ref="_outcomeOverlayRef" class="fmc-page-success-overlay fmc-detail-overlay" role="alertdialog" aria-modal="true"
+                 aria-label="@_successMessage" aria-describedby="fmc-detail-success-subtext">
+                <div class="fmc-page-success-inner">
+                    <div class="fmc-page-success-icon">
+                        <MudIcon Icon="@(_isRejection ? Icons.Material.Filled.Gavel : (_successMessage == "REQUEST WITHDRAWN" ? Icons.Material.Filled.RemoveCircle : Icons.Material.Filled.Verified))" Style="font-size: 2.5rem; color: inherit;" />
+                    </div>
+                    <MudText Typo="Typo.h5" Class="fmc-overlay-title success">@_successMessage</MudText>
+                    <div id="fmc-detail-success-subtext" class="fmc-overlay-subtext">@_successSubtext</div>
+                    <MudButton Variant="Variant.Filled" Class="fmc-overlay-action success"
+                               OnClick="@(() => MudDialog.Close(DialogResult.Ok(true)))">Done</MudButton>
                 </div>
-                <div class="fmc-success-text">@_successMessage</div>
-                <div class="fmc-success-subtext">@_successSubtext</div>
             </div>
         }
-
-        <!-- ════ Error Overlay ════ -->
         @if (_showErrorOverlay)
         {
-            <div class="fmc-success-overlay fmc-error-overlay">
-                <div class="fmc-success-icon-container">
-                    <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Class="fmc-success-icon" />
+            <div @ref="_outcomeOverlayRef" class="fmc-page-error-overlay fmc-detail-overlay" role="alertdialog" aria-modal="true"
+                 aria-label="@_errorMessage" aria-describedby="fmc-detail-error-subtext">
+                <div class="fmc-page-error-inner">
+                    <div class="fmc-page-error-icon">
+                        <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet" Style="font-size: 2.25rem; color: inherit;" />
+                    </div>
+                    <MudText Typo="Typo.h5" Class="fmc-overlay-title error">@_errorMessage</MudText>
+                    <div id="fmc-detail-error-subtext" class="fmc-overlay-subtext">@_errorSubtext</div>
+                    <MudButton Variant="Variant.Filled" Class="fmc-overlay-action error"
+                               OnClick="@(() => { _showErrorOverlay = false; StateHasChanged(); })">Dismiss</MudButton>
                 </div>
-                <div class="fmc-success-text">@_errorMessage</div>
-                <div class="fmc-success-subtext">@_errorSubtext</div>
             </div>
         }
         </div>
@@ -428,19 +436,7 @@
     <!-- ════ Dialog Actions ════ -->
     <DialogActions>
         <div class="fmc-dialog-actions">
-            @if (_showSuccessOverlay)
-            {
-                <MudButton Variant="Variant.Filled"
-                           Class="fmc-overlay-done"
-                           OnClick="@(() => MudDialog.Close(DialogResult.Ok(true)))">Done</MudButton>
-            }
-            else if (_showErrorOverlay)
-            {
-                <MudButton Variant="Variant.Filled"
-                           Class="fmc-overlay-dismiss"
-                           OnClick="@(() => { _showErrorOverlay = false; StateHasChanged(); })">Dismiss</MudButton>
-            }
-            else
+            @if (!_showSuccessOverlay && !_showErrorOverlay)
             {
                 <div class="fmc-actions-bar fmc-detail-dialog__actions">
                     <div class="fmc-act-spacer"></div>
@@ -515,10 +511,22 @@
     private string _orgAccountNumber = "";
     private string _batchSearchString = "";
     private bool _isDownloadingPdf = false;
+    private ElementReference _outcomeOverlayRef;
+    private bool _overlayPortaled;
 
     #endregion
 
     #region Lifecycle
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if ((_showSuccessOverlay || _showErrorOverlay) && !_overlayPortaled && _outcomeOverlayRef.Id != null)
+        {
+            await JS.InvokeVoidAsync("fmcMoveToBody", _outcomeOverlayRef);
+            _overlayPortaled = true;
+        }
+        if (!_showSuccessOverlay && !_showErrorOverlay) _overlayPortaled = false;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -637,6 +645,10 @@
         _            => Color.Info
     };
 
+    private string DialogClass => _showSuccessOverlay || _showErrorOverlay
+        ? "fmc-detail-dialog fmc-overlay-active"
+        : "fmc-detail-dialog";
+
     private void ShowSuccessOverlay(string title, string subtext, bool isRejection = false)
     {
         _successMessage = title; _successSubtext = subtext; _isRejection = isRejection; _showSuccessOverlay = true; StateHasChanged();
@@ -732,3 +744,22 @@
 
     #endregion
 }
+
+<style>
+    /* The outcome overlay is fixed to the viewport even though it renders inside
+       the detail dialog; these aliases let the shared Glass Vault classes resolve
+       outside the Pending Requests light/dark wrapper. */
+    /* MudBlazor keeps an identity transform on the dialog; it becomes the containing
+       block for fixed children, so remove it while the full-page overlay is up. */
+    .mud-dialog.fmc-overlay-active { transform: none !important; animation: none !important; }
+    .fmc-detail-overlay {
+        --fmc-ink-success: var(--mud-palette-success);
+        --fmc-ink-error: var(--mud-palette-error);
+        --fmc-font-premium: 'Outfit', 'Inter', system-ui, sans-serif;
+    }
+    .fmc-detail-overlay .fmc-overlay-subtext {
+        max-width: 380px; text-align: center; line-height: 1.6;
+        font-size: 0.95rem; color: var(--mud-palette-text-secondary);
+    }
+    .fmc-detail-overlay .fmc-overlay-action { margin-top: 8px; }
+</style>

@@ -358,6 +358,7 @@ public class AuditService : IAuditService
             {
                 Id = log.Id,
                 Action = log.Action,
+                EntityId = log.EntityId,
                 EntityName = log.EntityName,
                 Amount = log.Amount,
                 Label = log.Label,

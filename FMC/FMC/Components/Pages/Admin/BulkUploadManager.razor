@@ -12,152 +12,93 @@
 @using MudBlazor
 @using MudBlazor.Services
 
-@* 
+@*
     Batch Allocation Manager
     -------------------------
-    This component provides a full-page environment for reviewing and editing 
-    large batches of transactions before they are committed to the ledger.
-    It supports real-time searching, sorting, and inline amount editing.
+    Reviews and refines the rows parsed from an uploaded workbook before they are
+    committed to the ledger. All rows are edited inline in the existing table;
+    there is no add-cardholder path and no edit dialog.
 *@
 
 <PageTitle>Batch Allocation Manager | FMC</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 mb-12">
     @* HEADER SECTION: Main actions and context display *@
-    <div class="d-flex align-center justify-space-between mb-8 flex-wrap gap-4">
-        <div class="d-flex align-center">
+    <div class="d-flex align-center justify-space-between mb-8 flex-wrap gap-4 fmc-manager-header">
+        <div class="d-flex align-center fmc-manager-brand">
             <div class="fmc-manager-icon-bg mr-4">
                 <MudIcon Icon="@Icons.Material.Filled.AccountBalance" Class="fmc-manager-icon" />
             </div>
-            <div>
-                <MudText Typo="Typo.h4" Style="font-weight:900; letter-spacing:-1px;">Batch Allocation Manager</MudText>
-                <MudText Typo="Typo.body1" Class="mud-text-secondary">Review and refine your pending batch of @(StateService.IsCredit ? "Credit" : "Debit") allocations.</MudText>
+            <div class="fmc-manager-headings">
+                <MudText Typo="Typo.h4" Class="fmc-manager-title">Batch Allocation Manager</MudText>
+                <MudText Typo="Typo.body1" Class="fmc-manager-subtitle">Review and refine your pending batch of @(StateService.IsCredit ? "Credit" : "Debit") allocations.</MudText>
             </div>
         </div>
-        <div class="d-flex gap-3">
-            @* Sync & Validate: Re-verifies all identities against the database *@
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh" 
-                       OnClick="RevalidateBatch" Disabled="@(_isLoading || _isRevalidating || !StateService.PendingRows.Any())"
-                       Class="fmc-manager-btn">
-                @if (_isRevalidating)
-                {
-                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
-                }
-                Sync & Validate
-            </MudButton>
+        <div class="d-flex align-center gap-3 flex-wrap fmc-manager-actions">
+            @if (_isEditing)
+            {
+                <MudText Typo="Typo.caption" Class="fmc-edit-mode-chip">EDIT MODE · @CurrentRows.Count(r => !_editRemoved.Contains(r)) ROW(S)</MudText>
+                <MudSpacer />
+                <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Close"
+                           OnClick="CancelEdit" Disabled="@_isSaving" Class="fmc-manager-btn">Cancel</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save"
+                           OnClick="SaveEdit" Disabled="@_isSaving" Class="fmc-manager-btn">
+                    @if (_isSaving)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    Save Changes
+                </MudButton>
+            }
+            else
+            {
+                @* Edit: enter inline editing for every parsed row *@
+                <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Edit"
+                           OnClick="EnterEditMode" Disabled="@(!StateService.PendingRows.Any() || _isLoading || _isSaving)"
+                           Class="fmc-manager-btn fmc-manager-btn-edit">Edit</MudButton>
 
-            @* Submit Batch: all-or-nothing; a single error blocks the commit *@
-            <MudText Typo="Typo.caption" id="fmc-manager-submit-hint" Class="fmc-manager-submit-hint" align-self="center">
-                @(StateService.PendingRows.Any(r => r.ValidationError != null)
-                    ? $"Resolve {StateService.PendingRows.Count(r => r.ValidationError != null)} row error(s) first"
-                    : "All rows must be valid to commit")
-            </MudText>
-            <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Send" 
-                       OnClick="SubmitBatch" Disabled="@(_isLoading || _isRevalidating || !StateService.PendingRows.Any() || StateService.PendingRows.Any(r => r.ValidationError != null))"
-                       Class="fmc-manager-btn success"
-                       aria-describedby="fmc-manager-submit-hint">
-                @if (_isLoading)
-                {
-                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
-                }
-                Commit Batch
-            </MudButton>
+                @* Sync & Validate: re-verifies all identities against the database *@
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
+                           OnClick="RevalidateBatch" Disabled="@(_isLoading || _isRevalidating || !StateService.PendingRows.Any())"
+                           Class="fmc-manager-btn">
+                    @if (_isRevalidating)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    Sync & Validate
+                </MudButton>
+
+                @* Submit Batch: all-or-nothing; a single error blocks the commit *@
+                <MudButton Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.Send"
+                           OnClick="SubmitBatch" Disabled="@(_isLoading || _isRevalidating || !StateService.PendingRows.Any() || StateService.PendingRows.Any(r => r.ValidationError != null))"
+                           Class="fmc-manager-btn success">
+                    @if (_isLoading)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                    }
+                    Commit Batch
+                </MudButton>
+            }
         </div>
     </div>
 
-    <MudGrid>
-        @* SIDEBAR: Metrics and Bulk Action tools *@
-        <MudItem xs="12" md="4" lg="3" Style="align-self: flex-start;">
-            <div class="fmc-manager-stats-sidebar">
-                
-                @* Total Batch Value Card *@
-                <div class="fmc-stat-card">
-                    <MudText Typo="Typo.caption" Class="fmc-stat-label">TOTAL ALLOCATION</MudText>
-                    <MudText Typo="Typo.h4" Class="@($"fmc-money-text fmc-financial-mono {(StateService.IsCredit ? "success" : "error")}")">
-                        @(StateService.IsCredit ? "+" : "-")₱@StateService.PendingRows.Where(r => r.ValidationError == null).Sum(r => r.Amount).ToString("N2")
-                    </MudText>
-                </div>
-
-                @* ── CARDHOLDER DIRECTORY ── *@
-                <div class="fmc-stat-card mt-4" style="height: fit-content;">
-                    <MudText Typo="Typo.caption" Class="fmc-stat-label">CARDHOLDER DIRECTORY</MudText>
-                    <MudTextField @bind-Value="_dirSearch" Placeholder="Search name/card..." 
-                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" 
-                                  IconSize="Size.Small" Class="mt-2 mb-2" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    
-                    <div class="fmc-dir-list-wrapper">
-                        <MudTable Items="PagedCardholders" Dense="true" Hover="true" Elevation="0" 
-                                  Breakpoint="Breakpoint.None" Outlined="false" Square="true" 
-                                  Class="fmc-table-transparent">
-                            <RowTemplate Context="ch">
-                                <div class="fmc-dir-item" draggable="true" 
-                                     @ondragstart="@(() => HandleDragStart(ch))"
-                                     @onclick="@(() => AddToBatch(ch))">
-                                    <div class="d-flex align-center gap-2" style="overflow:hidden">
-                                        <MudAvatar Color="Color.Info" Size="Size.Small" Style="font-size:0.7rem; font-weight:900; flex-shrink:0;">
-                                            @(ch.FirstName?[0])@(ch.LastName?[0])
-                                        </MudAvatar>
-                                        <div style="overflow:hidden">
-                                            <MudText Typo="Typo.caption" Style="font-weight:800;" Class="d-block truncate">@ch.DisplayName</MudText>
-                                            <MudText Typo="Typo.caption" Style="font-size:0.6rem; opacity:0.6;" Class="d-block">@FinanceUtils.MaskCard(ch.AccountNumber)</MudText>
-                                        </div>
-                                    </div>
-                                    <MudIcon Icon="@Icons.Material.Filled.AddCircleOutline" Size="Size.Small" Color="Color.Primary" />
-                                </div>
-                            </RowTemplate>
-                        </MudTable>
-
-                        @* ── CUSTOM VERTICAL PAGER ── *@
-                        @if (TotalCardholders > 0)
-                        {
-                            <div class="fmc-custom-pager mt-2">
-                                <div class="d-flex align-center justify-space-between px-2 mb-2">
-                                    <div class="d-flex align-center gap-2">
-                                        <MudText Typo="Typo.caption" Style="font-size:0.6rem; font-weight:800; opacity:0.6;">ROWS:</MudText>
-                                        <select value="@_rowsPerPage" @onchange="OnRowsPerPageChanged" class="fmc-mini-select">
-                                            <option value="5">5</option>
-                                            <option value="10">10</option>
-                                            <option value="20">20</option>
-                                        </select>
-                                    </div>
-                                    <MudText Typo="Typo.caption" Style="font-size:0.65rem; font-weight:900;">
-                                        @(_currentPage * _rowsPerPage + 1)-@(Math.Min((_currentPage + 1) * _rowsPerPage, TotalCardholders)) of @TotalCardholders
-                                    </MudText>
-                                </div>
-                                <div class="fmc-pager-actions">
-                                    <button class="fmc-pager-btn" @onclick="PrevPage" disabled="@(_currentPage == 0)">
-                                        <MudIcon Icon="@Icons.Material.Filled.NavigateBefore" Size="Size.Small" />
-                                    </button>
-                                    <button class="fmc-pager-btn" @onclick="NextPage" disabled="@((_currentPage + 1) * _rowsPerPage >= TotalCardholders)">
-                                        <MudIcon Icon="@Icons.Material.Filled.NavigateNext" Size="Size.Small" />
-                                    </button>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2 d-block" Style="font-size:0.6rem; font-style:italic;">Drag and drop or click to add cardholder</MudText>
-                </div>
-
-            </div>
-        </MudItem>
-
-        @* CONTENT AREA: Searchable/Sortable Transaction Ledger *@
-        <MudItem xs="12" md="8" lg="9">
+    @* CONTENT AREA: full-width ledger — the old directory column is gone *@
+    <div class="fmc-manager-content">
             @* ── CONSOLIDATED VALIDATION STATUS (Compact) ── *@
-            @if (StateService.PendingRows.Any())
+            @if (CurrentRows.Any())
             {
-                <div class="fmc-validation-top-alert mb-4 @(StateService.PendingRows.All(r => r.ValidationError == null) ? "success" : "warning") animate__animated animate__fadeIn">
+                <div class="fmc-validation-top-alert mb-4 @(CurrentRows.All(r => r.ValidationError == null) ? "success" : "warning") animate__animated animate__fadeIn">
                     <div class="d-flex align-center justify-space-between flex-wrap gap-4">
                         <div class="d-flex align-center gap-3">
-                            <MudIcon Icon="@(StateService.PendingRows.All(r => r.ValidationError == null) ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Warning)" Size="Size.Medium" />
+                            <MudIcon Icon="@(CurrentRows.All(r => r.ValidationError == null) ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Warning)" Size="Size.Medium" />
                             <div>
                                 <MudText Typo="Typo.subtitle2" Style="font-weight:900; letter-spacing:1px; line-height:1.2;">
-                                    @(StateService.PendingRows.All(r => r.ValidationError == null) ? "BATCH READY" : "ACTION REQUIRED")
+                                    @(CurrentRows.All(r => r.ValidationError == null) ? "BATCH READY" : "ACTION REQUIRED")
                                 </MudText>
                                 <MudText Typo="Typo.caption" Style="opacity:0.8; font-weight:700;">
-                                    @if (StateService.PendingRows.Any(r => r.ValidationError != null))
+                                    @if (CurrentRows.Any(r => r.ValidationError != null))
                                     {
-                                        <span>@StateService.PendingRows.Count(r => r.ValidationError != null) rows with identity errors detected.</span>
+                                        <span>@CurrentRows.Count(r => r.ValidationError != null) rows with identity errors detected.</span>
                                     }
                                     else
                                     {
@@ -166,59 +107,96 @@
                                 </MudText>
                             </div>
                         </div>
-                        <div class="d-flex align-center gap-6">
+                        <div class="d-flex align-center gap-6 fmc-pill-metrics">
                             <div class="text-right">
                                 <MudText Typo="Typo.h5" Class="fmc-financial-mono" Style="font-weight:950; line-height:1;">
-                                    @(StateService.PendingRows.Count(r => r.ValidationError == null))/@StateService.PendingRows.Count
+                                    @(CurrentRows.Count(r => r.ValidationError == null))/@CurrentRows.Count
                                 </MudText>
                                 <MudText Typo="Typo.caption" Style="opacity:0.6; font-size:0.6rem; font-weight:800; text-transform:uppercase;">VERIFIED</MudText>
                             </div>
                             <div class="fmc-alert-divider"></div>
-                            <div class="d-flex flex-column" style="opacity: 0.6;">
-                                 <MudText Typo="Typo.caption" Style="font-size:0.6rem; font-weight:800;">VALID: @StateService.PendingRows.Count(r => r.ValidationError == null)</MudText>
-                                 <MudText Typo="Typo.caption" Style="font-size:0.6rem; font-weight:800;">ERRORS: @StateService.PendingRows.Count(r => r.ValidationError != null)</MudText>
+                            <div class="d-flex flex-column fmc-pill-counts">
+                                <MudText Typo="Typo.caption" Style="font-size:0.6rem; font-weight:800;">VALID: @CurrentRows.Count(r => r.ValidationError == null)</MudText>
+                                <MudText Typo="Typo.caption" Style="font-size:0.6rem; font-weight:800;">ERRORS: @CurrentRows.Count(r => r.ValidationError != null)</MudText>
+                            </div>
+                            <div class="fmc-alert-divider"></div>
+                            <div class="fmc-pill-total">
+                                <span class="fmc-pill-total-label">TOTAL ALLOCATION</span>
+                                <span class="fmc-pill-total-value @(StateService.IsCredit ? "credit" : "debit")">
+                                    @(StateService.IsCredit ? "+" : "-")₱@CurrentRows.Where(r => r.ValidationError == null).Sum(r => r.Amount).ToString("N2")
+                                </span>
                             </div>
                         </div>
                     </div>
                 </div>
             }
 
-            <div class="fmc-manager-surface" ondragover="event.preventDefault();" @ondrop="HandleDrop">
-                
+            <div class="fmc-manager-surface">
                 @* Table Search Filtering *@
                 <div class="pa-4 border-b">
-                    <MudTextField @bind-Value="_searchString" Placeholder="Search by name or card number..." 
-                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" 
+                    <MudTextField @bind-Value="_searchString" Placeholder="Search by name or card number..."
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                                   IconSize="Size.Small" Class="mt-0" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </div>
 
-                <MudTable Items="StateService.PendingRows" Hover="true" FixedHeader="true" 
+                <MudTable Items="CurrentRows" Hover="true" FixedHeader="true"
                           Elevation="0" Dense="true" Filter="@(new Func<BulkTransactionRowDto, bool>(FilterFunc1))"
-                          SortLabel="Sort By">
+                          RowClassFunc="@RowClassFunc" SortLabel="Sort By">
                     <HeaderContent>
                         <MudTh><MudTableSortLabel SortBy="@(new Func<BulkTransactionRowDto, object>(x => x.RowNumber))">#</MudTableSortLabel></MudTh>
                         <MudTh><MudTableSortLabel SortBy="@(new Func<BulkTransactionRowDto, object>(x => x.Subscriber))">SUBSCRIBER</MudTableSortLabel></MudTh>
                         <MudTh><MudTableSortLabel SortBy="@(new Func<BulkTransactionRowDto, object>(x => x.CardNumber))">CARD IDENTITY</MudTableSortLabel></MudTh>
                         <MudTh><MudTableSortLabel SortBy="@(new Func<BulkTransactionRowDto, object>(x => x.Amount))">AMOUNT (PHP)</MudTableSortLabel></MudTh>
                         <MudTh><MudTableSortLabel SortBy="@(new Func<BulkTransactionRowDto, object>(x => (x.ValidationError ?? "")))">VALIDATION LOGS</MudTableSortLabel></MudTh>
-                        <MudTh Style="text-align:right">ACTIONS</MudTh>
+                        @if (_isEditing)
+                        {
+                            <MudTh Style="text-align:right">ACTION</MudTh>
+                        }
                     </HeaderContent>
                     <RowTemplate Context="row">
                         <MudTd DataLabel="#">@row.RowNumber</MudTd>
                         <MudTd DataLabel="Subscriber">
-                            <div class="d-flex flex-column" style="white-space: nowrap;">
-                                <MudText Typo="Typo.body2" Style="font-weight:800;">@row.Subscriber</MudText>
-                                <MudText Typo="Typo.caption" Style="opacity:0.6;">Resolved Cardholder</MudText>
-                            </div>
+                            @if (_isEditing)
+                            {
+                                <MudTextField @bind-Value="row.Subscriber" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              Class="fmc-edit-field" aria-label="@($"Subscriber for row {row.RowNumber}")" />
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-column" style="white-space: nowrap;">
+                                    <MudText Typo="Typo.body2" Style="font-weight:800;">@row.Subscriber</MudText>
+                                    <MudText Typo="Typo.caption" Style="opacity:0.6;">Resolved Cardholder</MudText>
+                                </div>
+                            }
                         </MudTd>
                         <MudTd DataLabel="Card">
-                            <code class="fmc-card-code">@FinanceUtils.MaskCard(row.CardNumber)</code>
+                            @if (_isEditing)
+                            {
+                                <MudTextField @bind-Value="row.CardNumber" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              Class="fmc-edit-field fmc-edit-card" aria-label="@($"Card identity for row {row.RowNumber}")" />
+                            }
+                            else
+                            {
+                                <code class="fmc-card-code">@FinanceUtils.MaskCard(row.CardNumber)</code>
+                            }
                         </MudTd>
                         <MudTd DataLabel="Amount">
-                            <div class="fmc-editable-amount-wrapper fmc-financial-mono">
-                                <span class="fmc-currency-prefix">₱</span>
-                                <MudText Style="font-family: 'Roboto Mono', monospace !important; font-weight: 800;">@row.Amount.ToString("N2")</MudText>
-                            </div>
+                            @if (_isEditing)
+                            {
+                                <div class="fmc-editable-amount-wrapper fmc-financial-mono">
+                                    <span class="fmc-currency-prefix">₱</span>
+                                    <MudNumericField @bind-Value="row.Amount" Format="N2" HideSpinButtons="true"
+                                                     Variant="Variant.Text" Margin="Margin.Dense"
+                                                     Class="fmc-edit-amount" aria-label="@($"Amount for row {row.RowNumber}")" />
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="fmc-editable-amount-wrapper fmc-financial-mono">
+                                    <span class="fmc-currency-prefix">₱</span>
+                                    <MudText Style="font-family: 'Roboto Mono', monospace !important; font-weight: 800;">@row.Amount.ToString("N2")</MudText>
+                                </div>
+                            }
                         </MudTd>
                         <MudTd DataLabel="Status">
                             @if (row.ValidationError == null)
@@ -230,7 +208,6 @@
                             }
                             else
                             {
-                                @* Compact error view with full message in tooltip *@
                                 <MudTooltip Text="@row.ValidationError" Placement="Placement.Left">
                                     <div class="fmc-log-badge error">
                                         <MudIcon Icon="@Icons.Material.Filled.Error" Size="Size.Small" Class="mr-1" />
@@ -239,18 +216,24 @@
                                 </MudTooltip>
                             }
                         </MudTd>
-                        <MudTd Style="text-align:right">
-                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => EditRow(row))" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => RemoveRow(row))" />
-                        </MudTd>
+                        @if (_isEditing)
+                        {
+                            <MudTd Style="text-align:right">
+                                <MudIconButton Icon="@(_editRemoved.Contains(row) ? Icons.Material.Filled.Restore : Icons.Material.Filled.Delete)"
+                                               Color="@(_editRemoved.Contains(row) ? Color.Default : Color.Error)"
+                                               aria-label="@(_editRemoved.Contains(row) ? "Restore row" : "Delete row")"
+                                               title="@(_editRemoved.Contains(row) ? "Restore row" : "Mark row for removal")"
+                                               Size="Size.Small" Class="fmc-row-delete"
+                                               OnClick="@(() => ToggleRemoval(row))" />
+                            </MudTd>
+                        }
                     </RowTemplate>
                     <PagerContent>
                         <MudTablePager />
                     </PagerContent>
                 </MudTable>
             </div>
-        </MudItem>
-    </MudGrid>
+    </div>
 
     @* ── Upload history: metadata only, scoped to the organization ── *@
     <MudPaper Elevation="0" Class="fmc-upload-history mt-6 pa-4">
@@ -296,41 +279,86 @@
             </div>
         }
     </MudPaper>
+
+    @* Whole-page busy state for commit/save; the inline button spinners stay visible underneath. *@
+    @if (_isLoading || _isSaving)
+    {
+        <div class="fmc-manager-busy-overlay" role="status" aria-live="polite">
+            <div class="fmc-manager-busy-card">
+                <MudProgressCircular Size="Size.Large" Indeterminate="true" Color="Color.Primary" />
+                <MudText Typo="Typo.subtitle1" Class="fmc-manager-busy-title">@(_isSaving ? "Saving changes…" : "Committing batch…")</MudText>
+                <MudText Typo="Typo.body2" Class="fmc-manager-busy-sub">
+                    @(_isSaving ? "Recording audit entries and applying your edits." : "Verifying the batch and queuing every allocation.")
+                </MudText>
+            </div>
+        </div>
+    }
 </MudContainer>
 
 <style>
-    /* Premium Manager Visuals */
-    .fmc-manager-icon-bg { width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, var(--mud-palette-primary) 0%, var(--mud-palette-primary-darken) 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(var(--mud-palette-primary-rgb), 0.2); }
-    .fmc-manager-icon { color: white; font-size: 28px !important; }
-    
-    .fmc-manager-btn { border-radius: 12px; font-weight: 800; text-transform: none; padding: 10px 24px; }
-    .fmc-manager-btn.success { background: var(--mud-palette-success) !important; color: white !important; }
+    /* Glass Vault header: flat tinted icon tile, Outfit heading, tokenized controls. */
+    .fmc-manager-header { row-gap: 16px; }
+    .fmc-manager-brand, .fmc-manager-headings { min-width: 0; }
+    .fmc-manager-icon-bg {
+        width: 56px; height: 56px; border-radius: var(--fmc-radius-md); flex-shrink: 0;
+        background: color-mix(in srgb, var(--mud-palette-primary) 12%, var(--mud-palette-surface));
+        border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent);
+        display: flex; align-items: center; justify-content: center;
+    }
+    .fmc-manager-icon { color: var(--mud-palette-primary); font-size: 28px !important; }
+    .fmc-manager-title {
+        font-family: 'Outfit', 'Inter', system-ui, sans-serif !important;
+        font-weight: 900 !important; letter-spacing: -0.01em !important;
+        color: var(--mud-palette-text-primary);
+    }
+    .fmc-manager-subtitle { color: var(--mud-palette-text-secondary); }
 
-    .fmc-manager-stats-sidebar { display: flex; flex-direction: column; }
-    .fmc-stat-card { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-divider); border-radius: 20px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
-    .fmc-stat-label { font-weight: 900; letter-spacing: 1px; opacity: 0.6; margin-bottom: 8px; }
-    
-    .fmc-money-text { font-weight: 900; font-family: 'Roboto Mono', monospace !important; letter-spacing: -1px; font-size: 1.1rem; white-space: nowrap; }
-    .fmc-money-text.success { color: var(--mud-palette-success); }
-    .fmc-money-text.error { color: var(--mud-palette-error); }
+    .fmc-manager-actions { flex-wrap: wrap; }
+    .fmc-manager-btn {
+        min-height: 44px !important;
+        border-radius: var(--fmc-radius-sm) !important;
+        font-family: 'Outfit', 'Inter', system-ui, sans-serif !important;
+        font-weight: 700 !important; text-transform: none !important;
+        box-shadow: none !important;
+    }
+    .fmc-manager-btn.success { background: var(--mud-palette-success) !important; color: var(--mud-palette-surface) !important; }
+    .fmc-manager-btn:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
 
-    .fmc-manager-action-card { background: var(--mud-palette-background-grey); border-radius: 20px; padding: 20px; border: 1px solid var(--mud-palette-divider); }
-    .fmc-mini-action-btn { font-weight: 800; text-transform: none; }
+    /* Edit is a neutral toolbar action; Sync & Validate keeps the indigo accent. */
+    .fmc-manager-btn-edit {
+        border-color: var(--mud-palette-divider) !important;
+        color: var(--mud-palette-text-primary) !important;
+        background: color-mix(in srgb, var(--mud-palette-surface) 60%, transparent) !important;
+    }
+    .fmc-manager-btn-edit:hover:not(:disabled) {
+        border-color: color-mix(in srgb, var(--mud-palette-primary) 45%, var(--mud-palette-divider)) !important;
+        background: color-mix(in srgb, var(--mud-palette-primary) 8%, var(--mud-palette-surface)) !important;
+        color: var(--mud-palette-primary) !important;
+    }
+
+    /* Inline edit mode: one visible focus ring, mono amounts, marked removals. */
+    .fmc-edit-mode-chip {
+        font-family: 'Roboto Mono', monospace !important; font-size: 0.7rem;
+        font-weight: 900; letter-spacing: 0.08em; color: var(--mud-palette-primary);
+    }
+    .fmc-edit-field .mud-input-slot { font-size: 0.82rem; font-weight: 700; }
+    .fmc-edit-card .mud-input-slot { font-family: 'Roboto Mono', monospace !important; font-size: 0.78rem; }
+    .fmc-edit-amount .mud-input-slot { font-family: 'Roboto Mono', monospace !important; font-weight: 800; }
+    .fmc-edit-amount:focus-within { box-shadow: none !important; }
+    .fmc-row-delete.mud-icon-button { width: 44px !important; height: 44px !important; }
+    .fmc-row-marked { opacity: 0.45 !important; text-decoration: line-through; }
+    .fmc-row-marked .mud-form-control { pointer-events: none; }
+
+    .fmc-manager-content { width: 100%; min-width: 0; }
 
     .fmc-manager-surface { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-divider); border-radius: 24px; overflow-x: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.03); }
-    
+
     .fmc-card-code { font-family: 'Roboto Mono', monospace !important; font-size: 0.8rem; background: rgba(var(--mud-palette-primary-rgb), 0.05); color: var(--mud-palette-primary); padding: 4px 10px; border-radius: 8px; font-weight: 700; white-space: nowrap; }
 
-    /* Inline Amount Editor Styles */
+    /* Inline Amount display */
     .fmc-editable-amount-wrapper { display: flex; align-items: center; background: var(--mud-palette-background-grey); border-radius: 10px; padding: 2px 12px; border: 1px solid transparent; transition: all 0.2s; min-width: 140px; white-space: nowrap; font-family: 'Roboto Mono', monospace !important; }
     .fmc-editable-amount-wrapper:focus-within { border-color: var(--mud-palette-primary); background: var(--mud-palette-surface); box-shadow: 0 0 0 3px rgba(var(--mud-palette-primary-rgb), 0.1); }
     .fmc-currency-prefix { font-weight: 900; opacity: 0.5; margin-right: 4px; font-family: 'Roboto Mono', monospace !important; }
-    
-    .fmc-inline-numeric-field { margin-top: 0 !important; font-family: 'Roboto Mono', monospace !important; }
-    .fmc-inline-numeric-field .mud-input { padding: 0 !important; }
-    .fmc-inline-numeric-field .mud-input-slot { font-family: 'Roboto Mono', monospace !important; font-weight: 800; font-size: 1rem; padding: 0 !important; }
-    .fmc-inline-numeric-field.credit .mud-input-slot { color: var(--mud-palette-success); }
-    .fmc-inline-numeric-field.debit .mud-input-slot { color: var(--mud-palette-error); }
 
     .fmc-log-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 900; white-space: nowrap; }
     .fmc-log-badge.success { background: rgba(var(--mud-palette-success-rgb), 0.1); color: var(--mud-palette-success); }
@@ -339,48 +367,32 @@
     .fmc-error-alert { background: rgba(255, 152, 0, 0.15) !important; color: #ffb74d !important; box-shadow: 0 8px 20px rgba(0,0,0,0.2) !important; border: 1px solid rgba(255, 152, 0, 0.3) !important; font-weight: 700; }
     .fmc-success-alert { background: rgba(76, 175, 80, 0.15) !important; color: #81c784 !important; box-shadow: 0 8px 20px rgba(0,0,0,0.2) !important; border: 1px solid rgba(76, 175, 80, 0.3) !important; font-weight: 700; }
 
-    /* Compact Top Alert Variant */
-    .fmc-validation-top-alert { 
-        padding: 12px 20px; border-radius: 16px; transition: all 0.3s ease; 
-        box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid transparent;
+    /* One full-width pill: status, verified counts and total allocation. */
+    .fmc-validation-top-alert {
+        padding: 12px 24px; border-radius: var(--fmc-radius-pill); transition: all 0.3s ease;
+        box-shadow: var(--fmc-vault-shadow); border: 1px solid transparent;
     }
-    .fmc-validation-top-alert.warning { background: rgba(255, 152, 0, 0.12) !important; color: #ffb74d !important; border-color: rgba(255, 152, 0, 0.25) !important; }
-    .fmc-validation-top-alert.success { background: rgba(76, 175, 80, 0.12) !important; color: #81c784 !important; border-color: rgba(76, 175, 80, 0.25) !important; }
-    .fmc-alert-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.1); align-self: center; }
+    .fmc-validation-top-alert.warning {
+        background: color-mix(in srgb, var(--mud-palette-warning) 12%, var(--mud-palette-surface)) !important;
+        color: var(--mud-palette-text-primary) !important;
+        border-color: color-mix(in srgb, var(--mud-palette-warning) 35%, transparent) !important;
+    }
+    .fmc-validation-top-alert.success {
+        background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface)) !important;
+        color: var(--mud-palette-text-primary) !important;
+        border-color: color-mix(in srgb, var(--mud-palette-success) 35%, transparent) !important;
+    }
+    .fmc-validation-top-alert.warning .mud-icon-root { color: var(--mud-palette-warning); }
+    .fmc-validation-top-alert.success .mud-icon-root { color: var(--mud-palette-success); }
+    .fmc-pill-metrics { flex-shrink: 0; }
+    .fmc-pill-counts { opacity: 0.75; }
+    .fmc-pill-total { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .fmc-pill-total-label { font-size: 0.6rem; font-weight: 900; letter-spacing: 0.1em; color: var(--mud-palette-text-secondary); }
+    .fmc-pill-total-value { font-family: 'Roboto Mono', monospace !important; font-weight: 900; font-size: 1.1rem; line-height: 1.1; white-space: nowrap; }
+    .fmc-pill-total-value.credit { color: var(--mud-palette-success); }
+    .fmc-pill-total-value.debit { color: var(--mud-palette-error); }
+    .fmc-alert-divider { width: 1px; height: 28px; background: var(--mud-palette-divider); align-self: center; }
 
-    /* Directory Styles */
-    .fmc-dir-list-wrapper { display: flex; flex-direction: column; }
-    .fmc-table-transparent .mud-table-container { overflow: hidden !important; }
-    
-    /* Custom Pager Styles */
-    .fmc-custom-pager { border-top: 1px solid var(--mud-palette-divider); padding-top: 12px; width: 100%; }
-    .fmc-mini-select { 
-        background: var(--mud-palette-background-grey); border: 1px solid var(--mud-palette-divider); 
-        color: var(--mud-palette-text-primary); font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; outline: none;
-        cursor: pointer; transition: all 0.2s;
-    }
-    .fmc-mini-select:hover { border-color: var(--mud-palette-primary); }
-    .fmc-mini-select option { background-color: var(--mud-palette-surface); color: var(--mud-palette-text-primary); padding: 4px; }
-    
-    .fmc-pager-actions { display: flex; justify-content: center; gap: 24px; padding: 4px 0; }
-    .fmc-pager-btn { 
-        background: var(--mud-palette-background-grey); border: 1px solid var(--mud-palette-divider); 
-        color: var(--mud-palette-text-primary); padding: 4px 12px; border-radius: 6px; 
-        cursor: pointer; transition: all 0.2s;
-    }
-    .fmc-pager-btn:hover:not(:disabled) { background: var(--mud-palette-primary); color: white; border-color: var(--mud-palette-primary); }
-    .fmc-pager-btn:disabled { opacity: 0.2; cursor: default; }
-    
-    .fmc-dir-item { 
-        padding: 8px 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; 
-        background: var(--mud-palette-background-grey); cursor: grab; transition: all 0.2s;
-        border: 1px solid transparent; width: 100%; margin-bottom: 4px;
-    }
-    .fmc-dir-item:active { cursor: grabbing; }
-    .fmc-dir-item:hover { background: var(--mud-palette-surface); border-color: var(--mud-palette-primary); transform: translateX(4px); }
-    .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
-
-    .fmc-manager-submit-hint { color: var(--mud-palette-text-secondary); font-size: 0.72rem; max-width: 190px; }
     .fmc-upload-history { border: 1px solid var(--mud-palette-divider); border-radius: var(--fmc-radius-md); }
     .fmc-upload-history-title { font-weight: 900; }
     .fmc-history-refresh { min-height: 44px; }
@@ -389,22 +401,49 @@
     .fmc-history-table td { font-size: 0.75rem; vertical-align: top; }
     .fmc-history-mono { font-family: 'Roboto Mono', monospace; font-size: 0.72rem; word-break: break-all; }
     .fmc-history-badge { font-family: 'Roboto Mono', monospace; font-size: 0.65rem; font-weight: 800; color: var(--mud-palette-primary); }
+
+    /* Whole-page busy state: tinted scrim, one card, no glow. */
+    .fmc-manager-busy-overlay {
+        position: fixed; inset: 0; z-index: 1500;
+        display: flex; align-items: center; justify-content: center; padding: 16px;
+        background: color-mix(in srgb, var(--mud-palette-background) 72%, transparent);
+        backdrop-filter: blur(10px);
+    }
+    .fmc-manager-busy-card {
+        display: flex; flex-direction: column; align-items: center; gap: 14px;
+        width: min(100%, 360px); padding: 28px; text-align: center;
+        background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-divider);
+        border-radius: var(--fmc-radius-lg); box-shadow: var(--fmc-vault-shadow);
+    }
+    .fmc-manager-busy-title {
+        font-family: 'Outfit', 'Inter', system-ui, sans-serif !important;
+        font-weight: 900 !important; color: var(--mud-palette-text-primary);
+    }
+    .fmc-manager-busy-sub { color: var(--mud-palette-text-secondary); line-height: 1.5; }
+
+    @@media (max-width: 600px) {
+        .fmc-manager-brand, .fmc-manager-actions { width: 100%; }
+        .fmc-manager-btn { flex: 1 1 auto; }
+        .fmc-edit-mode-chip { width: 100%; }
+        .fmc-validation-top-alert { border-radius: var(--fmc-radius-md); padding: 12px 16px; }
+        .fmc-pill-metrics { width: 100%; justify-content: space-between; gap: 8px; }
+    }
 </style>
 
 @code {
     private string _searchString = "";
-    private string _dirSearch = "";
-    private List<FMC.Shared.DTOs.User.UserDto>? _allCardholders;
-    
-    // Custom Pagination State
     private bool _isLoading;
     private bool _isRevalidating;
-    private int _currentPage = 0;
-    private int _rowsPerPage = 5;
     private List<FMC.Shared.DTOs.Admin.AuditLogDto>? _uploadHistory;
-    private int TotalCardholders => _allCardholders?.Count(FilterDir) ?? 0;
-    private IEnumerable<FMC.Shared.DTOs.User.UserDto> PagedCardholders => 
-        _allCardholders?.Where(FilterDir).Skip(_currentPage * _rowsPerPage).Take(_rowsPerPage) ?? Enumerable.Empty<FMC.Shared.DTOs.User.UserDto>();
+
+    // Inline edit working set: clones of the uploaded rows plus their original snapshots.
+    private bool _isEditing;
+    private bool _isSaving;
+    private List<BulkTransactionRowDto> _editRows = new();
+    private Dictionary<BulkTransactionRowDto, BulkTransactionRowDto> _editOriginals = new();
+    private HashSet<BulkTransactionRowDto> _editRemoved = new();
+
+    private List<BulkTransactionRowDto> CurrentRows => _isEditing ? _editRows : StateService.PendingRows;
 
     protected override async Task OnInitializedAsync()
     {
@@ -415,7 +454,6 @@
             return;
         }
 
-        await LoadCardholders();
         await LoadUploadHistory();
     }
 
@@ -425,103 +463,7 @@
         catch { _uploadHistory = new(); }
     }
 
-    private async Task LoadCardholders()
-    {
-        try
-        {
-            var users = await OrgService.GetUsersAsync(StateService.OrgId);
-            // Filter to only include true cardholders (Roles.User) and exclude administrative website users
-            _allCardholders = users.Where(u => u.Role == FMC.Shared.Auth.Roles.User).ToList();
-        }
-        catch { }
-    }
-
-    private void OnRowsPerPageChanged(ChangeEventArgs e)
-    {
-        if (int.TryParse(e.Value?.ToString(), out var rows))
-        {
-            _rowsPerPage = rows;
-            _currentPage = 0; // Reset to first page
-            StateHasChanged();
-        }
-    }
-
-    private void NextPage()
-    {
-        if ((_currentPage + 1) * _rowsPerPage < TotalCardholders)
-        {
-            _currentPage++;
-        }
-    }
-
-    private void PrevPage()
-    {
-        if (_currentPage > 0)
-        {
-            _currentPage--;
-        }
-    }
-
-    private bool FilterDir(FMC.Shared.DTOs.User.UserDto user)
-    {
-        if (string.IsNullOrWhiteSpace(_dirSearch)) return true;
-        if (user.DisplayName.Contains(_dirSearch, StringComparison.OrdinalIgnoreCase)) return true;
-        if ((user.AccountNumber ?? "").Contains(_dirSearch, StringComparison.OrdinalIgnoreCase)) return true;
-        return false;
-    }
-
-    private async Task AddToBatch(FMC.Shared.DTOs.User.UserDto user)
-    {
-        if (user == null) return;
-
-        // Create a temporary row for the dialog
-        var nextRow = StateService.PendingRows.Count > 0 ? StateService.PendingRows.Max(r => r.RowNumber) + 1 : 1;
-        var tempRow = new BulkTransactionRowDto
-        {
-            RowNumber = nextRow,
-            Subscriber = user.DisplayName,
-            CardNumber = user.AccountNumber ?? "",
-            Amount = 1500, // Default starting value
-            ValidationError = null
-        };
-
-        // Show the Edit dialog to let user set the amount BEFORE adding
-        var parameters = new DialogParameters<Dialogs.EditBulkRowDialog> { { x => x.Row, tempRow } };
-        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
-        
-        var dialog = await DialogService.ShowAsync<Dialogs.EditBulkRowDialog>("Allocation Amount", parameters, options);
-        var result = await dialog.Result;
-        
-        if (result != null && !result.Canceled)
-        {
-            // Audit first: if the event cannot be written, do not change the batch.
-            await RecordRowAudit("BULK_ROW_ADDED", null, Snapshot(tempRow), tempRow.Amount);
-            StateService.PendingRows.Add(tempRow);
-            await LoadUploadHistory();
-            Snackbar.Add($"Added {user.DisplayName} to batch.", Severity.Success);
-            StateHasChanged();
-        }
-    }
-
-    private FMC.Shared.DTOs.User.UserDto? _draggedUser;
-    private void HandleDragStart(FMC.Shared.DTOs.User.UserDto user)
-    {
-        _draggedUser = user;
-    }
-
-    private async Task HandleDrop()
-    {
-        if (_draggedUser != null)
-        {
-            await AddToBatch(_draggedUser);
-            _draggedUser = null;
-        }
-    }
-
-    /// <summary>
-    /// Filters table rows based on the search string provided by the user.
-    /// Matches against Subscriber name, Card number, and Error messages.
-    /// </summary>
+    /// <summary>Filters table rows based on the search string provided by the user.</summary>
     private bool FilterFunc1(BulkTransactionRowDto element) => FilterFunc(element, _searchString);
 
     private bool FilterFunc(BulkTransactionRowDto element, string searchString)
@@ -533,51 +475,94 @@
         return false;
     }
 
-    /// Opens a dialog to edit the full details of a specific allocation row.
-    /// </summary>
-    private async Task EditRow(BulkTransactionRowDto row)
+    private string RowClassFunc(BulkTransactionRowDto row, int index) =>
+        _editRemoved.Contains(row) ? "fmc-row-marked" : string.Empty;
+
+    /// <summary>Enters inline edit mode with an isolated working copy of every row.</summary>
+    private void EnterEditMode()
     {
-        var before = Snapshot(row);
-        var original = Copy(row);
-        var parameters = new DialogParameters<Dialogs.EditBulkRowDialog> { { x => x.Row, row } };
-        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-
-        var dialog = await DialogService.ShowAsync<Dialogs.EditBulkRowDialog>("Edit Allocation", parameters, options);
-        var result = await dialog.Result;
-
-        if (result != null && !result.Canceled)
+        _editRows = new List<BulkTransactionRowDto>();
+        _editOriginals = new Dictionary<BulkTransactionRowDto, BulkTransactionRowDto>();
+        _editRemoved = new HashSet<BulkTransactionRowDto>();
+        foreach (var row in StateService.PendingRows)
         {
-            var changed = Copy(row);
-            var after = Snapshot(changed);
-            if (after != before)
-            {
-                // Record the audit entry before applying the change; a failed audit retains the original row.
-                Restore(row, original);
-                await RecordRowAudit("BULK_ROW_EDITED", before, after, changed.Amount - original.Amount);
-                Restore(row, changed);
-                await LoadUploadHistory();
-            }
-            StateHasChanged();
+            var working = Copy(row);
+            _editRows.Add(working);
+            _editOriginals[working] = Copy(row);
         }
+        _isEditing = true;
+        StateHasChanged();
+    }
+
+    /// <summary>Discards the working copy; no audit is written and the batch is untouched.</summary>
+    private void CancelEdit()
+    {
+        _isEditing = false;
+        _editRows.Clear();
+        _editOriginals.Clear();
+        _editRemoved.Clear();
+        StateHasChanged();
+    }
+
+    /// <summary>Marks (or restores) a row pending removal; applied only when Save succeeds.</summary>
+    private void ToggleRemoval(BulkTransactionRowDto row)
+    {
+        if (!_editRemoved.Add(row)) _editRemoved.Remove(row);
+        StateHasChanged();
     }
 
     /// <summary>
-    /// Removes a specific row from the pending batch session after user confirmation.
+    /// Writes edit/removal audit events before mutating session state, then applies the
+    /// working copy. Save is a local change only — no step-up and no loader.
     /// </summary>
-    private async Task RemoveRow(BulkTransactionRowDto row)
+    private async Task SaveEdit()
     {
-        bool? result = await DialogService.ShowMessageBoxAsync(
-            "Remove Allocation", 
-            $"Are you sure you want to remove the allocation for {row.Subscriber}?", 
-            yesText: "Remove", cancelText: "Keep");
-
-        if (result == true)
+        if (_isSaving) return;
+        var surviving = _editRows.Where(r => !_editRemoved.Contains(r)).ToList();
+        if (!surviving.Any())
         {
-            await RecordRowAudit("BULK_ROW_REMOVED", Snapshot(row), null, -row.Amount);
-            StateService.PendingRows.Remove(row);
+            Snackbar.Add("Keep at least one row in the batch.", Severity.Warning);
+            return;
+        }
+
+        _isSaving = true;
+        StateHasChanged();
+        try
+        {
+            var edited = 0;
+            foreach (var working in surviving)
+            {
+                var original = _editOriginals[working];
+                var before = Snapshot(original);
+                var after = Snapshot(working);
+                if (after == before) continue;
+                await RecordRowAudit("BULK_ROW_EDITED", before, after, working.Amount - original.Amount);
+                edited++;
+            }
+
+            var removed = _editRows.Count - surviving.Count;
+            foreach (var row in _editRows.Where(r => _editRemoved.Contains(r)))
+            {
+                var original = _editOriginals[row];
+                await RecordRowAudit("BULK_ROW_REMOVED", Snapshot(original), null, -original.Amount);
+            }
+
+            StateService.PendingRows = surviving;
             await LoadUploadHistory();
+            _isEditing = false;
+            _editRows.Clear();
+            _editOriginals.Clear();
+            _editRemoved.Clear();
             StateHasChanged();
-            Snackbar.Add("Allocation removed from batch.", Severity.Info);
+            Snackbar.Add($"Batch updated: {edited} row(s) changed, {removed} removed.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Save Failed: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isSaving = false;
         }
     }
 
@@ -615,7 +600,14 @@
     /// </summary>
     private async Task SubmitBatch()
     {
+        // Step-up gate: cancel means nothing is committed and no loader is shown.
+        var secOpts = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, BackdropClick = false };
+        var secDialog = await DialogService.ShowAsync<SecurityVerificationDialog>("Security Verification", new DialogParameters(), secOpts);
+        var secResult = await secDialog.Result;
+        if (secResult is null || secResult.Canceled) return;
+
         _isLoading = true;
+        StateHasChanged();
         try
         {
             // Send the full batch; the API enforces all-or-nothing independently of the UI.
@@ -637,7 +629,7 @@
 
             Snackbar.Add($"Batch submitted successfully: {result.Submitted} queued, {result.Failed} failed.",
                          result.Failed > 0 ? Severity.Warning : Severity.Success);
-            
+
             // Cleanup session state
             StateService.PendingRows.Clear();
             Navigation.NavigateTo("/accounts");
@@ -662,16 +654,6 @@
         ResolvedUserId = r.ResolvedUserId,
         ValidationError = r.ValidationError
     };
-
-    private static void Restore(BulkTransactionRowDto target, BulkTransactionRowDto source)
-    {
-        target.RowNumber = source.RowNumber;
-        target.Subscriber = source.Subscriber;
-        target.CardNumber = source.CardNumber;
-        target.Amount = source.Amount;
-        target.ResolvedUserId = source.ResolvedUserId;
-        target.ValidationError = source.ValidationError;
-    }
 
     private static string Snapshot(BulkTransactionRowDto r) => System.Text.Json.JsonSerializer.Serialize(new
     {

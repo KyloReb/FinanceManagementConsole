@@ -7,6 +7,7 @@
 @inject ISnackbar Snackbar
 @inject IConfiguration Config
 @inject NavigationManager Navigation
+@inject IDialogService DialogService
 @implements IAsyncDisposable
 
 @*
@@ -89,7 +90,7 @@
                                 <input id="fmc-bulk-password-input" type="password" class="fmc-bulk-password-input"
                                        aria-label="Workbook password" autocomplete="off"
                                        value="@_filePassword"
-                                       disabled="@InCooldown"
+                                       disabled="@(InCooldown || _isUnlocking)"
                                        @ref="_passwordInput"
                                        @oninput="OnPasswordInput"
                                        @onchange="OnPasswordInput"
@@ -100,9 +101,17 @@
                                 }
                                 <MudButton OnClick="UnlockAndUpload" Variant="Variant.Filled" Color="Color.Primary"
                                            Class="fmc-btn-primary-compact fmc-bulk-password-btn"
-                                           Disabled="@(InCooldown || string.IsNullOrEmpty(_filePassword) || _passwordAttempts >= 3)">
+                                           Disabled="@(InCooldown || _isUnlocking || string.IsNullOrEmpty(_filePassword) || _passwordAttempts >= 3)">
                                      Unlock &amp; analyze
                                 </MudButton>
+                                @if (_isUnlocking)
+                                {
+                                    <div class="fmc-bulk-unlock-loading" role="status" aria-live="polite">
+                                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
+                                        <MudText Typo="Typo.caption" Class="fmc-bulk-unlock-title">Decrypting workbook…</MudText>
+                                        <MudText Typo="Typo.caption" Class="fmc-bulk-unlock-sub">Verifying password and reading rows</MudText>
+                                    </div>
+                                }
                             </div>
                         </div>
                     }
@@ -112,21 +121,28 @@
             {
                 <div class="fmc-step-container animate__animated animate__slideInRight">
                     <div class="d-flex align-center justify-space-between mb-4 fmc-preview-header-refined">
-                        <div class="fmc-status-pill-group">
-                            <div class="fmc-status-pill valid">
-                                <span class="count">@_rows.Count(r => r.ValidationError == null)</span>
-                                <span class="label">VALID</span>
-                            </div>
-                            @if (_rows.Any(r => r.ValidationError != null))
-                            {
-                                <div class="fmc-status-pill fail">
-                                    <span class="count">@_rows.Count(r => r.ValidationError != null)</span>
-                                    <span class="label">FAIL</span>
+                        <div class="d-flex align-center gap-3 flex-wrap fmc-preview-summary">
+                            <div class="fmc-status-pill-group">
+                                <div class="fmc-status-pill valid">
+                                    <span class="count">@_rows.Count(r => r.ValidationError == null)</span>
+                                    <span class="label">VALID</span>
                                 </div>
-                            }
+                                @if (_rows.Any(r => r.ValidationError != null))
+                                {
+                                    <div class="fmc-status-pill fail">
+                                        <span class="count">@_rows.Count(r => r.ValidationError != null)</span>
+                                        <span class="label">FAIL</span>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="fmc-preview-total" role="group" aria-label="Signed batch total">
+                                <span class="fmc-preview-total-label">TOTAL</span>
+                                <span class="fmc-preview-total-value @(_isCredit ? "credit" : "debit")">@(_isCredit ? "+" : "-")₱@_rows.Sum(r => r.Amount).ToString("N2")</span>
+                            </div>
                         </div>
 
-                        <div class="d-flex align-center gap-2">
+                        <div class="d-flex align-center gap-2 fmc-preview-actions">
                             <MudButton Variant="Variant.Text" Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.OpenInNew"
                                        OnClick="OpenFullManager"
@@ -235,6 +251,16 @@
                 </div>
             }
         </div>
+        @if (_isSubmitting)
+        {
+            <div class="fmc-bulk-submit-overlay" role="status" aria-live="polite">
+                <div class="fmc-bulk-submit-card">
+                    <MudProgressCircular Size="Size.Large" Indeterminate="true" Color="Color.Primary" />
+                    <MudText Typo="Typo.subtitle1" Class="fmc-bulk-submit-title">Submitting batch…</MudText>
+                    <MudText Typo="Typo.body2" Class="fmc-bulk-submit-sub">Verifying rows and queuing every allocation.</MudText>
+                </div>
+            </div>
+        }
     </DialogContent>
     <DialogActions>
         <div class="fmc-dialog-actions-compact">
@@ -383,12 +409,30 @@
     }
 
     /* Refined Step 2 Header */
-    .fmc-preview-header-refined { border-bottom: 1px solid var(--mud-palette-divider); padding-bottom: 16px; }
-    .fmc-status-pill-group { display: flex; gap: 8px; }
+    .fmc-preview-header-refined { border-bottom: 1px solid var(--mud-palette-divider); padding-bottom: 16px; flex-wrap: wrap; row-gap: 12px; }
+    .fmc-preview-summary { min-width: 0; }
+    .fmc-status-pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
     .fmc-status-pill { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 12px; font-weight: 800; font-size: 0.75rem; }
     .fmc-status-pill.valid { background: rgba(var(--mud-palette-success-rgb), 0.1); color: var(--mud-palette-success); }
     .fmc-status-pill.fail { background: rgba(var(--mud-palette-error-rgb), 0.1); color: var(--mud-palette-error); }
     .fmc-status-pill .count { font-size: 0.9rem; font-weight: 900; }
+
+    /* Signed batch total: a mono figure in the DESIGN credit/debit inks. */
+    .fmc-preview-total {
+        display: flex; flex-direction: column; gap: 2px; min-width: 0;
+        padding-left: 12px; border-left: 1px solid var(--mud-palette-divider);
+    }
+    .fmc-preview-total-label {
+        font-size: 0.65rem; font-weight: 900; letter-spacing: 0.1em;
+        color: var(--mud-palette-text-secondary);
+    }
+    .fmc-preview-total-value {
+        font-family: 'Roboto Mono', monospace !important; font-weight: 900;
+        font-size: 1rem; line-height: 1.2; white-space: nowrap;
+    }
+    .fmc-preview-total-value.credit { color: var(--mud-palette-success); }
+    .fmc-preview-total-value.debit { color: var(--mud-palette-error); }
+    .fmc-preview-actions { flex-shrink: 0; }
 
     .fmc-btn-ghost-sm-icon { font-size: 0.75rem !important; font-weight: 800 !important; text-transform: none !important; color: var(--mud-palette-text-secondary) !important; padding: 4px 8px !important; }
     .fmc-btn-ghost-sm-icon:hover { color: var(--mud-palette-primary) !important; background: rgba(var(--mud-palette-primary-rgb), 0.05) !important; }
@@ -439,6 +483,9 @@
         .fmc-dialog-actions-compact { padding: 8px 12px; }
         .fmc-dialog-actions-compact > * { flex: 0 0 auto; }
         .fmc-upload-card { padding: 24px 12px; min-height: auto; }
+        .fmc-preview-summary, .fmc-preview-actions { width: 100%; }
+        .fmc-preview-total { padding-left: 0; border-left: 0; }
+        .fmc-preview-actions { justify-content: flex-start; flex-wrap: wrap; }
         .fmc-bulk-password-overlay { padding: 12px; }
         .fmc-bulk-password-panel { width: 100%; padding: 16px; }
     }
@@ -514,6 +561,7 @@
         overflow-y: auto;
     }
     .fmc-bulk-password-panel {
+        position: relative;
         width: min(100%, 340px);
         margin: auto;
         padding: 20px;
@@ -544,7 +592,40 @@
     .fmc-bulk-password-input:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
     .fmc-bulk-password-btn { min-height: 44px; }
     .fmc-bulk-password-error { color: var(--mud-palette-error); font-weight: 700; }
+
+    /* Decrypt/parse progress covers the password form so the user sees why rows are not shown yet. */
+    .fmc-bulk-unlock-loading {
+        position: absolute; inset: 0; z-index: 10;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        padding: 20px; border-radius: var(--fmc-radius-md); text-align: center;
+        background: color-mix(in srgb, var(--mud-palette-surface) 88%, transparent);
+        backdrop-filter: blur(6px);
+    }
+    .fmc-bulk-unlock-title {
+        font-family: var(--fmc-font-premium); font-weight: 800;
+        color: var(--mud-palette-text-primary);
+    }
+    .fmc-bulk-unlock-sub { color: var(--mud-palette-text-secondary); }
     .fmc-bulk-submit-hint { color: var(--mud-palette-text-secondary); font-size: 0.72rem; max-width: 180px; }
+
+    /* Whole-page busy state for Submit Batch; the inline button spinner stays visible underneath. */
+    .fmc-bulk-submit-overlay {
+        position: fixed; inset: 0; z-index: 1500;
+        display: flex; align-items: center; justify-content: center; padding: 16px;
+        background: color-mix(in srgb, var(--mud-palette-background) 72%, transparent);
+        backdrop-filter: blur(10px);
+    }
+    .fmc-bulk-submit-card {
+        display: flex; flex-direction: column; align-items: center; gap: 14px;
+        width: min(100%, 360px); padding: 28px; text-align: center;
+        background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-divider);
+        border-radius: var(--fmc-radius-lg); box-shadow: var(--fmc-vault-shadow);
+    }
+    .fmc-bulk-submit-title {
+        font-family: var(--fmc-font-premium) !important; font-weight: 900 !important;
+        color: var(--mud-palette-text-primary);
+    }
+    .fmc-bulk-submit-sub { color: var(--mud-palette-text-secondary); line-height: 1.5; }
 </style>
 
 
@@ -555,6 +636,7 @@
 
     private int _step = 1;
     private bool _isLoading;
+    private bool _isSubmitting;
     private bool _isCredit = true;
     private List<BulkTransactionRowDto> _rows = new();
     private BulkUploadResultDto? _result;
@@ -564,6 +646,7 @@
     private string? _filePassword;
     private string? _passwordError;
     private bool _passwordRequired;
+    private bool _isUnlocking;
     private bool _passwordFocusPending;
     private ElementReference _passwordInput;
     private int _passwordAttempts;
@@ -610,6 +693,7 @@
             _cooldownCts?.Cancel();
             _cooldownSeconds = 0;
             _passwordAttempts = 0;
+            _isUnlocking = false;
         }
         StateHasChanged();
 
@@ -672,13 +756,23 @@
 
     private async Task UnlockAndUpload()
     {
-        if (_pendingFile == null || InCooldown || string.IsNullOrEmpty(_filePassword)) return;
-        await HandleFileUpload(_pendingFile, _filePassword);
+        if (_pendingFile == null || InCooldown || _isUnlocking || string.IsNullOrEmpty(_filePassword)) return;
+        _isUnlocking = true;
+        StateHasChanged();
+        try
+        {
+            await HandleFileUpload(_pendingFile, _filePassword);
+        }
+        finally
+        {
+            _isUnlocking = false;
+            StateHasChanged();
+        }
     }
 
     private async Task OnPasswordKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !InCooldown && !string.IsNullOrEmpty(_filePassword))
+        if (e.Key == "Enter" && !InCooldown && !_isUnlocking && !string.IsNullOrEmpty(_filePassword))
             await UnlockAndUpload();
     }
 
@@ -735,7 +829,15 @@
     /// </summary>
     private async Task SubmitBatch()
     {
+        // Step-up gate: cancel means nothing is submitted and no loader is shown.
+        var secOpts = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, BackdropClick = false };
+        var secDialog = await DialogService.ShowAsync<SecurityVerificationDialog>("Security Verification", new DialogParameters(), secOpts);
+        var secResult = await secDialog.Result;
+        if (secResult is null || secResult.Canceled) return;
+
         _isLoading = true;
+        _isSubmitting = true;
+        StateHasChanged();
         try
         {
             // Generate unique batch idempotency key
@@ -765,6 +867,7 @@
         finally
         {
             _isLoading = false;
+            _isSubmitting = false;
         }
     }
 

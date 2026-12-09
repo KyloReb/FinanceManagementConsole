@@ -41,18 +41,17 @@ Uploads are capped at 5 MB and 10,000 rows server-side.
 
 | Action | When | Payload |
 |---|---|---|
-| `BULK_ROW_ADDED` | Directory row added | after snapshot |
-| `BULK_ROW_EDITED` | Edit dialog saved | before/after snapshots, amount delta |
-| `BULK_ROW_REMOVED` | Row removed after confirmation | before snapshot |
+| `BULK_ROW_EDITED` | Inline edit saved in the manager | before/after snapshots, amount delta |
+| `BULK_ROW_REMOVED` | Row marked for removal in edit mode and saved | before snapshot |
 | `BULK_ROW_REVALIDATED` | Validation states changed | number of changed rows |
 
-Snapshots mask card numbers with `FinanceUtils.MaskCard`. The audit API call happens **before** the in-memory mutation; if it fails, the change is discarded. "Discard" in `EditBulkRowDialog` now restores the original values, so recorded "before" snapshots are accurate.
+Adding cardholders to a batch is no longer supported; only the rows from the uploaded file can be edited. Snapshots mask card numbers with `FinanceUtils.MaskCard`. The audit API calls happen **before** the in-memory mutation; if any fails, the change is discarded and the manager stays in edit mode. **Cancel** drops the whole working copy without writing any audit, so recorded "before" snapshots always match the stored upload.
 
 All events share the `UploadCorrelationId`, which is also used as `Transaction.BatchId`, so a commit can be traced back to its upload and every change in between.
 
 ## 5. All-or-nothing commit
 
-Any row with `ValidationError` disables **Commit Batch** in the manager and **Submit Batch** in the dialog, with an adjacent explanation wired through `aria-describedby`. The API rejects such payloads with 422 and `SubmitBulkTransactionCommandHandler` writes no transactions; it emits `BATCH_SUBMIT_BLOCKED`. Partial success was removed. The full row set is sent (not just valid rows) so the server can see the errors.
+Any row with `ValidationError` disables **Commit Batch** in the manager and **Submit Batch** in the dialog; the dialog keeps an adjacent explanation wired through `aria-describedby`. The API rejects such payloads with 422 and `SubmitBulkTransactionCommandHandler` writes no transactions; it emits `BATCH_SUBMIT_BLOCKED`. Partial success was removed. The full row set is sent (not just valid rows) so the server can see the errors.
 
 ## 6. Where the history is visible
 

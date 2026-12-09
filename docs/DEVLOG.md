@@ -373,3 +373,93 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - submit on Enter and lock the prompt for 60s after 3 failures
   - slim the dialog footer and remove duplicate focus outlines
   ```
+
+## 2026-12-09 — Task 6: signed batch total, step-up submits and manager toolbar
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/Dialogs/BulkUploadDialog.razor`, `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/EditBulkRowDialog.razor`, new `FMC/FMC/Components/Pages/Admin/Dialogs/BulkRowPickerDialog.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the dialog's step-2 header now leads with a left-side `TOTAL` = signed sum of **all** parsed rows (`+` Credit / `−` Debit), set in Roboto Mono with the DESIGN success/error inks and wrapping into its own line at phone widths. Both submits (dialog Submit Batch and manager Commit Batch) now show `SecurityVerificationDialog` with the same options as the Pending Requests approve flow; a cancelled verification returns before `_isLoading` is set, so nothing is submitted and no loader appears. The manager header was restyled in the Glass Vault language: Outfit title, flat tinted icon tile (no gradient/glow), tokenized 44px Edit / Sync & Validate / Commit Batch buttons, Roboto Mono muted hint, and responsive wrapping. The table ACTION column and both per-row icon buttons were removed; the new toolbar Edit opens a searchable `BulkRowPickerDialog` whose selected row flows into the existing `EditRow(row)`. Delete moved into `EditBulkRowDialog`: it restores the stored row and signals the manager via `EventCallback`; the manager reuses `RemoveRow` to confirm, write `BULK_ROW_REMOVED` with a row snapshot before mutation, and remove the row. The Delete button is only shown for existing rows (Add to Batch passes no handler).
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed; `git diff --check` → only the pre-existing CRLF warnings. Headless Chrome as david at 1440 and 390: dialog TOTAL `+₱1,500.00` in Roboto Mono `rgb(0,200,83)` on the left of the actions, `−₱37,500.00` in `rgb(244,67,54)` after switching to Debit; security Cancel left step 2 with no step-3 view and no loader; a correct password advanced to step 3 with 1 submitted; manager title computed Outfit/900, icon tile `background-image: none` and no box-shadow, all three header buttons 44px, hint Roboto Mono, table headers `# | SUBSCRIBER | CARD IDENTITY | AMOUNT (PHP) | VALIDATION LOGS` with zero row icon buttons; manager security Cancel stayed on the page with no spinner; picker listed all rows, edit dialog Delete worked, and the batch went 25/25 → 24/24 with a `ROW_REMOVED` audit entry; no document overflow at 390 and no console errors/403s. Snapshots and metrics under `artifacts/task6/` (gitignored).
+- **Decisions/open items:** the dialog TOTAL intentionally sums every parsed row (including invalid ones), while the manager's existing sidebar TOTAL ALLOCATION still sums only valid rows; both were left as specified. `SecurityVerificationDialog` reuses the exact Pending Requests approve options (no close button, ExtraSmall, FullWidth, no backdrop click). Row-picker selection passes the live row reference so the existing edit/audit path is unchanged. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(bulk-upload): add signed total and step-up submit gates
+
+  - show signed TOTAL in the dialog step-2 header with credit/debit inks
+  - require security verification before dialog and manager submits
+  - restyle manager header and route editing through a row picker
+  - move row deletion into the edit dialog with BULK_ROW_REMOVED audit
+  ```
+
+## 2026-12-09 — Task 7: distinguish the manager Edit button
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the toolbar Edit button switched from `Color.Primary` to `Color.Default` with a new `.fmc-manager-btn-edit` token treatment: primary text, divider border and a translucent surface fill, tinted indigo only on hover/focus. Sync & Validate keeps the indigo outlined primary, so the two toolbar actions are now visually distinct without introducing an accent color outside DESIGN.md. Also clarified in chat that the "All rows must be valid to commit" text is the `aria-describedby` hint for Commit Batch (shown when there are zero row errors), not a Sync & Validate result; it was left in place.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed; `git diff --check` → only the pre-existing CRLF warnings. Headless Chrome as david at 1440: Edit computes `color: rgba(0,0,0,0.867)`, `border: rgba(0,0,0,0.08)`, translucent white background and 44px height; Sync & Validate computes indigo `rgb(63,81,181)` text and border; screenshot in `artifacts/task6/edit-button-color-1440.png`.
+- **Decisions/open items:** kept the hint where it is because it belongs to the Commit Batch disabled state; offered to move it nearer the commit button or hide it when the batch is valid if requested. No commit or push was made.
+- **Commit message:**
+  ```
+  style(bulk-upload): make Edit a neutral toolbar action
+
+  - use divider/token colors for Edit so it differs from indigo Sync & Validate
+  ```
+
+## 2026-12-09 — Task 8: remove submit hint and extract Pending Requests CSS
+
+- **Files changed:** new `FMC/FMC/wwwroot/css/pending-requests.css`, `FMC/FMC/Components/Pages/PendingRequests.razor`, `FMC/FMC/Components/App.razor`, `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the manager no longer renders the `fmc-manager-submit-hint` MudText or wires `aria-describedby` on Commit Batch; the button's disabled state still enforces all-or-nothing commits, and the hint CSS/media rule was deleted. The 718-line inline `<style>` block was removed from `PendingRequests.razor` (now ~1,234 lines) and moved verbatim to a dedicated stylesheet `wwwroot/css/pending-requests.css`, linked from `App.razor` immediately after `app.css`. Razor `@@media`/`@@keyframes` escapes were converted back to `@media`/`@keyframes`. The stylesheet is intentionally global rather than `PendingRequests.razor.css`: rules such as `.fmc-premium-table .mud-th` and `.mud-chip-color-*` target MudBlazor-generated descendants that a scoped `b-*` attribute would not reach, so global keeps the cascade identical. The original long lines came from keeping the Glass Vault token system (palette, column widths, table, toolbar, phone cards, pager and focus rules) inline next to the markup during the visual overhaul; Razor's doubled `@` escapes added further noise.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed; `git diff --check` → only the pre-existing CRLF warnings. Headless Chrome as david: the fingerprinted `css/pending-requests.…css` returned 200 and the page kept its computed styles (active tab Outfit/`rgb(63,81,181)`, amounts Roboto Mono, header button 44px, ledger radius 20px, phone tabs `162px 162px`, no document overflow, zero console errors); manager header text is now `Edit / Sync & Validate / Commit Batch` with zero hint nodes and no hint copy in the page. Screenshots under `artifacts/task7/` (gitignored).
+- **Decisions/open items:** kept the stylesheet global and prefixed with `.fmc-*` selectors so other pages are unaffected; no visual behavior was changed. No commit or push was made.
+- **Commit message:**
+  ```
+  refactor(ui): extract pending styles and drop manager submit hint
+
+  - move PendingRequests inline CSS to wwwroot/css/pending-requests.css
+  - load the page stylesheet from App.razor and keep the cascade global
+  - remove the Commit Batch hint and its aria-describedby wiring
+  ```
+
+## 2026-12-09 — Task 9: inline batch editing in Bulk Upload Manager
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, deleted `FMC/FMC/Components/Pages/Admin/Dialogs/EditBulkRowDialog.razor` and the uncommitted `BulkRowPickerDialog.razor`, `Documentation/bulk_upload_audit_governance.md`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** clicking **Edit** now enters inline edit mode on every row of the uploaded batch in the existing table — no row picker and no edit dialog. The header swaps Edit / Sync & Validate / Commit Batch for Cancel / Save Changes plus an EDIT MODE chip; subscriber, card identity and amount become inline inputs, and a transient ACTION column adds a per-row Delete/restore icon. Delete only marks the row (dimmed/struck) and is applied on Save, so Cancel restores everything without writing audit. **Save** is plain (no step-up): it snapshots each row on entry, writes `BULK_ROW_EDITED` (row number, before/after, amount delta) and `BULK_ROW_REMOVED` (pre-removal snapshot) before mutating session state, and keeps the editor open if an audit fails. Commit Batch keeps its `SecurityVerificationDialog` gate. The Cardholder Directory / Add to Batch flow, its search/pager/drag-drop code and `BULK_ROW_ADDED` were removed — only the uploaded rows can be edited. Working copies are per-circuit (no static state), and the sidebar total/search/validation alert follow the live working set.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed; `git diff --check` → only the pre-existing CRLF warnings. Headless Chrome as david with a 25-row upload: normal header `Edit / Sync & Validate / Commit Batch`, no directory; Edit → zero dialogs, 30 inline inputs, ACTION header, chip `EDIT MODE · 25 ROW(S)`; amount edit + row Delete → one marked row and `24 ROW(S)`; Cancel restored 1,500.00 and 25 rows with no dialog; Edit → edit + Delete → Save produced 24 rows, 2,000.00 on row 1, audit `ROW_EDITED` and `ROW_REMOVED`, no security prompt; Commit Batch still opened one security dialog; 390px edit mode had zero document overflow and no console errors/403s. Screenshots under `artifacts/task8/` (gitignored).
+- **Decisions/open items:** deletion is mark-now/apply-on-Save (as flagged before implementation) so Cancel is a true undo; Save deliberately has no step-up because it is a local edit with its own audit, not a ledger commit. Validation results are not auto-refreshed on Save — Sync & Validate remains the explicit re-verification step. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(bulk-upload): edit uploaded rows inline in the manager
+
+  - replace edit/row-picker dialogs with inline table editing
+  - swap header actions for Cancel/Save while editing
+  - audit edits and marked removals before applying Save
+  - remove Add-to-Batch directory and unused dialogs
+  ```
+
+## 2026-12-09 — Task 10: full-width ledger, single status pill and decrypt progress
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/BulkUploadDialog.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the manager no longer reserves `md="4"/lg="3"` for the deleted Cardholder Directory — the `MudGrid`/`MudItem` wrapper is gone and the ledger sits in a full-width `.fmc-manager-content`. Total Allocation moved out of its own card into the existing BATCH READY / ACTION REQUIRED surface, producing one full-width pill containing status, VERIFIED counts, VALID/ERRORS and the mono signed amount; the pill uses tinted `color-mix` inks and a pill radius that reduces to 12px on phones. `BulkUploadDialog` gained `_isUnlocking`: when the workbook password is submitted (button or Enter), a tinted `role="status"` overlay covers the password form with a spinner and "Decrypting workbook… / Verifying password and reading rows", the password input and button are disabled, and the overlay is removed in `finally` (or when a new file is selected). Parsing/row content is only shown after that completes.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed; `git diff --check` → only pre-existing CRLF warnings. Headless Chrome at 1440: content, pill and table are all 1120px wide, one `.fmc-validation-top-alert`, zero stat cards, text `BATCH READY … TOTAL ALLOCATION +₱37,500.00`, amount Roboto Mono `rgb(0,200,83)`, radius 100px, no overflow; at 390 the pill radius is 12px, content/surface both 326px, no overflow. With the real Excel-encrypted `FMC_Bulk_Upload_Template.xlsx` (password `1234`), submitting the password showed the absolute `role=status` overlay with spinner and both lines of copy, the password input disabled; after parsing, step 2 appeared with the overlay gone. Screenshots under `artifacts/task10/` (gitignored).
+- **Decisions/open items:** the pill keeps the credit/debit ink from `StateService.IsCredit` and continues to sum only valid rows, matching the previous sidebar behavior; the manager's edit-mode total still follows the working copy. The decrypt overlay is local to the password form — the existing step-1 loader remains behind it and is no longer the only progress signal. No commit or push was made.
+- **Commit message:**
+  ```
+  ui(bulk-upload): full-width ledger, unified status pill and decrypt progress
+
+  - remove the empty directory column so the table spans the container
+  - fold Total Allocation into the single BATCH READY status pill
+  - show a progress overlay while an entered workbook password is verified
+  ```
+
+## 2026-12-09 — Task 11: whole-page loading UI for Submit, Save and Commit
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/BulkUploadDialog.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** added Glass Vault busy overlays for the three long-running actions: manager **Commit Batch** ("Committing batch…"), manager **Save Changes** ("Saving changes… / Recording audit entries and applying your edits."), and dialog **Submit Batch** ("Submitting batch…"). Each is a fixed, tinted/blurred scrim with a `role="status"` card and spinner, kept alongside the existing inline button spinners. Cancel is disabled while saving, Edit is disabled while committing/saving, and an explicit `StateHasChanged()` after setting the busy flag guarantees the overlay paints even when the API call completes very fast. The flags clear in `finally`, so failures leave the UI usable and Snackbar errors visible.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` → 60 passed / 0 failed. Headless Chrome as david: dialog Submit showed the fixed status overlay with spinner plus the inline spinner, then step 3 with the overlay gone; manager Save showed the overlay with Cancel disabled and inline spinner, then the edited 2,000.00 amount with overlay gone; after step-up, manager Commit showed the overlay with Edit disabled, then navigated to `/accounts` with the overlay gone; zero console errors. Screenshots under `artifacts/task11/` (gitignored).
+- **Decisions/open items:** the busy overlay sits below MudBlazor's snackbar layer so error messages remain readable; a MutationObserver probe confirmed the commit overlay now appears before the navigation (an earlier build completed too fast to paint it, fixed by the explicit render). No commit or push was made.
+- **Commit message:**
+  ```
+  ui(bulk-upload): block the page while submitting, saving and committing
+
+  - add whole-page status overlays with spinner to both UIs
+  - disable Cancel while saving and Edit while busy
+  - force an initial render so fast API calls still show progress
+  ```

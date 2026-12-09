@@ -31,13 +31,11 @@
                 <div class="fmc-security-error-overlay">
                     <div class="fmc-security-error-inner">
                         <div class="fmc-security-error-icon">
-                            <div class="fmc-glow-pulse"></div>
-                            <MudIcon Icon="@Icons.Material.Filled.GppBad" Style="font-size: 2.5rem; color: inherit;" />
+                            <MudIcon Icon="@Icons.Material.Filled.GppBad" Style="font-size: 2rem; color: inherit;" />
                         </div>
-                        <MudText Typo="Typo.subtitle1" Style="font-weight: 900; color: #ef5350;">@_errorTitle</MudText>
+                        <MudText Typo="Typo.subtitle1" Style="font-weight: 800; color: var(--mud-palette-error);">@_errorTitle</MudText>
                         <MudText Typo="Typo.body2" Style="opacity: 0.8; max-width: 280px; line-height: 1.5;">@_errorSubtext</MudText>
-                        <MudButton Variant="Variant.Filled"
-                                   Style="margin-top: 16px; background-color: #c62828; color: #fff; font-weight: 800; text-transform: none; border-radius: 8px; min-width: 120px;"
+                        <MudButton Variant="Variant.Filled" Class="fmc-security-retry"
                                    OnClick="@(() => { _showErrorOverlay = false; StateHasChanged(); })">Try Again</MudButton>
                     </div>
                 </div>
@@ -46,12 +44,12 @@
     </DialogContent>
     <DialogActions>
         <div class="d-flex justify-center w-100 pb-8 px-8">
-            <MudButton OnClick="Cancel" Variant="Variant.Text" Class="mr-4" Style="text-transform:none; font-weight:600;">Cancel</MudButton>
-            <MudButton Color="Color.Primary" 
-                       Variant="Variant.Filled" 
-                       OnClick="Submit" 
-                       Disabled="@IsButtonDisabled"
-                       Style="text-transform:none; font-weight:700; border-radius:12px; height:48px; min-width:160px;">
+            <MudButton OnClick="Cancel" Variant="Variant.Text" Class="fmc-security-cancel mr-4">Cancel</MudButton>
+            <MudButton Color="Color.Primary"
+                       Variant="Variant.Filled"
+                       Class="fmc-security-submit"
+                       OnClick="Submit"
+                       Disabled="@IsButtonDisabled">
                 @if (_isProcessing)
                 {
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
@@ -71,83 +69,57 @@
 </MudDialog>
 
 <style>
-    .fmc-security-dialog {
-        border-radius: 24px !important;
-        max-width: 440px !important;
-    }
+    /* Token-driven step-up dialog: flat surfaces, tinted error, no glow. */
+    .fmc-security-dialog { border-radius: var(--fmc-radius-lg) !important; max-width: 440px !important; }
     .fmc-security-icon-wrap {
-        width: 80px;
-        height: 80px;
-        border-radius: 20px;
-        background: var(--mud-palette-primary-hover);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto;
+        width: 56px; height: 56px; border-radius: var(--fmc-radius-md);
+        background: color-mix(in srgb, var(--mud-palette-primary) 10%, var(--mud-palette-surface));
+        color: var(--mud-palette-primary);
+        border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent);
+        display: flex; align-items: center; justify-content: center; margin: 0 auto;
     }
 
     .fmc-security-error-overlay {
-        position: absolute;
-        inset: 0;
-        z-index: 100;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        backdrop-filter: blur(8px) saturate(150%);
-        background: rgba(var(--mud-palette-surface-rgb), 0.8);
-        animation: fmc-overlay-in 0.3s ease-out;
+        position: absolute; inset: 0; z-index: 100;
+        display: flex; align-items: center; justify-content: center;
+        backdrop-filter: blur(8px);
+        background: color-mix(in srgb, var(--mud-palette-background) 76%, transparent);
+        animation: fmc-overlay-in 180ms ease-out;
     }
     .fmc-security-error-inner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        padding: 40px;
-        background: var(--mud-palette-surface);
+        display: flex; flex-direction: column; align-items: center; text-align: center;
+        padding: 28px; background: var(--mud-palette-surface);
         border: 1px solid var(--mud-palette-divider);
-        border-radius: 24px;
-        box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-        max-width: 320px;
-        width: 90%;
-        animation: fmc-modal-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        border-radius: var(--fmc-radius-lg);
+        box-shadow: var(--fmc-vault-shadow);
+        max-width: 320px; width: 90%;
     }
     .fmc-security-error-icon {
-        width: 64px;
-        height: 64px;
-        border-radius: 16px;
-        background: rgba(239, 68, 68, 0.12);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 12px;
-        position: relative;
-        box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
-        color: #ef4444;
-        animation: fmc-icon-entrance 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s both;
+        width: 56px; height: 56px; border-radius: var(--fmc-radius-md);
+        background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface));
+        border: 1px solid color-mix(in srgb, var(--mud-palette-error) 40%, transparent);
+        display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
+        color: var(--mud-palette-error);
     }
+    .fmc-glow-pulse { display: none; }
 
-    .fmc-glow-pulse {
-        position: absolute;
-        inset: -3px;
-        border-radius: 18px;
-        opacity: 0;
-        border: 2px solid #ef4444;
-        animation: fmc-pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    .fmc-security-cancel, .fmc-security-submit, .fmc-security-retry {
+        min-height: 44px !important;
+        border-radius: var(--fmc-radius-sm) !important;
+        font-family: var(--fmc-font-premium) !important;
+        font-weight: 700 !important;
+        text-transform: none !important;
+        box-shadow: none !important;
     }
-
+    .fmc-security-submit { min-width: 160px !important; }
+    .fmc-security-retry { min-width: 120px !important; background: var(--mud-palette-error) !important; color: #fff !important; }
+    .fmc-security-dialog button:focus-visible, .mud-dialog button:focus-visible {
+        outline: 2px solid var(--mud-palette-primary) !important;
+        outline-offset: 2px !important;
+    }
     @@keyframes fmc-overlay-in { from { opacity: 0; } to { opacity: 1; } }
-    @@keyframes fmc-modal-pop {
-        from { opacity: 0; transform: scale(0.9) translateY(10px); }
-        to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    @@keyframes fmc-icon-entrance {
-        from { transform: scale(0) rotate(-20deg); opacity: 0; }
-        to { transform: scale(1) rotate(0); opacity: 1; }
-    }
-    @@keyframes fmc-pulse-ring {
-        0% { transform: scale(0.95); opacity: 0.8; }
-        50% { transform: scale(1.1); opacity: 0; }
-        100% { transform: scale(0.95); opacity: 0; }
+    @@media (prefers-reduced-motion: reduce) {
+        .fmc-security-dialog *, .mud-dialog * { animation: none !important; transition: none !important; }
     }
 </style>
 

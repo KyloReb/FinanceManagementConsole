@@ -7,6 +7,7 @@
 @inject ISnackbar Snackbar
 @inject IConfiguration Config
 @inject NavigationManager Navigation
+@implements IAsyncDisposable
 
 @*
     Bulk Upload Dialog
@@ -77,28 +78,34 @@
                             </MudLink>
                         </div>
 
-                        @if (_passwordRequired)
-                        {
-                            <div class="fmc-bulk-password-panel mt-4" role="group" aria-label="Workbook password unlock"
-                                 style="position: relative; z-index: 20;">
+                    </div>
+
+                    @if (_passwordRequired)
+                    {
+                        <div class="fmc-bulk-password-overlay" role="group" aria-label="Workbook password unlock">
+                            <div class="fmc-bulk-password-panel">
                                 <MudText Typo="Typo.caption" Class="fmc-bulk-password-title">This workbook is password protected</MudText>
                                 <label class="fmc-bulk-password-label" for="fmc-bulk-password-input">Workbook password</label>
                                 <input id="fmc-bulk-password-input" type="password" class="fmc-bulk-password-input"
                                        aria-label="Workbook password" autocomplete="off"
                                        value="@_filePassword"
-                                       @oninput="OnPasswordInput" />
+                                       disabled="@InCooldown"
+                                       @ref="_passwordInput"
+                                       @oninput="OnPasswordInput"
+                                       @onchange="OnPasswordInput"
+                                       @onkeydown="OnPasswordKeyDown" />
                                 @if (!string.IsNullOrEmpty(_passwordError))
                                 {
                                     <MudText Typo="Typo.caption" Class="fmc-bulk-password-error" role="alert">@_passwordError</MudText>
                                 }
                                 <MudButton OnClick="UnlockAndUpload" Variant="Variant.Filled" Color="Color.Primary"
                                            Class="fmc-btn-primary-compact fmc-bulk-password-btn"
-                                           Disabled="@(string.IsNullOrEmpty(_filePassword) || _passwordAttempts >= 3)">
-                                    Unlock &amp; analyze
+                                           Disabled="@(InCooldown || string.IsNullOrEmpty(_filePassword) || _passwordAttempts >= 3)">
+                                     Unlock &amp; analyze
                                 </MudButton>
                             </div>
-                        }
-                    </div>
+                        </div>
+                    }
                 </div>
             }
             else if (_step == 2)
@@ -293,8 +300,8 @@
     .fmc-icon-wrapper {
         width: 36px;
         height: 36px;
-        background: rgba(var(--mud-palette-primary-rgb), 0.1);
-        border-radius: 10px;
+        background: color-mix(in srgb, var(--mud-palette-primary) 12%, var(--mud-palette-surface));
+        border-radius: var(--fmc-radius-sm);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -311,7 +318,7 @@
         background: transparent;
     }
 
-    .fmc-step-container { width: 100%; position: relative; }
+    .fmc-step-container { width: 100%; max-width: 100%; box-sizing: border-box; position: relative; overflow-x: clip; }
 
     .fmc-upload-card {
         width: 100%;
@@ -319,8 +326,8 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        border: 2px dashed var(--mud-palette-divider);
-        border-radius: 16px;
+        border: 1px dashed var(--mud-palette-divider);
+        border-radius: var(--fmc-radius-md);
         padding: 40px 20px;
         transition: all 0.2s;
         position: relative;
@@ -386,10 +393,16 @@
     .fmc-btn-ghost-sm-icon { font-size: 0.75rem !important; font-weight: 800 !important; text-transform: none !important; color: var(--mud-palette-text-secondary) !important; padding: 4px 8px !important; }
     .fmc-btn-ghost-sm-icon:hover { color: var(--mud-palette-primary) !important; background: rgba(var(--mud-palette-primary-rgb), 0.05) !important; }
 
+    /* Slim action row: MudBlazor's default padding/min-height otherwise dwarfs a Cancel-only footer. */
+    .fmc-premium-dialog .mud-dialog-actions { padding: 0 !important; min-height: 0 !important; }
     .fmc-dialog-actions-compact {
-        padding: 16px 24px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 20px;
+        min-height: 0;
         display: flex;
         align-items: center;
+        justify-content: flex-end;
         flex-wrap: wrap;
         gap: 8px;
         background: transparent;
@@ -398,7 +411,7 @@
 
     .fmc-btn-action-sm {
         background-color: var(--mud-palette-success) !important;
-        color: #fff !important;
+        color: var(--mud-palette-surface) !important;
         font-weight: 800 !important;
         border-radius: var(--fmc-radius-sm) !important;
         min-height: 44px !important;
@@ -422,9 +435,12 @@
         outline-offset: 2px;
     }
     @@media (max-width: 600px) {
-        .fmc-dialog-header, .fmc-dialog-body, .fmc-dialog-actions-compact { padding: 12px 16px; }
-        .fmc-dialog-actions-compact > * { flex: 1 1 44%; }
+        .fmc-dialog-header, .fmc-dialog-body { padding: 12px 16px; }
+        .fmc-dialog-actions-compact { padding: 8px 12px; }
+        .fmc-dialog-actions-compact > * { flex: 0 0 auto; }
         .fmc-upload-card { padding: 24px 12px; min-height: auto; }
+        .fmc-bulk-password-overlay { padding: 12px; }
+        .fmc-bulk-password-panel { width: 100%; padding: 16px; }
     }
 
     .fmc-btn-ghost-sm {
@@ -440,7 +456,7 @@
     .fmc-success-title { font-weight: 900; color: var(--mud-palette-text-primary); margin-bottom: 20px; }
 
     .fmc-result-grid-mini { display: flex; gap: 16px; justify-content: center; width: 100%; }
-    .fmc-result-card-mini { flex: 1; max-width: 140px; padding: 12px; border-radius: 16px; background: var(--mud-palette-background-grey); border: 1px solid var(--mud-palette-divider); display: flex; flex-direction: column; align-items: center; }
+    .fmc-result-card-mini { flex: 1; max-width: 140px; padding: 12px; border-radius: var(--fmc-radius-md); background: var(--mud-palette-background-grey); border: 1px solid var(--mud-palette-divider); display: flex; flex-direction: column; align-items: center; }
     .fmc-result-card-mini .val { font-size: 1.5rem; font-weight: 900; }
     .fmc-result-card-mini.success .val { color: var(--mud-palette-success); }
     .fmc-result-card-mini.error .val { color: var(--mud-palette-error); }
@@ -483,18 +499,37 @@
     }
     .fmc-view-all-btn { font-weight: 800; text-transform: none; letter-spacing: 0; }
 
-    /* Password-protected workbook step */
-    .fmc-bulk-password-panel {
-        width: 100%;
+    /* Password prompt covers the upload step so the user never scrolls to find it. */
+    .fmc-bulk-password-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         padding: 16px;
         border-radius: var(--fmc-radius-md);
+        background: color-mix(in srgb, var(--mud-palette-surface) 78%, transparent);
+        backdrop-filter: blur(8px);
+        overflow-y: auto;
+    }
+    .fmc-bulk-password-panel {
+        width: min(100%, 340px);
+        margin: auto;
+        padding: 20px;
+        border-radius: var(--fmc-radius-md);
         border: 1px solid var(--mud-palette-divider);
-        background: var(--mud-palette-background-grey);
+        background: var(--mud-palette-surface);
+        box-shadow: var(--fmc-vault-shadow);
         display: flex;
         flex-direction: column;
         gap: 12px;
     }
-    .fmc-bulk-password-title { font-weight: 800; color: var(--mud-palette-text-primary); }
+    .fmc-bulk-password-title {
+        font-family: var(--fmc-font-premium);
+        font-weight: 800;
+        color: var(--mud-palette-text-primary);
+    }
     .fmc-bulk-password-label { font-size: 0.7rem; font-weight: 800; color: var(--mud-palette-text-secondary); }
     .fmc-bulk-password-input {
         width: 100%;
@@ -529,7 +564,28 @@
     private string? _filePassword;
     private string? _passwordError;
     private bool _passwordRequired;
+    private bool _passwordFocusPending;
+    private ElementReference _passwordInput;
     private int _passwordAttempts;
+    private int _cooldownSeconds;
+    private CancellationTokenSource? _cooldownCts;
+    private bool InCooldown => _cooldownSeconds > 0;
+
+    public async ValueTask DisposeAsync()
+    {
+        _cooldownCts?.Cancel();
+        _cooldownCts?.Dispose();
+        await ValueTask.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_passwordFocusPending && _passwordRequired)
+        {
+            _passwordFocusPending = false;
+            await _passwordInput.FocusAsync(preventScroll: true);
+        }
+    }
     private Guid _uploadCorrelationId = Guid.NewGuid();
     private FMC.Shared.DTOs.BulkUploadParseResultDto? _uploadMeta;
 
@@ -549,6 +605,12 @@
         _pendingFile = file;
         _isLoading = true;
         _passwordError = null;
+        if (password is null)
+        {
+            _cooldownCts?.Cancel();
+            _cooldownSeconds = 0;
+            _passwordAttempts = 0;
+        }
         StateHasChanged();
 
         try
@@ -563,6 +625,7 @@
             _uploadMeta = result;
             _uploadCorrelationId = result.UploadCorrelationId;
             _passwordRequired = false;
+            _passwordFocusPending = false;
             _passwordAttempts = 0;
             _filePassword = null;
             await Task.Delay(400); // Brief transition; auditing and parsing already completed.
@@ -571,17 +634,24 @@
         catch (BulkUploadParseException ex) when (ex.Code == "PASSWORD_REQUIRED")
         {
             _passwordRequired = true;
+            _passwordFocusPending = true;
             _passwordError = null;
             _uploadCorrelationId = ex.UploadCorrelationId;
         }
         catch (BulkUploadParseException ex) when (ex.Code == "INVALID_PASSWORD")
         {
             _passwordRequired = true;
+            _passwordFocusPending = true;
             _passwordAttempts++;
-            _passwordError = _passwordAttempts >= 3
-                ? "Too many attempts. Select the file again to retry."
-                : "Incorrect password. Try again.";
-            if (_passwordAttempts >= 3) _pendingFile = null;
+            if (_passwordAttempts >= 3)
+            {
+                _filePassword = null;
+                _ = StartCooldownAsync();
+            }
+            else
+            {
+                _passwordError = "Incorrect password. Try again.";
+            }
         }
         catch (Exception ex)
         {
@@ -602,8 +672,39 @@
 
     private async Task UnlockAndUpload()
     {
-        if (_pendingFile == null || string.IsNullOrEmpty(_filePassword)) return;
+        if (_pendingFile == null || InCooldown || string.IsNullOrEmpty(_filePassword)) return;
         await HandleFileUpload(_pendingFile, _filePassword);
+    }
+
+    private async Task OnPasswordKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !InCooldown && !string.IsNullOrEmpty(_filePassword))
+            await UnlockAndUpload();
+    }
+
+    /// <summary>Locks the password field for 60 seconds after three failed attempts.</summary>
+    private async Task StartCooldownAsync()
+    {
+        _cooldownCts?.Cancel();
+        _cooldownCts?.Dispose();
+        _cooldownCts = new CancellationTokenSource();
+        var token = _cooldownCts.Token;
+
+        for (var remaining = 60; remaining > 0 && !token.IsCancellationRequested; remaining--)
+        {
+            _cooldownSeconds = remaining;
+            _passwordError = $"Too many attempts. Try again in {remaining}s.";
+            StateHasChanged();
+            try { await Task.Delay(1000, token); }
+            catch (TaskCanceledException) { return; }
+        }
+
+        if (token.IsCancellationRequested) return;
+        _cooldownSeconds = 0;
+        _passwordAttempts = 0;
+        _passwordError = "You can try again now.";
+        _passwordFocusPending = true;
+        StateHasChanged();
     }
 
     /// <summary>

@@ -24,6 +24,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using System.Text.Json;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -149,9 +150,22 @@ if (builder.Environment.IsDevelopment())
 }
 else
 {
+    var redisConnection = builder.Configuration.GetConnectionString("RedisConnection");
     builder.Services.AddStackExchangeRedisCache(options =>
     {
-        options.Configuration = builder.Configuration.GetConnectionString("RedisConnection");
+        options.Configuration = redisConnection;
+    });
+
+    // Shared connection used by RedisCacheService to evict keys server-side by prefix.
+    // RedisCache keeps its own connection for Get/Set; this one is only for SCAN-based
+    // invalidation. AbortOnConnectFail=false keeps startup resilient to a brief outage.
+    builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
+    {
+        var options = ConfigurationOptions.Parse(redisConnection!);
+        options.AbortOnConnectFail = false;
+        options.ConnectTimeout = 2_000;
+        options.SyncTimeout = 2_000;
+        return ConnectionMultiplexer.Connect(options);
     });
 }
 

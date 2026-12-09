@@ -24,9 +24,13 @@
                     <MudButton Variant="Variant.Filled" OnClick="@(() => OpenUserSelection(true))"
                                StartIcon="@Icons.Material.Filled.Add"
                                Class="fmc-enterprise-btn credit">New Credit</MudButton>
-                    <MudButton Variant="Variant.Filled" Disabled="true"
-                               StartIcon="@Icons.Material.Filled.Remove"
-                               Class="fmc-enterprise-btn debit">New Debit</MudButton>
+                    <MudTooltip Text="Debit requests are currently unavailable">
+                        <MudButton Variant="Variant.Filled" Disabled="true"
+                                   StartIcon="@Icons.Material.Filled.Remove"
+                                   title="Debit requests are currently unavailable"
+                                   aria-label="New Debit — currently unavailable"
+                                   Class="fmc-enterprise-btn debit">New Debit</MudButton>
+                    </MudTooltip>
                     <MudButton Variant="Variant.Filled" OnClick="OpenBulkUpload"
                                StartIcon="@Icons.Material.Filled.FileUpload"
                                Class="fmc-enterprise-btn bulk">Bulk Upload</MudButton>

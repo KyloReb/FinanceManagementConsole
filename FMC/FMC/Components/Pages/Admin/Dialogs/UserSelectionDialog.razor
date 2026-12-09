@@ -52,9 +52,25 @@
         </div>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel" Variant="Variant.Text">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Variant="Variant.Text" Class="fmc-select-cancel">Cancel</MudButton>
     </DialogActions>
 </MudDialog>
+
+<style>
+    .fmc-select-cancel {
+        min-height: 44px !important;
+        min-width: 88px !important;
+        border-radius: var(--fmc-radius-sm) !important;
+        font-family: var(--fmc-font-premium) !important;
+        font-weight: 700 !important;
+        text-transform: none !important;
+        color: var(--mud-palette-text-secondary) !important;
+    }
+    .mud-dialog button:focus-visible {
+        outline: 2px solid var(--mud-palette-primary) !important;
+        outline-offset: 2px !important;
+    }
+</style>
 
 @code {
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;

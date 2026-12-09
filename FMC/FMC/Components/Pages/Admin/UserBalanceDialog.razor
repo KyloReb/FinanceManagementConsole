@@ -82,16 +82,15 @@
                 <div class="fmc-success-overlay">
                     <div class="fmc-success-inner">
                         <div class="fmc-success-icon-container">
-                            <div class="fmc-glow-pulse"></div>
                             <MudIcon Icon="@Icons.Material.Filled.Verified" Class="fmc-success-icon" />
                         </div>
                         <MudText Typo="Typo.h5" Class="fmc-success-text">@_successMessage</MudText>
                         <MudText Typo="Typo.body1" Class="fmc-success-subtext">@_successSubtext</MudText>
                         
-                        <MudButton Variant="Variant.Filled" 
-                                   Color="Color.Success" 
-                                   OnClick="Cancel"
-                                   Style="margin-top:24px; text-transform:none; font-weight:800; border-radius:12px; height:48px; min-width:160px;">
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Success"
+                                   Class="fmc-dialog-action success"
+                                   OnClick="Cancel">
                             Done
                         </MudButton>
                     </div>
@@ -103,16 +102,15 @@
                 <div class="fmc-success-overlay fmc-error-overlay">
                     <div class="fmc-success-inner">
                         <div class="fmc-success-icon-container fmc-error-icon">
-                            <div class="fmc-glow-pulse"></div>
                             <MudIcon Icon="@Icons.Material.Filled.Error" Class="fmc-success-icon" Style="color: inherit;" />
                         </div>
-                        <MudText Typo="Typo.h5" Class="fmc-success-text" Style="color: #ef5350;">@_errorMessage</MudText>
+                        <MudText Typo="Typo.h5" Class="fmc-success-text" Style="color: var(--mud-palette-error);">@_errorMessage</MudText>
                         <MudText Typo="Typo.body1" Class="fmc-success-subtext">@_errorSubtext</MudText>
                         
-                        <MudButton Variant="Variant.Filled" 
-                                   Color="Color.Error" 
-                                   OnClick="@(() => { _showErrorOverlay = false; StateHasChanged(); })"
-                                   Style="margin-top:24px; text-transform:none; font-weight:800; border-radius:12px; height:48px; min-width:160px;">
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Error"
+                                   Class="fmc-dialog-action error"
+                                   OnClick="@(() => { _showErrorOverlay = false; StateHasChanged(); })">
                             Dismiss
                         </MudButton>
                     </div>
@@ -124,13 +122,13 @@
         @if (!_showSuccessOverlay && !_showErrorOverlay)
         {
             <div class="px-6 pb-6 d-flex w-100 gap-3">
-                <MudButton OnClick="Cancel" Variant="Variant.Text" Style="text-transform:none; font-weight: 700;">Discard</MudButton>
+                <MudButton OnClick="Cancel" Variant="Variant.Text" Class="fmc-dialog-action ghost">Discard</MudButton>
                 <MudSpacer />
-                <MudButton Color="@(_isCredit ? Color.Success : Color.Error)" 
-                           Variant="Variant.Filled" 
-                           Disabled="@(!IsFormValid())" 
-                           OnClick="HandleSubmitClick"
-                           Style="text-transform:none; font-weight: 800; border-radius: 12px; height: 48px; min-width: 180px;">
+                <MudButton Color="@(_isCredit ? Color.Success : Color.Error)"
+                           Variant="Variant.Filled"
+                           Class="fmc-dialog-action submit"
+                           Disabled="@(!IsFormValid())"
+                           OnClick="HandleSubmitClick">
                     @if (_isProcessing)
                     {
                         <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
@@ -147,136 +145,128 @@
 </MudDialog>
 
 <style>
-    .fmc-balance-dialog { border-radius: 28px !important; overflow: hidden; background-color: var(--mud-palette-surface) !important; max-width: 520px !important; }
-    
-    .fmc-icon-box { 
-        width: 54px; height: 54px; border-radius: 18px; 
+    /* Token-driven balance dialog: one accent, tinted status, flat surfaces. */
+    .fmc-balance-dialog { border-radius: var(--fmc-radius-lg) !important; overflow: hidden; background-color: var(--mud-palette-surface) !important; max-width: 520px !important; }
+
+    .fmc-icon-box {
+        width: 48px; height: 48px; border-radius: var(--fmc-radius-md);
         display: flex; align-items: center; justify-content: center;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid transparent;
     }
-    .fmc-icon-box.credit { 
-        background-color: rgba(var(--mud-palette-success-rgb), 0.12); 
-        color: var(--mud-palette-success); 
+    .fmc-icon-box.credit {
+        background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface));
+        color: var(--mud-palette-success);
+        border-color: color-mix(in srgb, var(--mud-palette-success) 40%, transparent);
     }
-    .fmc-icon-box.debit { 
-        background-color: rgba(var(--mud-palette-error-rgb), 0.12); 
-        color: var(--mud-palette-error); 
+    .fmc-icon-box.debit {
+        background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface));
+        color: var(--mud-palette-error);
+        border-color: color-mix(in srgb, var(--mud-palette-error) 40%, transparent);
     }
 
-    .fmc-custom-toggle { 
-        background: var(--mud-palette-background-grey);
-        padding: 4px; border-radius: 12px; display: flex; gap: 4px; 
+    .fmc-custom-toggle {
+        background: color-mix(in srgb, var(--mud-palette-surface) 70%, transparent);
+        padding: 4px; border-radius: var(--fmc-radius-sm); display: flex; gap: 4px;
         border: 1px solid var(--mud-palette-divider);
     }
     .fmc-toggle-btn {
-        padding: 8px 16px; border-radius: 8px; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.05em;
-        transition: all 0.2s ease; border: none; background: transparent; 
+        min-height: 44px;
+        padding: 8px 16px; border-radius: var(--fmc-radius-sm);
+        font-weight: 700; font-size: 0.75rem; letter-spacing: 0.04em;
+        border: 1px solid transparent; background: transparent;
         color: var(--mud-palette-text-secondary); cursor: pointer;
         min-width: 80px; text-align: center;
     }
-    .fmc-toggle-btn.active { 
-        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-        font-weight: 900;
+    .fmc-toggle-btn.active { font-weight: 800; }
+    .fmc-toggle-btn.active:not(.debit) {
+        background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface));
+        color: var(--mud-palette-success);
+        border-color: color-mix(in srgb, var(--mud-palette-success) 40%, transparent);
     }
-    .fmc-toggle-btn.active:not(.debit) { 
-        background: rgba(var(--mud-palette-success-rgb), 0.18); 
-        color: var(--mud-palette-success); 
-        border: 1px solid rgba(var(--mud-palette-success-rgb), 0.35);
-    }
-    .fmc-toggle-btn.active.debit { 
-        background: rgba(var(--mud-palette-error-rgb), 0.18); 
-        color: var(--mud-palette-error); 
-        border: 1px solid rgba(var(--mud-palette-error-rgb), 0.35);
+    .fmc-toggle-btn.active.debit {
+        background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface));
+        color: var(--mud-palette-error);
+        border-color: color-mix(in srgb, var(--mud-palette-error) 40%, transparent);
     }
 
-    .fmc-dashboard-amount-field .mud-input-root { font-size: 2.5rem !important; font-weight: 900 !important; color: var(--mud-palette-text-primary) !important; letter-spacing: -0.03em; }
-
-    .fmc-impact-summary { 
-        background: var(--mud-palette-background-grey); 
-        border-radius: 20px; padding: 24px; 
-        border: 1px solid var(--mud-palette-divider); 
+    .fmc-dashboard-amount-field .mud-input-root {
+        font-family: 'Roboto Mono', monospace !important;
+        font-size: 2.25rem !important; font-weight: 800 !important;
+        font-variant-numeric: tabular-nums;
+        color: var(--mud-palette-text-primary) !important; letter-spacing: -0.03em;
     }
-    
-    .fmc-settlement-card { 
-        padding: 16px; border-radius: 16px; border: 1px dashed var(--mud-palette-divider); background: var(--mud-palette-surface);
-        transition: all 0.3s ease;
-    }
-    .fmc-settlement-card.active { border-color: var(--mud-palette-warning); background: rgba(var(--mud-palette-warning-rgb), 0.08); }
 
-    /* Success/Error Overlays */
-    .fmc-success-overlay { 
-        position: fixed; 
-        inset: 0; 
-        background: rgba(var(--mud-palette-surface-rgb), 0.7); 
-        backdrop-filter: blur(12px) saturate(180%); 
-        display: flex; 
-        flex-direction: column; 
-        align-items: center; 
-        justify-content: center; 
-        z-index: 9999; 
-        padding: 24px; 
-        text-align: center; 
-        animation: fmc-fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+    .fmc-impact-summary {
+        background: color-mix(in srgb, var(--mud-palette-surface) 70%, transparent);
+        border-radius: var(--fmc-radius-md); padding: 20px;
+        border: 1px solid var(--mud-palette-divider);
+    }
+    .fmc-settlement-card {
+        padding: 16px; border-radius: var(--fmc-radius-md);
+        border: 1px solid var(--mud-palette-divider); background: var(--mud-palette-surface);
+    }
+    .fmc-settlement-card.active {
+        border-color: var(--mud-palette-warning);
+        background: color-mix(in srgb, var(--mud-palette-warning) 12%, var(--mud-palette-surface));
+    }
+
+    /* Outcome overlays: flat tint, thin border, one ambient shadow. */
+    .fmc-success-overlay {
+        position: fixed; inset: 0; z-index: 9999;
+        background: color-mix(in srgb, var(--mud-palette-background) 72%, transparent);
+        backdrop-filter: blur(12px);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 24px; text-align: center;
+        animation: fmc-fade-in 180ms ease-out;
     }
     .fmc-success-inner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 48px;
-        background: var(--mud-palette-surface);
+        display: flex; flex-direction: column; align-items: center;
+        padding: 32px; background: var(--mud-palette-surface);
         border: 1px solid var(--mud-palette-divider);
-        border-radius: 32px;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        max-width: 480px;
-        width: 90%;
-        animation: fmc-modal-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        border-radius: var(--fmc-radius-lg);
+        box-shadow: var(--fmc-vault-shadow);
+        max-width: 420px; width: 90%;
     }
-    .fmc-success-icon-container { 
-        width: 80px; 
-        height: 80px; 
-        border-radius: 20px; 
-        background: rgba(46,125,50,0.12); 
-        display: flex; 
-        align-items: center; 
-        justify-content: center; 
-        margin-bottom: 20px; 
-        box-shadow: 0 0 30px rgba(46,125,50,0.2); 
-        position: relative;
-        color: #2e7d32;
-        animation: fmc-icon-entrance 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s both; 
+    .fmc-success-icon-container {
+        width: 64px; height: 64px; border-radius: var(--fmc-radius-md);
+        background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface));
+        display: flex; align-items: center; justify-content: center;
+        margin-bottom: 16px; color: var(--mud-palette-success);
     }
     .fmc-error-icon {
-        background: rgba(239, 68, 68, 0.12);
-        box-shadow: 0 0 30px rgba(239, 68, 68, 0.2);
-        color: #ef4444;
+        background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface));
+        color: var(--mud-palette-error);
     }
-    .fmc-success-icon { font-size: 3rem !important; color: inherit; }
-    .fmc-success-text { font-weight: 950 !important; letter-spacing: 0.05em !important; margin-bottom: 8px !important; color: var(--mud-palette-text-primary); }
-    .fmc-success-subtext { opacity: 0.7; max-width: 280px; line-height: 1.6; }
+    .fmc-success-icon { font-size: 2.25rem !important; color: inherit; }
+    .fmc-success-text {
+        font-family: var(--fmc-font-premium) !important;
+        font-weight: 800 !important; letter-spacing: -0.01em !important;
+        margin-bottom: 4px !important; color: var(--mud-palette-text-primary);
+    }
+    .fmc-success-subtext { opacity: 0.8; max-width: 280px; line-height: 1.6; }
+    .fmc-glow-pulse { display: none; }
 
-    .fmc-glow-pulse {
-        position: absolute;
-        inset: -4px;
-        border-radius: 24px;
-        opacity: 0;
-        animation: fmc-pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    /* 44px dialog actions with tinted secondary treatments. */
+    .fmc-dialog-action {
+        min-height: 44px !important;
+        border-radius: var(--fmc-radius-sm) !important;
+        font-family: var(--fmc-font-premium) !important;
+        font-weight: 700 !important;
+        text-transform: none !important;
+        box-shadow: none !important;
     }
-    .fmc-success-icon-container .fmc-glow-pulse { border: 2px solid #2e7d32; }
-    .fmc-error-icon .fmc-glow-pulse { border: 2px solid #ef4444; }
-    
+    .fmc-dialog-action.success { min-width: 160px !important; }
+    .fmc-dialog-action.error { min-width: 160px !important; }
+    .fmc-dialog-action.submit { min-width: 180px !important; margin-top: 16px !important; }
+    .fmc-dialog-action.ghost { color: var(--mud-palette-text-secondary) !important; }
+
+    .fmc-ops-root button:focus-visible, .mud-dialog button:focus-visible {
+        outline: 2px solid var(--fmc-accent, #3f51b5) !important;
+        outline-offset: 2px !important;
+    }
     @@keyframes fmc-fade-in { from { opacity: 0; } to { opacity: 1; } }
-    @@keyframes fmc-modal-pop {
-        from { opacity: 0; transform: scale(0.9) translateY(10px); }
-        to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    @@keyframes fmc-icon-entrance {
-        from { transform: scale(0) rotate(-45deg); opacity: 0; }
-        to { transform: scale(1) rotate(0); opacity: 1; }
-    }
-    @@keyframes fmc-pulse-ring {
-        0% { transform: scale(0.95); opacity: 0.8; }
-        50% { transform: scale(1.1); opacity: 0; }
-        100% { transform: scale(0.95); opacity: 0; }
+    @@media (prefers-reduced-motion: reduce) {
+        .fmc-balance-dialog *, .fmc-success-overlay * { animation: none !important; transition: none !important; }
     }
 </style>
 

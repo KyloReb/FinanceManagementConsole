@@ -2,6 +2,9 @@ using FMC.Application.Exceptions;
 using FMC.Application.Interfaces;
 using FMC.Shared.DTOs;
 using ClosedXML.Excel;
+using NPOI.POIFS.Crypt;
+using NPOI.POIFS.FileSystem;
+using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -147,20 +150,51 @@ public class ExcelParserService : IExcelParserService
         if (string.IsNullOrEmpty(password))
             throw new WorkbookPasswordRequiredException("This workbook is password protected. Enter the file password to continue.");
 
+        // NPOI 2.7.4 can decrypt legacy/standard encryption but throws on Excel's
+        // modern Agile encryption, and may close the stream while failing. Snapshot
+        // the bytes so each decryptor gets its own stream.
+        stream.Position = 0;
+        using var snapshot = new MemoryStream();
+        stream.CopyTo(snapshot);
+        var bytes = snapshot.ToArray();
+
         try
         {
-            // NPOI decrypts the OLE container; ClosedXML still does the actual row parsing.
-            var ole = new NPOI.POIFS.FileSystem.POIFSFileSystem(stream);
-            var info = new NPOI.POIFS.Crypt.EncryptionInfo(ole);
-            var decryptor = NPOI.POIFS.Crypt.Decryptor.GetInstance(info);
+            var ole = new POIFSFileSystem(new MemoryStream(bytes));
+            var info = new EncryptionInfo(ole);
+            var decryptor = Decryptor.GetInstance(info);
             if (!decryptor.VerifyPassword(password))
                 throw new InvalidWorkbookPasswordException("The supplied password could not open this workbook.");
             using var decrypted = decryptor.GetDataStream(ole.Root);
             return new XLWorkbook(decrypted);
         }
-        catch (Exception ex)
+        catch (InvalidWorkbookPasswordException)
         {
-            throw new InvalidWorkbookPasswordException("The supplied password could not open this workbook.", ex);
+            throw;
+        }
+        catch (Exception)
+        {
+            try
+            {
+                ExcelPackage.LicenseContext = LicenseContext.Commercial;
+                using var package = new ExcelPackage(new MemoryStream(bytes), password);
+                // The loaded package keeps its encryption settings; clear them so SaveAs
+                // produces a plain XLSX (ZIP) that ClosedXML can parse.
+                package.Encryption.Password = null;
+                using var decrypted = new MemoryStream();
+                package.SaveAs(decrypted);
+                decrypted.Position = 0;
+                return new XLWorkbook(decrypted);
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException ||
+                                       ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidWorkbookPasswordException("The supplied password could not open this workbook.", ex);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"The Excel file could not be decrypted: {ex.Message}", ex);
+            }
         }
     }
 

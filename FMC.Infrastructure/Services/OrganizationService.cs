@@ -1518,45 +1518,26 @@ public class OrganizationService : IOrganizationService
         try { await _cacheService.RemoveAsync("OrganizationService_GetAll"); }
         catch (Exception ex) { _logger.LogWarning(ex, "Failed to remove OrganizationService_GetAll cache"); }
 
-        var statuses = new[] { "all", "Pending", "Approved", "Successful", "Rejected" };
-        var counts = new[] { 50, 200, 2000 };
-
-        foreach (var status in statuses)
+        // Transaction keys embed status/count/fromDate/toDate/category (see
+        // GetOrganizationTransactionsAsync), so a fixed status/count list can never evict
+        // them all. Evict the whole organization namespace by prefix instead.
+        try
         {
-            foreach (var count in counts)
-            {
-                var key = $"org-txns:{organizationId}:{status}:{count}";
-                try
-                {
-                    await _cacheService.RemoveAsync(key);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to remove cache key {Key}", key);
-                }
-            }
+            await _cacheService.RemoveByPrefixAsync($"org-txns:{organizationId}:");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to remove transaction cache for organization {OrgId}", organizationId);
         }
 
-        // Invalidate recent audit logs cache keys for this organization and globally
-        var auditCounts = new[] { 10, 20, 50, 100, 500 };
-        var auditCategories = new[] { "all", "financial" };
-        foreach (var count in auditCounts)
+        // Recent audit keys are derived from count/category/org and may be global.
+        try
         {
-            foreach (var cat in auditCategories)
-            {
-                var keys = new[] { $"RecentAuditLogs_{count}_{cat}_{organizationId}", $"RecentAuditLogs_{count}_{cat}_all" };
-                foreach (var key in keys)
-                {
-                    try
-                    {
-                        await _cacheService.RemoveAsync(key);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to remove audit cache key {Key}", key);
-                    }
-                }
-            }
+            await _cacheService.RemoveByPrefixAsync("RecentAuditLogs_");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to remove recent audit log cache");
         }
 
         // Invalidate recent global transactions cache keys

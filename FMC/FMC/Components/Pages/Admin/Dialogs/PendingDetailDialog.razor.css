@@ -138,7 +138,7 @@
     min-width: 0;
 }
 
-/* Glass-morphism circular node */
+/* Flat, tinted flow nodes — no glow or inset light. */
 .fmc-flow-glass-node {
     width: 44px;
     height: 44px;
@@ -147,28 +147,14 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    background: rgba(var(--mud-palette-surface-rgb), 0.45);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    border: 1.5px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    background: color-mix(in srgb, var(--mud-palette-surface) 88%, transparent);
+    border: 1px solid var(--mud-palette-divider);
+    transition: transform 140ms ease;
     cursor: default;
 }
 
-.fmc-flow-glass-node.source {
-    box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 0 20px rgba(var(--mud-palette-info-rgb), 0.08);
-}
-
-.fmc-flow-glass-node.dest {
-    box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 0 20px rgba(var(--mud-palette-success-rgb), 0.08);
-}
+.fmc-flow-glass-node.source { border-color: color-mix(in srgb, var(--mud-palette-primary) 45%, transparent); }
+.fmc-flow-glass-node.dest { border-color: color-mix(in srgb, var(--mud-palette-success) 45%, transparent); }
 
 .fmc-flow-glass-node:active { transform: scale(0.95); }
 
@@ -193,12 +179,12 @@
 
 .fmc-flow-glass-node.source .fmc-flow-node-icon {
     color: var(--mud-palette-info);
-    filter: drop-shadow(0 0 6px rgba(var(--mud-palette-info-rgb), 0.3));
+    filter: none;
 }
 
 .fmc-flow-glass-node.dest .fmc-flow-node-icon {
     color: var(--mud-palette-success);
-    filter: drop-shadow(0 0 6px rgba(var(--mud-palette-success-rgb), 0.3));
+    filter: none;
 }
 
 /* Entity label below each node */
@@ -239,20 +225,11 @@
     height: 2.5px;
     margin: 0 12px;
     border-radius: var(--fmc-radius-sm);
-    background: linear-gradient(
-        90deg,
-        rgba(var(--mud-palette-info-rgb), 0.2),
-        rgba(var(--mud-palette-info-rgb), 0.4)
-    );
+    background: color-mix(in srgb, var(--mud-palette-primary) 32%, transparent);
 }
 
-/* Animated particles */
-.fmc-flow-particles {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    border-radius: var(--fmc-radius-sm);
-}
+/* Flow reads as a static ledger diagram — no particle animation. */
+.fmc-flow-particles { display: none; }
 
 .fmc-flow-particle {
     position: absolute;
@@ -265,18 +242,16 @@
 
 .fmc-flow-particle.p1 {
     background: var(--mud-palette-info);
-    box-shadow: 0 0 10px var(--mud-palette-info), 0 0 20px rgba(var(--mud-palette-info-rgb), 0.2);
-    animation: pflow-h 2.4s ease-in-out infinite;
 }
 
 .fmc-flow-particle.p2 {
     background: rgba(var(--mud-palette-info-rgb), 0.6);
-    animation: pflow-h 2.4s ease-in-out 0.8s infinite;
+
 }
 
 .fmc-flow-particle.p3 {
     background: rgba(var(--mud-palette-info-rgb), 0.3);
-    animation: pflow-h 2.4s ease-in-out 1.6s infinite;
+
 }
 
 @keyframes pflow-h {
@@ -292,13 +267,10 @@
     top: -14px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(var(--mud-palette-surface-rgb), 0.7);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: var(--mud-palette-surface);
     padding: 2px 12px;
-    border-radius: var(--fmc-radius-lg);
-    border: 1px solid rgba(var(--mud-palette-info-rgb), 0.12);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    border-radius: var(--fmc-radius-sm);
+    border: 1px solid var(--mud-palette-divider);
     z-index: 3;
     white-space: nowrap;
 }
@@ -307,13 +279,7 @@
     font-family: 'Roboto Mono', monospace;
     font-weight: 900;
     font-size: clamp(0.55rem, 2.5vw, 0.7rem);
-    background: linear-gradient(
-        135deg,
-        var(--mud-palette-info),
-        rgba(var(--mud-palette-info-rgb), 0.6)
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--mud-palette-primary);
 }
 
 /* Directional arrow below connector */
@@ -493,23 +459,23 @@
 
 .fmc-act-reject:active { transform: scale(0.97); }
 
-/* Approve (Approver) — emerald gradient, premium shadow */
+/* Approve (Approver) — tinted token surface */
 .fmc-act-approve {
     border-radius: var(--fmc-radius-sm) !important;
     text-transform: none !important;
     font-weight: 900 !important;
     min-height: 44px;
     height: 44px;
-    background: var(--mud-palette-success) !important;
-    color: #fff !important;
-    box-shadow: 0 4px 14px rgba(var(--mud-palette-success-rgb), 0.35) !important;
+    background: color-mix(in srgb, var(--mud-palette-success) 14%, var(--mud-palette-surface)) !important;
+    color: var(--mud-palette-success) !important;
+    border: 1px solid color-mix(in srgb, var(--mud-palette-success) 45%, transparent) !important;
+    box-shadow: none !important;
     flex: 1 1 auto;
     min-width: 100px;
 }
 
 .fmc-act-approve:active {
     transform: scale(0.97);
-    box-shadow: 0 2px 8px rgba(var(--mud-palette-success-rgb), 0.25) !important;
 }
 
 /* ── Organization Logo in Flow Nodes ── */
@@ -534,9 +500,7 @@
 }
 .fmc-act-close:hover {
     border-color: var(--mud-palette-primary) !important;
-    background: rgba(var(--mud-palette-primary-rgb), 0.08) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(var(--mud-palette-primary-rgb), 0.15) !important;
+    background: color-mix(in srgb, var(--mud-palette-primary) 10%, var(--mud-palette-surface)) !important;
 }
 
 /* ── PDF Button (copper accent) ── */
@@ -574,8 +538,8 @@
 
 /* Success overlay done button */
 .fmc-overlay-done {
-    background-color: var(--mud-palette-success) !important;
-    color: #fff !important;
+    background-color: color-mix(in srgb, var(--mud-palette-success) 14%, var(--mud-palette-surface)) !important;
+    color: var(--mud-palette-success) !important;
     font-weight: 900 !important;
     text-transform: none !important;
     border-radius: var(--fmc-radius-sm) !important;
@@ -585,8 +549,8 @@
 
 /* Error overlay dismiss button */
 .fmc-overlay-dismiss {
-    background-color: var(--mud-palette-error) !important;
-    color: #fff !important;
+    background-color: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface)) !important;
+    color: var(--mud-palette-error) !important;
     font-weight: 900 !important;
     text-transform: none !important;
     border-radius: var(--fmc-radius-sm) !important;
@@ -624,12 +588,11 @@
 .fmc-success-icon-container {
     width: 80px;
     height: 80px;
-    border-radius: var(--fmc-radius-lg);
+    border-radius: var(--fmc-radius-md);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(var(--mud-palette-success-rgb), 0.1);
-    box-shadow: 0 0 30px rgba(var(--mud-palette-success-rgb), 0.2);
+    background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface));
     animation: fmc-icon-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
@@ -640,7 +603,6 @@
 
 .fmc-error-overlay .fmc-success-icon-container {
     background: rgba(var(--mud-palette-error-rgb), 0.12) !important;
-    box-shadow: 0 0 40px rgba(var(--mud-palette-error-rgb), 0.25) !important;
 }
 
 .fmc-error-overlay .fmc-success-icon {
@@ -668,7 +630,6 @@
 /* Success overlay alternate (rejection variant) */
 .fmc-success-overlay.rejected .fmc-success-icon-container {
     background: rgba(var(--mud-palette-error-rgb), 0.1);
-    box-shadow: 0 0 30px rgba(var(--mud-palette-error-rgb), 0.2);
 }
 
 .fmc-success-overlay.rejected .fmc-success-icon {
@@ -707,7 +668,7 @@
     width: 100%;
     padding: 16px 4px;
     border-radius: var(--fmc-radius-lg);
-    background: rgba(var(--mud-palette-surface-rgb), 0.2);
+    background: transparent;
     gap: 6px;
 }
 
@@ -717,19 +678,10 @@
     height: 48px;
     margin: 4px 0;
     border-radius: var(--fmc-radius-sm);
-    background: linear-gradient(
-        180deg,
-        rgba(var(--mud-palette-info-rgb), 0.2),
-        rgba(var(--mud-palette-info-rgb), 0.4)
-    );
+    background: color-mix(in srgb, var(--mud-palette-primary) 32%, transparent);
 }
 
-.fmc-flow-particles-v {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    border-radius: var(--fmc-radius-sm);
-}
+.fmc-flow-particles-v { display: none; }
 
 .fmc-flow-particle-v {
     position: absolute;
@@ -742,18 +694,14 @@
 
 .fmc-flow-particle-v.p1 {
     background: var(--mud-palette-info);
-    box-shadow: 0 0 10px var(--mud-palette-info);
-    animation: pflow-v 2.4s ease-in-out infinite;
 }
 
 .fmc-flow-particle-v.p2 {
     background: rgba(var(--mud-palette-info-rgb), 0.6);
-    animation: pflow-v 2.4s ease-in-out 0.8s infinite;
 }
 
 .fmc-flow-particle-v.p3 {
     background: rgba(var(--mud-palette-info-rgb), 0.3);
-    animation: pflow-v 2.4s ease-in-out 1.6s infinite;
 }
 
 .fmc-flow-badge-v {
@@ -762,8 +710,6 @@
     left: 50%;
     transform: translate(-50%, -50%);
     background: rgba(var(--mud-palette-surface-rgb), 0.75);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
     padding: 1px 10px;
     border-radius: var(--fmc-radius-lg);
     border: 1px solid rgba(var(--mud-palette-info-rgb), 0.12);
@@ -864,4 +810,9 @@
         transition: none !important;
         transform: none !important;
     }
+}
+
+/* Reduced motion: keep state, drop decoration. */
+@media (prefers-reduced-motion: reduce) {
+    .fmc-premium-dialog *, .mud-dialog * { animation: none !important; transition: none !important; }
 }

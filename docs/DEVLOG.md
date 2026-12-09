@@ -314,3 +314,62 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - resolve upload organization from the user record, not the route
   - hide bulk upload when organization context is missing
   ```
+
+## 2026-12-09 — Task 1 + 2: Pending cache invalidation and Pending Requests audit
+
+- **Files changed:** `FMC.Infrastructure/Services/OrganizationService.cs`, `FMC.Infrastructure/Caching/RedisCacheService.cs`, `FMC.Api/Program.cs`, `FMC.Tests.Unit/OrganizationServiceApprovalTests.cs`, `docs/DEVLOG.md`. No page, dialog or card changed; `CODE_MAP.md` §6 needs no update. Audit report saved to `.impeccable/audit/2026-12-09T02-19-51Z__fmc-fmc-components-pages-pendingrequests-razor.md`.
+- **Details:** `ClearTransactionCacheAsync` now evicts `org-txns:{organizationId}:*` and `RecentAuditLogs_*` by prefix instead of a fixed status/count list that never matched the six-part keys written by `GetOrganizationTransactionsAsync`. `RedisCacheService.RemoveByPrefixAsync` now clears the in-process fallback and, when Redis backs the cache, scans the server keyspace via a shared `IConnectionMultiplexer` (`Program.cs` registers it in Production with `AbortOnConnectFail=false`); this evicts keys written by another process, not just the local index. The 200ms bounded-failure policy is preserved. Added regression tests for cached-key eviction, the pending query after rejection, and a second reject returning a clear failure. Task 2 was report-only: impeccable `context` once, `detect --json --changed` once (`[]`), rendered audit as Maker (`david`) and Approver (`john`) at 390/768/1440 in light and dark across all four tabs, toolbar/pager, phone cards, `UserSelectionDialog` and `PendingDetailDialog`.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` — 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` — 60 passed / 0 failed (34 unit); `git diff --check` clean. Headless Chrome as Approver: rejecting the seeded pending request removed it from ACTION REQUIRED without a manual refresh, the DENIED tab showed it under John Doe, and there were no 403 responses; the unit test covers the second-reject failure. Audit score 11/20 Acceptable (0 P0 / 5 P1 / 5 P2 / 2 P3): sub-44px date/search inputs, unreliable focus rings, solid/contrast-failing status chips, Roboto headings and sans timestamps, hardcoded color drift, default gradients/glows, clipped phone tab strip, 71x37 dialog Cancel, incomplete reduced-motion coverage; positives include zero document overflow, single dialog scroll owner at 390, correct tab semantics and mono amounts/IDs. Snapshots and metrics under `artifacts/task2-audit/` (gitignored).
+- **Decisions/open items:** kept the `RecentTransactions_*` exact-key loop (out of scope) and the development `DistributedMemoryCache` fallback, where the in-process store is the complete cache; a second Redis multiplexer is registered solely for SCAN-based invalidation (short timeouts, failure-tolerant). Audit findings are report-only — no UI source was changed; a separate implementation pass needs approval. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(cache): evict pending transaction queries after mutations
+
+  - clear org-txns and audit cache entries by prefix
+  - scan Redis server-side so other instances' keys are evicted
+  - add reject/cache regression tests
+  ```
+
+## 2026-12-09 — Task 3: Pending Requests visual overhaul (audit findings fixed)
+
+- **Files changed:** `FMC/FMC/Components/Pages/PendingRequests.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/UserSelectionDialog.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/RejectionDialog.razor`, `FMC/FMC/Components/Pages/Admin/UserBalanceDialog.razor`, `FMC/FMC/Components/Pages/Admin/SecurityVerificationDialog.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/BulkUploadDialog.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** replaced the page's inline stylesheet with one token-driven Glass Vault system: one indigo/blue accent, 12%-alpha tinted status chips with matching borders, Outfit headings, Roboto Mono for all amounts/timestamps/IDs/tabular data, flat surfaces with thin dividers, no gradients/glow/text-shadow/hardcoded theme colors, 44px interactive targets, a single visible focus ring, full reduced-motion coverage, an 8px/12px/20px radius scale, and a 2×2 phone tab grid so all four tabs stay visible. Cleaned inline hardcoded colors in the page's overlays, row actions, empty states and batch-reject confirmation. Tokenized the six dialogs, raised their actions to 44px, and replaced the detail dialog's gradient text, animated particles and glow shadows with a static tinted liquidity diagram.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1` — 0 warnings / 0 errors; `dotnet test FMC.slnx --no-build -c Release --filter "Category!=Integration"` — 60 passed / 0 failed; `git diff --check` clean. Headless Chrome at 390/768/1440 in light and dark for Maker and Approver across all four tabs, `UserSelectionDialog` and `PendingDetailDialog`: zero document horizontal overflow, zero inner page scroll owners, single dialog scroll owner at 390, focus outlines now 2px on tab/date buttons, date inputs 44px, headings Outfit, amounts Roboto Mono in DESIGN inks (`rgb(46,125,50)` light / `rgb(165,214,167)` dark), phone tabs grid 162px each with no clipping, no console errors or 403s. Snapshots and metrics under `artifacts/task2-audit-after/` (gitignored).
+- **Decisions/open items:** kept the shell's 40px nav links and 32px header controls (outside this page's scope); retained MudBlazor's existing success/error palette for generic Mud components elsewhere and overrode only this page's data inks; the static liquidity diagram intentionally drops decorative particle motion. No commit or push was made.
+- **Commit message:**
+  ```
+  style(pending-requests): rebuild the page in the Glass Vault language
+
+  - tokenize colors, tints, radii and typography across page and dialogs
+  - fix focus rings, 44px targets and the clipped phone tab strip
+  - remove gradients, glows and decorative animation
+  ```
+
+## 2026-12-09 — Task 4: disable New Debit and overlay the workbook password prompt
+
+- **Files changed:** `FMC/FMC/Components/Pages/PendingRequests.razor`, `FMC/FMC/Components/Dashboard/MakerDashboard.razor`, `FMC/FMC/Components/Dashboard/MakerDashboard.razor.css`, `FMC/FMC/Components/Pages/Admin/Dialogs/BulkUploadDialog.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** New Debit is now `Disabled="true"` on Pending Requests and remains disabled on the Maker Dashboard; both carry a `MudTooltip`, `title` and `aria-label` saying "Debit requests are currently unavailable", and both render with muted flat styling and `cursor: not-allowed`. In `BulkUploadDialog`, the password panel was moved out of the normal flow after Download Template into a centered `.fmc-bulk-password-overlay` that covers the Prepare Your Data step with a tinted/blurred scrim; the input is auto-focused on `PASSWORD_REQUIRED`/`INVALID_PASSWORD` via an `ElementReference`, and the existing three-attempt limit and `UnlockAndUpload` flow are unchanged.
+- **Verification:** build 0 warnings / 0 errors; tests 60 passed / 0 failed; `git diff --check` clean. Headless Chrome as david (Maker): Home and `/pending-requests` both show New Debit disabled with the tooltip/aria text; opening Bulk Upload with `bulk-encrypted.xlsx` at 1440 and 390 shows an absolutely positioned z-40 scrim overlay, a 340px/324px centered card, a focused 44px password input, no document overflow, and an inline "Incorrect password. Try again." error inside the overlay after a wrong attempt; no console errors or 403s. Snapshots under `artifacts/task2-audit-after/` (gitignored).
+- **Decisions/open items:** kept the disabled button visible (not hidden) and added non-hover accessible text because disabled controls are not keyboard-focusable; the overlay uses the existing Mud dialog focus trap and leaves Cancel outside the scrim. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(ui): disable New Debit and overlay workbook password prompt
+
+  - disable New Debit on dashboard and pending requests with tooltip
+  - cover the upload step with a focused password overlay
+  ```
+
+## 2026-12-09 — Task 5: workbook password unlock, rate limit and toolbar focus
+
+- **Files changed:** `FMC.Infrastructure/Services/ExcelParserService.cs`, `FMC.Infrastructure/FMC.Infrastructure.csproj`, `FMC/FMC/Components/Pages/Admin/Dialogs/BulkUploadDialog.razor`, `FMC/FMC/Components/Pages/PendingRequests.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** fixed the "correct password reported as incorrect" bug — NPOI 2.7.4 throws `AgileEncryptionInfoBuilder` on Excel Agile-encrypted files and closes the stream, which was previously reported as `INVALID_PASSWORD`. The parser now snapshots the bytes and falls back to EPPlus (`Encryption.Password = null` before `SaveAs`) so ClosedXML receives a plain XLSX. Added `EPPlus 5.2.0` plus a patched `System.Drawing.Common 9.0.10` pin to Infrastructure. The password overlay now submits on Enter, allows 3 attempts then applies a 60-second cooldown with live countdown and disabled input/button, cancels cleanly on dialog disposal, and resets when a new file is selected. The step-1 MudBlazor action footer was slimmed and the mobile 44%-flex rule removed; nested input focus outlines were suppressed so date and search show one wrapper ring.
+- **Verification:** build 0 warnings / 0 errors; tests 60 passed / 0 failed. Headless Chrome as david: with the supplied real Excel-encrypted `FMC_Bulk_Upload_Template.xlsx` (password `1234`), the correct password advances to step 2 with 4 valid rows; a wrong password via Enter shows "Incorrect password. Try again."; three failures show "Too many attempts. Try again in 57s." with input and button disabled; footer is 61px with `scrollWidth == clientWidth` at 1440 and 390 and no document overflow; date and search inner inputs compute `outline: none` while their wrappers show one focus ring. No console errors or 403s.
+- **Decisions/open items:** EPPlus is used only as an Agile-decryption fallback for encrypted workbooks; the existing NPOI path remains for standard encryption. The 60s cooldown is client-side per dialog, cancelled on close and reset on file reselect. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(bulk-upload): unlock Agile-encrypted workbooks and rate-limit passwords
+
+  - fall back to EPPlus when NPOI cannot decrypt modern Excel files
+  - submit on Enter and lock the prompt for 60s after 3 failures
+  - slim the dialog footer and remove duplicate focus outlines
+  ```

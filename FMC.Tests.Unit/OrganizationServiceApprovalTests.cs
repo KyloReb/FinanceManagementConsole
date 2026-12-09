@@ -267,6 +267,106 @@ public class OrganizationServiceApprovalTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task RejectTransaction_RemovesTheCachedPendingQueryKey()
+    {
+        var h = new Harness();
+        var cache = new InMemoryCache();
+        var tx = h.PendingTransaction(125m, "maker-7");
+        h.TransactionFound(tx);
+        h.AccountFound(h.UserAccountId, h.UserAccount);
+        h.Repo
+            .Setup(r => r.GetOrganizationTransactionsAsync(
+                h.OrgId, "Pending", 200, null, null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { tx });
+        var sut = h.CreateSut(cache);
+
+        // Matches the 6-part key produced by GetOrganizationTransactionsAsync.
+        var cacheKey = $"org-txns:{h.OrgId}:Pending:200:0:0:all";
+        var pending = await sut.GetOrganizationTransactionsAsync(h.OrgId, "Pending", 200);
+        Assert.Single(pending);
+        Assert.True(cache.Contains(cacheKey));
+
+        var rejected = await sut.RejectTransactionAsync(tx.Id, h.ApproverId, "Duplicate request");
+
+        Assert.True(rejected);
+        Assert.False(cache.Contains(cacheKey));
+    }
+
+    [Fact]
+    public async Task RejectTransaction_PendingQueryNoLongerReturnsTheRejectedTransaction()
+    {
+        var h = new Harness();
+        var cache = new InMemoryCache();
+        var tx = h.PendingTransaction(175m, "maker-7");
+        h.TransactionFound(tx);
+        h.AccountFound(h.UserAccountId, h.UserAccount);
+        // The repository honours the status filter, just like the real SQL query does.
+        h.Repo
+            .Setup(r => r.GetOrganizationTransactionsAsync(
+                It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<int>(),
+                It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => tx.Status == "Pending" ? new[] { tx } : Array.Empty<Transaction>());
+        var sut = h.CreateSut(cache);
+
+        var before = (await sut.GetOrganizationTransactionsAsync(h.OrgId, "Pending", 200)).ToList();
+        Assert.Contains(before, d => d.Id == tx.Id);
+
+        Assert.True(await sut.RejectTransactionAsync(tx.Id, h.ApproverId, "Duplicate request"));
+
+        // Without prefix eviction this second read is served from the stale Pending cache.
+        var after = (await sut.GetOrganizationTransactionsAsync(h.OrgId, "Pending", 200)).ToList();
+        Assert.DoesNotContain(after, d => d.Id == tx.Id);
+    }
+
+    [Fact]
+    public async Task RejectTransaction_SecondRejectOfNonPendingTransaction_IsAClearFailure()
+    {
+        var h = new Harness();
+        var tx = h.PendingTransaction(125m, "maker-7");
+        h.TransactionFound(tx);
+        h.AccountFound(h.UserAccountId, h.UserAccount);
+        var sut = h.CreateSut();
+
+        Assert.True(await sut.RejectTransactionAsync(tx.Id, h.ApproverId, "Duplicate request"));
+        Assert.False(await sut.RejectTransactionAsync(tx.Id, h.ApproverId, "Duplicate request"));
+
+        Assert.Equal("Rejected", tx.Status);
+        h.Audit.Verify(a => a.RecordFinancialEventAsync(
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<decimal>(),
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>()), Times.Once);
+    }
+
+    /// <summary>Real in-memory cache double so prefix eviction itself is under test.</summary>
+    private sealed class InMemoryCache : ICacheService
+    {
+        private readonly Dictionary<string, object?> _store = new();
+
+        public bool Contains(string key) => _store.ContainsKey(key);
+
+        public Task<T?> GetAsync<T>(string key)
+            => Task.FromResult(_store.TryGetValue(key, out var value) && value is T typed ? typed : default);
+
+        public Task SetAsync<T>(string key, T value, TimeSpan? expiration = null)
+        {
+            _store[key] = value;
+            return Task.CompletedTask;
+        }
+
+        public Task RemoveAsync(string key)
+        {
+            _store.Remove(key);
+            return Task.CompletedTask;
+        }
+
+        public Task RemoveByPrefixAsync(string prefix)
+        {
+            foreach (var key in _store.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+                _store.Remove(key);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class Harness
     {
         public Guid OrgId { get; } = Guid.NewGuid();
@@ -365,9 +465,19 @@ public class OrganizationServiceApprovalTests
                 });
 
             Cache.Setup(c => c.RemoveAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
+            Cache.Setup(c => c.RemoveByPrefixAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
+
+            Identity.Setup(i => i.GetUsersByIdsAsync(It.IsAny<IReadOnlyCollection<string>>()))
+                .ReturnsAsync((IReadOnlyDictionary<string, UserDto>)new Dictionary<string, UserDto>());
+            Repo.Setup(r => r.GetCardholdersByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((IReadOnlyDictionary<Guid, Cardholder>)new Dictionary<Guid, Cardholder>());
+            Repo.Setup(r => r.GetOrganizationsByIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((IReadOnlyDictionary<Guid, Organization>)new Dictionary<Guid, Organization>());
         }
 
-        public OrganizationService CreateSut() => new(
+        public OrganizationService CreateSut() => CreateSut(Cache.Object);
+
+        public OrganizationService CreateSut(ICacheService cache) => new(
             Repo.Object,
             Audit.Object,
             Publisher.Object,
@@ -376,7 +486,7 @@ public class OrganizationServiceApprovalTests
             CurrentUser.Object,
             Alerts.Object,
             Logger.Object,
-            Cache.Object);
+            cache);
 
         public Transaction PendingTransaction(decimal amount, string? makerId) => new()
         {

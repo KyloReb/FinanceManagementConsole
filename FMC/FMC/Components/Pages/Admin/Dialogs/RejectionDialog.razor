@@ -14,10 +14,30 @@
                       Placeholder="e.g. Incorrect allocation, Duplicate batch, etc." />
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Cancel</MudButton>
-        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="Submit">Confirm Rejection</MudButton>
+        <MudButton OnClick="Cancel" Class="fmc-reject-action ghost">Cancel</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" Class="fmc-reject-action confirm" OnClick="Submit">Confirm Rejection</MudButton>
     </DialogActions>
 </MudDialog>
+
+<style>
+    .fmc-reject-action {
+        min-height: 44px !important;
+        border-radius: var(--fmc-radius-sm) !important;
+        font-family: var(--fmc-font-premium) !important;
+        font-weight: 700 !important;
+        text-transform: none !important;
+        box-shadow: none !important;
+    }
+    .fmc-reject-action.ghost { color: var(--mud-palette-text-secondary) !important; }
+    .fmc-reject-action.confirm {
+        background: color-mix(in srgb, var(--mud-palette-error) 90%, var(--mud-palette-surface)) !important;
+        color: #fff !important;
+    }
+    .mud-dialog button:focus-visible {
+        outline: 2px solid var(--mud-palette-primary) !important;
+        outline-offset: 2px !important;
+    }
+</style>
 
 @code {
     [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;

@@ -67,6 +67,7 @@ builder.Services.AddAuthentication(options =>
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.None : CookieSecurePolicy.Always;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.LoginPath = "/login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
 builder.Services.AddAntiforgery(options =>
@@ -200,20 +201,8 @@ app.Use(async (context, next) =>
 
             var principal = tokenHandler.ValidateToken(token, validationParameters, out _);
             
-            var claims = principal.Claims.ToList();
-            var normalizedClaims = new List<System.Security.Claims.Claim>();
-            foreach (var claim in claims)
-            {
-                var key = claim.Type;
-                if (key == "role" || key == System.Security.Claims.ClaimTypes.Role) normalizedClaims.Add(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, claim.Value));
-                else if (key == "unique_name" || key == "name" || key == System.Security.Claims.ClaimTypes.Name) normalizedClaims.Add(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name, claim.Value));
-                else if (key == "sub" || key == System.Security.Claims.ClaimTypes.NameIdentifier) normalizedClaims.Add(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, claim.Value));
-                else if (key == "email" || key == System.Security.Claims.ClaimTypes.Email) normalizedClaims.Add(new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Email, claim.Value));
-                else normalizedClaims.Add(new System.Security.Claims.Claim(key, claim.Value));
-            }
-
-            var identity = new System.Security.Claims.ClaimsIdentity(normalizedClaims, "CookieBridge");
-            context.User = new System.Security.Claims.ClaimsPrincipal(identity);
+            context.User = AuthClaims.CreatePrincipal(principal.Claims, "CookieBridge");
+            Console.WriteLine($"[AuthBridge] Prerender identity: {context.User.Identity?.Name ?? "Unknown"} · roles: {string.Join(", ", AuthClaims.RoleNames(context.User))}");
         }
         catch { /* Invalid signature, expired token, etc. - fall back to anonymous context safely */ }
     }

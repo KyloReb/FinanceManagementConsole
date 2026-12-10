@@ -585,3 +585,133 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - render both batch-breakdown hint states as trailing rows
   - share one full-page reject-batch confirmation across both surfaces
   ```
+## 2026-12-10 — Task 20: Transactions table audit and grouped audit trail
+
+- **Files changed:** `FMC/FMC/wwwroot/app.css`, `FMC/FMC/Components/Pages/Transactions.razor` + `.razor.css`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor` + `.razor.css`, `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `FMC/FMC/Components/Shared/BulkAuditGrouper.cs` (new), `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** centered the batch-breakdown hint in both detail dialogs. Ran `/impeccable audit` on Transactions (10/20 Acceptable) and fixed its findings: rows are keyboard-accessible (dedicated 44px detail icon button on desktop, focusable phone cards with Enter/Space), phone type raised to ≥0.75rem with no opacity dimming, 44px pager buttons, off-scale radii and `#0f172a` tokenized, gradient text and one-sided hover stripe removed, empty `<FooterContent>` dropped, and the subscriber→account fallback now resolves through one lazily built dictionary instead of a per-row scan. Audit Trail now groups every `BULK_*` event by correlation id into one expandable row/card (upload stages and a 1k → 5k row edit together), with `HH:mm:ss` children and FROM → TO diff lines; non-bulk rows remain flat and exports include the grouped children. Extracted `BulkAuditGrouper` so the Audit Trail and Bulk Upload Manager share the grouping key and row-diff parsing.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-restore --filter "Category!=Integration"` → 60 passed / 0 failed; `impeccable detect --json --changed` → no Transactions findings remain (remaining findings are pre-existing in Audit Explorer CSS and app.css). The audit report was delivered in chat; it was not saved to Impeccable storage because it was produced while Plan mode blocked file writes.
+- **Decisions/open items:** grouping is limited to `BULK_*` rows so unrelated events are never merged; the grouped section precedes the flat table on both desktop and phone. Copied ID, PDF behavior and approval flows are unchanged. The audit API remains unreachable, so live end-to-end clicks were not exercised. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: audit transactions table and group related audit events
+
+  - center the batch breakdown hint in transaction detail dialogs
+  - make transactions rows keyboard accessible and tokenize the table
+  - group all bulk audit events into one expandable row with row diffs
+  - share bulk grouping logic between audit trail and upload history
+  ```
+## 2026-12-10 — Task 21: readable tooltip, in-table bulk groups and pending hints
+
+- **Files changed:** `FMC/FMC/Components/Dashboard/AuditLogPanel.razor`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor` + `.razor.css`, `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the recent-activity tooltip was dark-first (hardcoded `#1E1E1E`, translucent white text, tiny 0.58rem/0.68rem type, inline white dashed border) with a dozen `html:not(.dark)` hex patches; it is now one tokenized rule set (`--mud-palette-surface/divider/text-*`, semantic status tokens, 0.75rem labels/values and 0.7rem footer, label/value grid with wrapping) that reads in both themes. Grouped bulk events are no longer a separate surface above the table: `AuditDisplayRow` puts a group row and ordinary events in the same MudTable and phone card list, with an expandable `colspan` child region showing `HH:mm:ss` events and FROM → TO diffs; exports flatten the groups. Both dashboard pending cards now end with a responsive `.fmc-pending-hint` row (count + "View all requests" link) that stacks on phones.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-restore --filter "Category!=Integration"` → 60 passed / 0 failed; `impeccable detect --json --changed` → only pre-existing findings (Audit Explorer CSS, Maker Dashboard side stripes, app.css). Computed-style check of the new tooltip: light labels/footer `rgb(97,97,97)` on white (≈5.9:1, AA pass), dark `rgb(189,189,189)` on `#1e1e1e`, title 12px/footer 11.2px.
+- **Decisions/open items:** grouped rows remain limited to `BULK_*` events so unrelated rows are never merged; the QUEUE hint reports the count (the panel already lists all groups) rather than a false "showing 5" claim. Live end-to-end clicks remain untested because the audit API is unreachable. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: fix light tooltip and integrate grouped audit rows
+
+  - tokenize the recent-activity tooltip for both themes
+  - render grouped bulk events inside the audit table and phone list
+  - add responsive pending hints to both dashboard cards
+  ```
+## 2026-12-10 — Task 22: remove the duplicate dark-only activity tooltip CSS
+
+- **Files changed:** `FMC/FMC/Components/Pages/Home.razor` + `.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the light-mode activity tooltip was still unreadable after Task 21 because `Home.razor.css` contained a second, older tooltip system using `::deep` selectors (which add a scope attribute and win on specificity over the panel's global rules). Its `.tooltip-lbl` was `rgba(255,255,255,0.38)` — white on white — and its `.tooltip-row` was `flex` with `space-between`, producing the blank gaps. Replaced that entire block with the same tokenized rule set used in `AuditLogPanel` (surface/divider/text tokens, 0.75rem labels/values, readable 0.7rem footer, label/value grid, no hardcoded white) and replaced the inline white dashed border on the "SESSION AUDITOR" row with the shared `tooltip-row-divider` class.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 errors (2 pre-existing NuGet NU1903 advisories); `dotnet test FMC.slnx --no-restore --filter "Category!=Integration"` → 60 passed / 0 failed; `impeccable detect --json --changed` → only pre-existing findings; no `rgba(255,255,255,...)` tooltip rules remain in `Home.razor.css`. The tokenized tooltip was rendered in light mode earlier with computed label/footer color `rgb(97,97,97)` on white (AA pass).
+- **Decisions/open items:** the duplicate is removed rather than patched so the two surfaces cannot drift again; hover/focus/reduced-motion behavior is unchanged. Rebuild and restart the app to pick up the scoped CSS change. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(dashboard): remove duplicate dark tooltip CSS from Home
+
+  - replace the ::deep tooltip block with tokenized light/dark rules
+  - drop the inline white dashed border in the activity tooltip
+  ```
+## 2026-12-10 — Task 23: unify Transactions and Audit Trail pagers
+
+- **Files changed:** `FMC/FMC/Components/Pages/Transactions.razor`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** replaced `MudTablePager` and the ad-hoc phone pager buttons on both pages with the exact Pending Requests pager markup: desktop `.fmc-pager-root` with 10/25/50/100 rows-per-page options, `aria-pressed`, 44px first/prev/next/last buttons with `aria-label`/`title`, and an `aria-live` "X of Y" counter; phone `.fmc-mobile-pager` with 10/25/50 + All and the same accessible nav. The styles come from the global `pending-requests.css` already linked in `App.razor`, so the three pages render identically. The Transactions end-of-stream marker remains above the pager.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 errors (2 pre-existing NuGet NU1903 advisories); `dotnet test FMC.Tests.Unit --no-build` → 34 passed / 0 failed; the full solution test re-run was blocked by Visual Studio locking FMC DLLs again (the earlier full run in this session was 60/0); `impeccable detect --json --changed` → only pre-existing findings.
+- **Decisions/open items:** no shared Razor component was extracted — the three pages use identical markup plus one global stylesheet, which keeps the change low-risk; a shared component remains optional future work. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: align transactions and audit pagers with pending requests
+
+  - replace MudTablePager with the shared pager markup on both pages
+  - use the same rows-per-page options and accessible nav controls
+  - unify the phone pager with Pending Requests
+  ```
+## 2026-12-10 — Task 24: Transactions table parity, ledger pill and end-of-page hints
+
+- **Files changed:** `FMC/FMC/Components/Pages/Transactions.razor` + `.razor.css`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor`, `FMC/FMC/wwwroot/css/pending-requests.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** restored the colored ledger pill before the Transactions timestamp by computing credit/debit/neutral (the inline gray background had flattened it) and added matching tokenized `.fmc-ledger-bar.*` rules. Added an always-present `.fmc-page-hint` last row on both Transactions and Audit Trail — "More results on the next page" while rows remain, "End of activity — all N records shown" otherwise — for desktop and phone. Reworked the Transactions filter header into the exact Pending Requests `.fmc-toolbar` one-row system (quick dates, START/END DATE inputs, search pill, export icon buttons with aria labels), and adopted Pending's table system: `.fmc-table-scroll` wrapper, `fmc-premium-table`, `Striped="false"`, `--fmc-col-*` widths applied via `ColGroup` and `MudTh` `min-width:0`, and the shared pager. MudTable is retained because Pending Requests uses it too — the two now share the same premium table vocabulary.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 errors (2 pre-existing NuGet NU1903 advisories); `dotnet test FMC.Tests.Unit --no-build` → 34 passed / 0 failed; `impeccable detect --json --changed` → only pre-existing findings.
+- **Decisions/open items:** the hint is informational (no link); pagination still lives in the shared pager below it. Mobile cards keep their existing structure but inherit the premium tokens. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: align transactions table with pending requests
+
+  - restore the semantic ledger pill before timestamps
+  - add more/end hints as the last row on transactions and audit
+  - adopt Pending Requests toolbar and premium table system
+  ```
+## 2026-12-10 — Task 25: real AccessDenied route and one prerender/client claims path
+
+- **Files changed:** `FMC/FMC/Program.cs`, `FMC/FMC/Authentication/AuthClaims.cs` (new), `FMC/FMC/Authentication/ApiAuthenticationStateProvider.cs`, `FMC/FMC/Components/Routes.razor`, `FMC/FMC/Components/Pages/Auth/AccessDenied.razor` + `FMC/FMC/Components/Shared/AccessDeniedCard.razor(.css)` (new), `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** refreshing a role-gated page was redirected by cookie auth to its default `/Account/AccessDenied`, which did not exist, so the router showed the 404 page. Set `AccessDeniedPath = "/Account/AccessDenied"` explicitly and added a real themed page with a shared `AccessDeniedCard` (safe local ReturnUrl go-back, Dashboard, logout/sign-in-again). `Routes.razor`'s inline NotAuthorized block now renders the same card, and the new page is `AllowAnonymous` so it is reachable. Extracted `AuthClaims.CreatePrincipal` used by both the Program.cs JWT→HttpContext bridge and `ApiAuthenticationStateProvider`, normalizing `role`/`roles`/`ClaimTypes.Role` and splitting comma-separated role strings so `IsInRole("SuperAdmin")` matches on refresh as well as in-app; both paths log resolved roles for diagnosis.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 errors (2 pre-existing NuGet NU1903 advisories); `dotnet test FMC.Tests.Unit --no-build` → 34 passed / 0 failed; `impeccable detect --json --changed` → only pre-existing findings. Served the built app on port 7040 with an explicit API base URL: `/Account/AccessDenied?ReturnUrl=%2Fadmin%2Faudit` returned 200 (previously 404); full interactive verification requires a live API and an authenticated session, which this environment does not have.
+- **Decisions/open items:** the AccessDenied page is informational only — no automatic redirect to login, per request. If a refresh still forbids a valid admin, the new `[AuthBridge] roles:` prerender log will show which claim path diverges. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(auth): add AccessDenied page and unify role claims on refresh
+
+  - set cookie AccessDeniedPath and add a themed AllowAnonymous page
+  - share one claims normalizer between prerender bridge and Blazor auth state
+  - render the same AccessDenied card for router NotAuthorized
+  ```
+
+## 2026-12-10 — Task 26: let audit roles reload /admin/audit
+
+- **Files changed:** `FMC.Shared/Auth/Roles.cs`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor`, `FMC/FMC/Components/Layout/NavMenu.razor`, `FMC/FMC/Components/Shared/AccessDeniedCard.razor`, `CODE_MAP.md` §3/§6, `docs/DEVLOG.md`.
+- **Details:** refreshing `/admin/audit` as CEO/Maker/Approver showed Access Denied while in-app navigation worked: the page was gated `[Authorize(Roles = SuperAdmin,SuperAdminApprover)]` even though NavMenu already advertised the link to all five roles, so the server prerender role check failed on refresh. Added `Roles.AuditTrail` (`SuperAdmin,SuperAdminApprover,CEO,Maker,Approver`) and used it in both the page gate and the NavMenu `AuthorizeView`, so link visibility and page access share one constant. `AccessDeniedCard` now injects `AuthenticationStateProvider` + `NavigationManager`, resolves the circuit auth state on first render, logs the circuit identity/roles (`[AccessDeniedCard]`), and if the circuit has any `Roles.AuditTrail` role it retries client-side (`NavigateTo` without `forceLoad`) to a safe local ReturnUrl or `/`; an unsafe, absent or AccessDenied ReturnUrl falls back to `/`, so it can never redirect to AccessDenied itself. Genuinely unauthorized users still see the card. No API change: `AuditController` already forces `TenantId` from the caller's `OrganizationId` claim for non-superadmins and `AuditService` filters by `TenantId`. The `[AuthBridge]` prerender role log in `Program.cs` is unchanged and still available for diagnosis.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 warnings / 0 errors; `dotnet test FMC.slnx --no-restore --filter "Category!=Integration"` → 60 passed / 0 failed; `impeccable detect --json --changed` → only pre-existing findings; `git diff --check` → clean apart from pre-existing CRLF warnings. The configured API at `172.31.0.152:7027` is unreachable here, so end-to-end auth/data checks were left to the user.
+- **Decisions/open items:** the client-side retry is deliberately a fallback for a prerender/circuit claims mismatch; the primary fix is the shared role constant. A non-audit role that lands on Access Denied with a safe ReturnUrl can still be bounced back to that page, but it will simply be denied again (no loop back to AccessDenied itself). User to reload `/admin/audit` as CEO/Maker/Approver and confirm the page stays put with only their organization's data. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(auth): let audit roles reload the audit trail page
+
+  - add one Roles.AuditTrail constant used by the page gate and NavMenu
+  - retry client-side from AccessDenied when the circuit has an audit role
+  - keep tenant scoping and the prerender role log unchanged
+  ```
+
+## 2026-12-10 — Task 27: refresh design sidecar and compact DESIGN.md
+
+- **Files changed:** `DESIGN.md` (now the 3,466-byte map), `.impeccable/design-full.md` (new — the original full design doc), `.impeccable/design.json` (regenerated), `docs/DEVLOG.md`. No page, dialog or card changed, so `CODE_MAP.md` needs no update.
+- **Details:** applied both doctor proposals. Ran `impeccable design-compact --write`, which kept the frontmatter, North Star, token scales, rules, elevation, Do/Don't verbatim and moved the original to `.impeccable/design-full.md`. Per the `document` reference's sidecar-only path, `DESIGN.md` was preserved while `.impeccable/design.json` was regenerated from the full source: fresh `generatedAt`, all 19 frontmatter color tokens with tonal ramps (the old sidecar had only 8), `title`/`body` typography metadata added, both light and dark `ambient-low` shadow values recorded (the old sidecar had only the dark one), and overview/rules/dos/donts aligned verbatim with `DESIGN.md`. The 13 component snippets were retained. The sidecar was written last so its timestamp is newer than the compacted `DESIGN.md`.
+- **Verification:** JSON parses cleanly (19 color tokens, 13 components); `impeccable doctor --json` → `findings: []` (both `design-sidecar-stale` and `design-md-sprawl` cleared); `impeccable context` → map loads with North Star "The Glass Vault" and no `CONTEXT_STALE`; `git diff --check` → clean apart from pre-existing CRLF warnings. No app code was touched, so the Task 26 build/test results still apply. No commit or push was made.
+- **Decisions/open items:** took the sidecar-only refresh path rather than a full `document` rewrite, so no creative interview or DESIGN.md regeneration was needed. The compact map intentionally omits the long Overview/Components prose; agents read `.impeccable/design-full.md` when full detail is needed. No commit or push was made.
+- **Commit message:**
+  ```
+  chore(design): compact DESIGN.md and refresh the impeccable sidecar
+
+  - move the full design doc to .impeccable/design-full.md
+  - keep DESIGN.md as the 3.4KB map with the same tokens and rules
+  - regenerate design.json with all tokens, shadows and narrative
+  ```
+
+## 2026-12-10 — Task 28: fix Transactions search and drawer-width search pill
+
+- **Files changed:** `FMC/FMC/Components/Pages/Transactions.razor`, `FMC/FMC/Components/Pages/Transactions.razor.css`, `FMC/FMC/wwwroot/css/pending-requests.css`, `FMC.Tests.Component/TransactionsTests.cs`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** two distinct defects. (1) The desktop `MudTable` had `Items="@_transactions"` with no `Filter`, so typing in the search pill only affected the mobile card list, the pager fallback count and exports — the desktop table kept showing every row. Added `Filter="new Func<TransactionDto,bool>(FilterFunc1)"` (the same predicate already used by mobile/pager/exports, including the date range) and an explicit `StateHasChanged()` in `OnSearchChanged`, matching Pending Requests' pattern. (2) With the sidebar open, the shared `.fmc-search-pill` had `flex: 1 1 0; min-width: 0` while the date controls are `flex-shrink: 0`, so the pill collapsed to zero width and only the non-shrinking search icon remained — nowhere to type. Gave the pill `min-width: 200px; flex: 1 1 240px`, added a drawer-open (769–1280px) wrap rule scoped to `.fmc-ledger-root`, and removed the duplicate scoped `.fmc-search-pill*` block from `Transactions.razor.css` so the global tokenized rules are the one source of truth (also removes the stale 40px/hardcoded border drift). Pending Requests keeps its single-row toolbar because the wrap rule is scoped to the ledger pages.
+- **Verification:** build with `-p:OutputPath=<temp>` → 0 errors (2 pre-existing NU1903 advisories); tests run with redirected output paths to dodge the Visual Studio DLL locks → 34 unit + 13 component (new `SearchInput_FiltersTheDesktopTable` regression test) + 12 API + 2 integration, all passed; `impeccable detect --json --changed` → only pre-existing findings in MakerDashboard/AuditExplorer/Home/app.css, none in touched files. Static browser preview with a simulated 300px sidebar: search pill wrapped to its own row with a 317px typeable input and zero document overflow (previously ~0px); sidebar closed gave 204px; an extreme 620px sidebar still left a 136px input. `git diff --check` clean apart from pre-existing CRLF warnings.
+- **Decisions/open items:** wrapping applies only to `.fmc-ledger-root` pages so the tested Pending Requests toolbar is untouched; the phone layout (≤768px, stacked toolbar) is unchanged. Search now also applies the date range on desktop because both share `FilterFunc1`. The configured API at `172.31.0.152:7027` is unreachable here, so live end-to-end typing against real data is left to the user. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(transactions): wire desktop search and keep the pill typeable
+
+  - feed the MudTable through the same search/date predicate as mobile
+  - give the search pill a 200px minimum and wrap it at drawer widths
+  - remove duplicate scoped pill styles from Transactions
+  - add a bUnit regression test for desktop search filtering
+  ```

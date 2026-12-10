@@ -693,7 +693,8 @@ html.dark {
 .fmc-batch-hint {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    text-align: center;
     gap: 8px;
     flex-wrap: wrap;
     padding: 12px 14px;

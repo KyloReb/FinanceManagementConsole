@@ -1,0 +1,47 @@
+.fmc-denied-shell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+    background: var(--mud-palette-background);
+}
+.fmc-denied-card {
+    width: min(520px, 100%);
+    padding: 32px;
+    border-radius: var(--fmc-vault-radius, 20px);
+    border: 1px solid var(--mud-palette-divider);
+    background: var(--mud-palette-surface);
+    box-shadow: var(--fmc-vault-shadow, 0 12px 40px rgba(0,0,0,0.06));
+    text-align: center;
+}
+.fmc-denied-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: var(--fmc-radius-md, 12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--mud-palette-warning) 12%, transparent);
+    color: var(--mud-palette-warning);
+}
+.fmc-denied-title { font-family: 'Outfit', sans-serif; font-weight: 800; margin-bottom: 8px; }
+.fmc-denied-text { color: var(--mud-palette-text-secondary); line-height: 1.6; }
+.fmc-denied-route {
+    margin-top: 12px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+    overflow-wrap: anywhere;
+}
+.fmc-denied-route code { color: var(--mud-palette-primary); }
+.fmc-denied-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 24px;
+}
+.fmc-denied-btn { min-height: 44px; text-transform: none !important; font-weight: 700 !important; }
+.fmc-denied-btn:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }

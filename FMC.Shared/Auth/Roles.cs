@@ -35,4 +35,11 @@ public static class Roles
     /// pending transaction requests initiated by SuperAdmin accounts.
     /// </summary>
     public const string SuperAdminApprover = "SuperAdminApprover";
+
+    /// <summary>
+    /// Roles permitted to open the Audit Trail. Shared by the page's role gate and the
+    /// navigation link so visibility and access cannot drift. Data remains tenant-scoped
+    /// server-side for everyone except SuperAdmin/SuperAdminApprover.
+    /// </summary>
+    public const string AuditTrail = SuperAdmin + "," + SuperAdminApprover + "," + CEO + "," + Maker + "," + Approver;
 }

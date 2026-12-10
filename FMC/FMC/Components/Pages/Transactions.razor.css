@@ -8,7 +8,7 @@
 /* ── THEME TOKENS ───────────────────────────────────────────────
    Shared across light/dark modes. These are applied via Blazor
    scoped CSS and use CSS custom properties from MudBlazor theme. */
-.fmc-header-accent { width: 6px; height: 54px; background: linear-gradient(to bottom, var(--mud-palette-primary), var(--mud-palette-info)); border-radius: 4px; }
+.fmc-header-accent { width: 6px; height: 54px; background: linear-gradient(to bottom, var(--mud-palette-primary), var(--mud-palette-info)); border-radius: var(--fmc-radius-sm); }
 .fmc-hero-text { font-weight: 950; letter-spacing: -0.05em; color: var(--mud-palette-text-primary); margin-bottom: -4px; }
 .fmc-subtitle { color: var(--mud-palette-text-secondary); opacity: 0.7; font-weight: 500; }
 
@@ -38,54 +38,8 @@
     max-width: 450px;
 }
 
-/* ── PREMIUM PILL SEARCH BAR ───────────────────────────────────
-   Custom HTML input styled as a pill. Replaces MudTextField
-   Outlined variant because fieldset/legend clips border-radius. */
-.fmc-search-pill {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 14px;
-    border-radius: 100px;
-    border: 1.5px solid rgba(var(--mud-palette-primary-rgb), 0.15);
-    background: rgba(var(--mud-palette-primary-rgb), 0.03);
-    transition: all 0.3s ease;
-    height: 40px;
-}
-.fmc-search-pill:hover {
-    border-color: rgba(var(--mud-palette-primary-rgb), 0.35);
-}
-.fmc-search-pill:focus-within {
-    border-color: var(--mud-palette-primary);
-    box-shadow: 0 0 0 4px rgba(var(--mud-palette-primary-rgb), 0.12), 0 4px 16px rgba(var(--mud-palette-primary-rgb), 0.1);
-}
-.fmc-search-pill-icon {
-    color: var(--mud-palette-primary);
-    opacity: 0.6;
-    transition: opacity 0.3s ease;
-    flex-shrink: 0;
-}
-.fmc-search-pill:focus-within .fmc-search-pill-icon {
-    opacity: 1;
-}
-.fmc-search-pill-input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: transparent;
-    font-weight: 600;
-    font-size: 0.85rem;
-    letter-spacing: 0.01em;
-    color: var(--mud-palette-text-primary);
-    padding: 0;
-    min-width: 0;
-}
-.fmc-search-pill-input::placeholder {
-    font-weight: 500;
-    opacity: 0.5;
-    letter-spacing: 0.02em;
-    color: var(--mud-palette-text-primary);
-}
+/* The pill/search styles live once in wwwroot/css/pending-requests.css so the
+   Transactions toolbar stays identical to Pending Requests at every width. */
 
 /* ── ORCHESTRATION ROW ─────────────────────────────────────────
    Houses date filter group + export buttons side by side. */
@@ -109,15 +63,15 @@
     align-items: center;
     background: rgba(var(--mud-palette-primary-rgb), 0.06);
     backdrop-filter: blur(8px);
-    border-radius: 10px;
+    border-radius: var(--fmc-radius-md);
     padding: 4px;
     width: fit-content;
 }
 
-.fmc-date-group { display: flex; gap: 2px; background: rgba(0,0,0,0.06); padding: 2px; border-radius: 7px; }
+.fmc-date-group { display: flex; gap: 2px; background: rgba(0,0,0,0.06); padding: 2px; border-radius: var(--fmc-radius-sm); }
 
 .fmc-date-btn {
-    padding: 4px 12px; border-radius: 5px; font-size: 0.6rem; font-weight: 950;
+    padding: 4px 12px; border-radius: var(--fmc-radius-sm); font-size: 0.6rem; font-weight: 950;
     letter-spacing: 0.08em; color: var(--mud-palette-text-secondary);
     transition: all 0.2s ease; border: none; background: transparent;
 }
@@ -227,7 +181,7 @@
 .fmc-light-mode ::deep .mud-th { 
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.9)) !important;
     border-bottom: 2px solid rgba(var(--mud-palette-primary-rgb), 0.1) !important;
-    color: #0f172a !important;
+    color: var(--mud-palette-text-primary) !important;
     font-weight: 950;
     padding: 16px 24px;
     box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.05);
@@ -272,9 +226,8 @@
 }
 
 .fmc-dark-mode ::deep .mud-table-row:hover {
-    background-color: rgba(var(--mud-palette-primary-rgb), 0.15) !important;
-    box-shadow: inset 4px 0 0 var(--mud-palette-primary) !important;
-    transform: translateX(6px) !important;
+    background-color: rgba(var(--mud-palette-primary-rgb), 0.10) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mud-palette-primary) 25%, transparent) !important;
 }
 
 .fmc-dark-mode ::deep .mud-table-row:hover .fmc-ledger-bar {
@@ -301,7 +254,7 @@
 
 /* ── SKELETON LOADING SHIMMER ─────────────────────────────────
    Applied to both desktop LoadingContent and mobile skeleton cards. */
-.fmc-skel { background: rgba(var(--mud-palette-primary-rgb), 0.1); border-radius: 4px; position: relative; overflow: hidden; }
+.fmc-skel { background: rgba(var(--mud-palette-primary-rgb), 0.1); border-radius: var(--fmc-radius-sm); position: relative; overflow: hidden; }
 .fmc-skel::after {
     content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
@@ -362,7 +315,7 @@
 .premium-empty-state {
     min-height: 300px;
     background: rgba(var(--mud-palette-surface-rgb), 0.2);
-    border-radius: 16px;
+    border-radius: var(--fmc-radius-lg);
     border: 1px dashed rgba(var(--mud-palette-primary-rgb), 0.15);
 }
 .fmc-scanner-container {
@@ -404,9 +357,30 @@
     will-change: transform, opacity;
 }
 .fmc-gradient-text {
-    background: linear-gradient(135deg, var(--mud-palette-text-primary) 0%, rgba(var(--mud-palette-text-primary-rgb), 0.6) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--mud-palette-text-primary);
+}
+.fmc-row-open-btn.mud-icon-button { min-width: 44px !important; min-height: 44px !important; }
+.fmc-tx-page-size-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border-radius: var(--fmc-radius-sm);
+    border: 1px solid var(--mud-palette-divider);
+    background: transparent;
+    color: var(--mud-palette-text-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.fmc-tx-page-size-btn.active {
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-surface);
+}
+.fmc-tx-card:focus-visible,
+.fmc-tx-page-size-btn:focus-visible,
+.fmc-row-open-btn:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
 }
 @keyframes fmc-scanner-pulse-1 {
     0%, 100% { transform: scale(0.9); opacity: 0.3; }
@@ -597,26 +571,25 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
     gap: 6px;
 }
 .fmc-tx-card-date-text {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 900;
     letter-spacing: -0.02em;
     color: var(--mud-palette-text-primary);
 }
 .fmc-tx-card-time-text {
-    font-size: 0.55rem;
-    font-weight: 700;
-    opacity: 0.5;
+    font-size: 0.7rem;
+    font-weight: 600;
     color: var(--mud-palette-text-secondary);
 }
 .fmc-tx-card-status-tag {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    font-size: 0.5rem;
+    font-size: 0.7rem;
     font-weight: 900;
     letter-spacing: 0.05em;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--fmc-radius-sm);
     flex-shrink: 0;
 }
 .fmc-tx-card-status-tag.successful, .fmc-tx-card-status-tag.approved, .fmc-tx-card-status-tag.completed {
@@ -635,11 +608,11 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
     border: 1px solid rgba(var(--mud-palette-error-rgb), 0.2);
 }
 .fmc-tx-card-cat-tag {
-    font-size: 0.5rem;
+    font-size: 0.7rem;
     font-weight: 900;
     letter-spacing: 0.08em;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--fmc-radius-sm);
     background: rgba(var(--mud-palette-warning-rgb), 0.12);
     color: var(--mud-palette-warning);
     border: 1px solid rgba(var(--mud-palette-warning-rgb), 0.2);
@@ -649,7 +622,7 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
 .fmc-tx-card-bar {
     width: 3px;
     height: 18px;
-    border-radius: 2px;
+    border-radius: var(--fmc-radius-sm);
     background: var(--mud-palette-divider);
 }
 .fmc-tx-card-bar.credit { background: var(--mud-palette-success); }
@@ -676,9 +649,8 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
     white-space: nowrap;
 }
 .fmc-tx-card-account {
-    font-size: 0.55rem;
+    font-size: 0.7rem;
     font-weight: 600;
-    opacity: 0.6;
     color: var(--mud-palette-text-secondary);
     font-family: 'Roboto Mono', monospace;
 }
@@ -693,7 +665,7 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
     font-weight: 900;
     letter-spacing: 0.08em;
     padding: 2px 8px;
-    border-radius: 4px;
+    border-radius: var(--fmc-radius-sm);
     background: rgba(var(--mud-palette-warning-rgb), 0.12);
     color: var(--mud-palette-warning);
     border: 1px solid rgba(var(--mud-palette-warning-rgb), 0.2);
@@ -706,7 +678,7 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
     font-weight: 900;
     letter-spacing: 0.05em;
     padding: 2px 8px;
-    border-radius: 6px;
+    border-radius: var(--fmc-radius-sm);
 }
 .fmc-tx-status.successful, .fmc-tx-status.approved, .fmc-tx-status.completed {
     background: rgba(var(--mud-palette-success-rgb), 0.12);
@@ -741,10 +713,9 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
 .fmc-tx-card-footer.credit .fmc-tx-card-amount { color: var(--mud-palette-success); }
 .fmc-tx-card-footer.debit .fmc-tx-card-amount { color: var(--mud-palette-error); }
 .fmc-tx-card-amount-label {
-    font-size: 0.5rem;
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    opacity: 0.4;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     color: var(--mud-palette-text-secondary);
 }
 .fmc-mobile-loading {
@@ -950,7 +921,7 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
     }
     .premium-empty-state {
         min-height: 160px;
-        border-radius: 10px;
+        border-radius: var(--fmc-radius-md);
     }
     .fmc-scanner-container {
         width: 56px;
@@ -977,3 +948,15 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
         font-size: 0.45rem;
     }
 }
+
+/* ── Semantic ledger pill before the timestamp (same language as Audit Trail) ── */
+::deep .fmc-ledger-bar {
+    width: 4px !important;
+    height: 28px !important;
+    border-radius: var(--fmc-radius-sm) !important;
+    background: var(--mud-palette-divider) !important;
+    flex-shrink: 0;
+}
+::deep .fmc-ledger-bar.credit { background: var(--mud-palette-success) !important; }
+::deep .fmc-ledger-bar.debit { background: var(--mud-palette-error) !important; }
+::deep .fmc-ledger-bar.neutral { background: var(--mud-palette-text-secondary) !important; }

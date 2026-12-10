@@ -245,8 +245,10 @@
         border-radius: var(--fmc-radius-pill);
         border: 1px solid var(--mud-palette-divider);
         background: color-mix(in srgb, var(--mud-palette-surface) 70%, transparent);
-        min-width: 0;
-        flex: 1 1 0;
+        /* Keep a typeable input even when the drawer narrows the toolbar: the date
+           controls refuse to shrink, so a zero-basis pill would collapse to its icon. */
+        min-width: 200px;
+        flex: 1 1 240px;
         box-sizing: border-box;
     }
     .fmc-search-pill:focus-within {
@@ -688,6 +690,12 @@
     .fmc-mobile-pager-count { font-size: 0.7rem; font-weight: 700; color: var(--mud-palette-text-secondary); }
 
     /* ── Responsive composition ── */
+    /* Drawer-open desktop widths: let the pill wrap to its own row rather than
+       squeezing it to an icon. Scoped to the ledger pages so Pending Requests
+       keeps its single-row toolbar. */
+    @media (min-width: 769px) and (max-width: 1280px) {
+        .fmc-ledger-root .fmc-toolbar-controls { flex-wrap: wrap; row-gap: 12px; }
+    }
     @media (max-width: 768px) {
         .fmc-page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
         .fmc-header-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
@@ -742,3 +750,19 @@
             scroll-behavior: auto !important;
         }
     }
+
+/* ── End-of-list hint shared by Transactions and Audit Trail ── */
+.fmc-page-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--mud-palette-divider);
+    background: color-mix(in srgb, var(--mud-palette-primary) 3%, transparent);
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--mud-palette-text-secondary);
+    text-align: center;
+}

@@ -1,26 +1,40 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T01:30:00Z",
+  "generatedAt": "2026-12-10T08:04:06Z",
   "title": "Design System: Finance Management Console (FMC)",
   "extensions": {
     "colorMeta": {
       "primary": { "role": "primary", "displayName": "Ledger Indigo", "canonical": "#3f51b5", "tonalRamp": ["#1a1f3d", "#232a4f", "#2d3766", "#3f51b5", "#5c6bc0", "#7986cb", "#9fa8da", "#c5cae9"] },
       "primary-dark": { "role": "primary", "displayName": "Audit Blue", "canonical": "#90CAF9", "tonalRamp": ["#0d2b45", "#12395c", "#1a4f80", "#2f6ca8", "#5c9cd1", "#90CAF9", "#b3ddfc", "#d6ecfd"] },
-      "background-dark": { "role": "neutral", "displayName": "Vault Black", "canonical": "#121212", "tonalRamp": ["#000000", "#0a0a0a", "#121212", "#1a1a1a", "#242424", "#303030", "#3d3d3d", "#4a4a4a"] },
-      "surface-dark": { "role": "neutral", "displayName": "Panel", "canonical": "#1e1e1e", "tonalRamp": ["#0d0d0d", "#141414", "#1e1e1e", "#262626", "#303030", "#3c3c3c", "#484848", "#545454"] },
+      "secondary": { "role": "secondary", "displayName": "Soft Orchid", "canonical": "#CE93D8", "tonalRamp": ["#2b1630", "#422249", "#5b3165", "#7d4590", "#a569b5", "#CE93D8", "#dfb6e6", "#efdaf3"] },
+      "tertiary": { "role": "tertiary", "displayName": "Mint", "canonical": "#A5D6A7", "tonalRamp": ["#16301a", "#1f4523", "#2a5e31", "#3d8046", "#62a96b", "#A5D6A7", "#c8e8ca", "#e3f5e4"] },
+      "info": { "role": "semantic", "displayName": "Signal Cyan", "canonical": "#81D4FA", "tonalRamp": ["#0a2a3c", "#103c53", "#17536f", "#23749a", "#459fc4", "#81D4FA", "#afe4fc", "#d8f1fe"] },
       "success": { "role": "semantic", "displayName": "Mint Ledger", "canonical": "#A5D6A7", "tonalRamp": ["#16301a", "#1f4523", "#2a5e31", "#3d8046", "#62a96b", "#A5D6A7", "#c8e8ca", "#e3f5e4"] },
       "warning": { "role": "semantic", "displayName": "Amber Pending", "canonical": "#FFE082", "tonalRamp": ["#3a2c05", "#4f3d0a", "#6b5310", "#8f6f16", "#c09a24", "#FFE082", "#ffe9a8", "#fff3cc"] },
       "error": { "role": "semantic", "displayName": "Debit Rose", "canonical": "#EF9A9A", "tonalRamp": ["#3a0d0d", "#4f1313", "#6b1a1a", "#8f2323", "#c24a4a", "#EF9A9A", "#f7c4c4", "#fce3e3"] },
-      "nav-accent": { "role": "accent", "displayName": "Ledger Gold", "canonical": "#b8860b", "tonalRamp": ["#2a1f03", "#3a2c05", "#4f3d0a", "#6b5310", "#8f6f16", "#b8860b", "#d4a72f", "#e8cc72"] }
+      "nav-accent": { "role": "accent", "displayName": "Ledger Gold", "canonical": "#b8860b", "tonalRamp": ["#2a1f03", "#3a2c05", "#4f3d0a", "#6b5310", "#8f6f16", "#b8860b", "#d4a72f", "#e8cc72"] },
+      "background": { "role": "neutral", "displayName": "Slate", "canonical": "#f5f7fa", "tonalRamp": ["#2b2f36", "#414750", "#5c646f", "#7b8593", "#a7b0bc", "#d3d9e2", "#f5f7fa", "#ffffff"] },
+      "background-dark": { "role": "neutral", "displayName": "Vault Black", "canonical": "#121212", "tonalRamp": ["#000000", "#0a0a0a", "#121212", "#1a1a1a", "#242424", "#303030", "#3d3d3d", "#4a4a4a"] },
+      "surface": { "role": "neutral", "displayName": "White", "canonical": "#ffffff", "tonalRamp": ["#2b2b2b", "#454545", "#616161", "#808080", "#a3a3a3", "#c9c9c9", "#ededed", "#ffffff"] },
+      "surface-dark": { "role": "neutral", "displayName": "Panel", "canonical": "#1e1e1e", "tonalRamp": ["#0d0d0d", "#141414", "#1e1e1e", "#262626", "#303030", "#3c3c3c", "#484848", "#545454"] },
+      "text-primary": { "role": "neutral", "displayName": "Primary Text (light)", "canonical": "rgba(0,0,0,0.87)", "tonalRamp": ["#000000", "#0d0d0d", "#151515", "#212121", "#454545", "#747474", "#a8a8a8", "#d8d8d8"] },
+      "text-primary-dark": { "role": "neutral", "displayName": "Primary Text (dark)", "canonical": "#e0e0e0", "tonalRamp": ["#1c1c1c", "#333333", "#555555", "#7a7a7a", "#a8a8a8", "#c7c7c7", "#e0e0e0", "#f5f5f5"] },
+      "text-secondary": { "role": "neutral", "displayName": "Secondary Text (light)", "canonical": "rgba(0,0,0,0.6)", "tonalRamp": ["#000000", "#111111", "#222222", "#3d3d3d", "#666666", "#8f8f8f", "#bdbdbd", "#e0e0e0"] },
+      "text-secondary-dark": { "role": "neutral", "displayName": "Secondary Text (dark)", "canonical": "#9e9e9e", "tonalRamp": ["#141414", "#292929", "#444444", "#666666", "#8a8a8a", "#9e9e9e", "#c2c2c2", "#e2e2e2"] },
+      "divider": { "role": "neutral", "displayName": "Divider (light)", "canonical": "rgba(0,0,0,0.08)", "tonalRamp": ["#3a3a3a", "#5e5e5e", "#8a8a8a", "#b5b5b5", "#d1d1d1", "#e4e4e4", "#ebebeb", "#f7f7f7"] },
+      "divider-dark": { "role": "neutral", "displayName": "Divider (dark)", "canonical": "rgba(224,224,224,0.12)", "tonalRamp": ["#0a0a0a", "#141414", "#1e1e1e", "#2a2a2a", "#343434", "#4a4a4a", "#6a6a6a", "#8f8f8f"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Page hero titles." },
-      "headline": { "displayName": "Headline", "purpose": "Section and card headers." },
-      "label": { "displayName": "Label", "purpose": "Field labels and overline tags." },
+      "display": { "displayName": "Display", "purpose": "Page hero titles (Outfit, 900)." },
+      "headline": { "displayName": "Headline", "purpose": "Section and card headers (Outfit, 900)." },
+      "title": { "displayName": "Title", "purpose": "Widget and dialog titles (Roboto, 700)." },
+      "body": { "displayName": "Body", "purpose": "Prose and table text (Roboto, 400, 1.5 line height)." },
+      "label": { "displayName": "Label", "purpose": "Field labels and small tags (Roboto, 700)." },
       "mono": { "displayName": "Data / Mono", "purpose": "Roboto Mono for all financial figures and identifiers." }
     },
     "shadows": [
-      { "name": "ambient-low", "value": "0 8px 32px rgba(0,0,0,0.4)", "purpose": "Resting shadow under the main glass surface (dark)." },
+      { "name": "ambient-low", "value": "0 12px 40px rgba(0,0,0,0.06)", "purpose": "The one resting shadow under the main glass surface (light)." },
+      { "name": "ambient-low-dark", "value": "0 8px 32px rgba(0,0,0,0.4)", "purpose": "The one resting shadow under the main glass surface (dark)." },
       { "name": "hover-glow", "value": "0 10px 25px rgba(63,81,181,0.1)", "purpose": "Hover elevation on rows and cards." }
     ],
     "motion": [
@@ -135,12 +149,12 @@
       "refersTo": "audit-row",
       "description": "Ledger row with a colored type bar and monospace metadata.",
       "html": "<div class=\"ds-row\"><span class=\"ds-row-bar ds-row-bar-debit\"></span><span class=\"ds-row-main\">Wallet Withdrawal</span><span class=\"ds-row-meta\">192.168.1.10</span></div>",
-      "css": ".ds-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgba(224,224,224,0.05); color: #e0e0e0; } .ds-row-bar { width: 3px; height: 18px; border-radius: 2px; } .ds-row-bar-debit { background: #EF9A9A; } .ds-row-main { font-weight: 700; font-size: 0.85rem; } .ds-row-meta { font-family: 'Roboto Mono', monospace; font-size: 0.7rem; color: #9e9e9e; margin-left: auto; }"
+      "css": ".ds-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgba(224,224,224,0.08); color: #e0e0e0; } .ds-row-bar { width: 3px; height: 18px; border-radius: 2px; } .ds-row-bar-debit { background: #EF9A9A; } .ds-row-main { font-weight: 700; font-size: 0.85rem; } .ds-row-meta { font-family: 'Roboto Mono', monospace; font-size: 0.7rem; color: #9e9e9e; margin-left: auto; }"
     }
   ],
   "narrative": {
     "northStar": "The Glass Vault",
-    "overview": "FMC is a financial dashboard with a glass look: translucent panels over a dark or light background, and every number in a monospace font. The style is precise and technical — the data is the focus, and the interface stays quiet and consistent. It is built for long auditing sessions.",
+    "overview": "FMC is a financial dashboard with a glass look: translucent panels sit over a dark (`#121212`) or light (`#f5f7fa`) background, and every number uses a monospace font. The style is precise and technical — the data is the focus, and the interface stays quiet and consistent.\n\nThe dashboard is built for long auditing sessions, so it is dense but easy to scan. Text weight and the monospace font do more of the work than color. Panels use blur and light borders for depth, not heavy shadows. Color is used sparingly and only for meaning.",
     "keyCharacteristics": [
       "Translucent panels with blur, on dark or light backgrounds.",
       "Numbers and IDs in a monospace font (Roboto Mono); labels and prose in a sans-serif (Roboto).",
@@ -149,9 +163,9 @@
     ],
     "rules": [
       { "name": "One accent rule", "body": "Use the indigo/blue primary on at most 10% of a screen. If it is everywhere, it stops meaning anything.", "section": "colors" },
+      { "name": "Nav gold rule", "body": "Gold (`#b8860b`) is only for navigation (active/hover nav items and their left bar). It is not used anywhere else.", "section": "colors" },
       { "name": "Data in mono rule", "body": "Numbers, IDs, and timestamps are always in Roboto Mono. Prose and labels are sans-serif.", "section": "typography" },
-      { "name": "Flat by default", "body": "Surfaces are flat at rest. Blur and shadow only appear on state (main panel, dialogs, hover).", "section": "elevation" },
-      { "name": "Nav gold rule", "body": "Gold (#b8860b) is only for navigation (active/hover nav items and their left bar). It is not used anywhere else.", "section": "colors" }
+      { "name": "Flat by default", "body": "Surfaces are flat at rest. Blur and shadow only appear on state (main panel, dialogs, hover).", "section": "elevation" }
     ],
     "dos": [
       "Do set numbers, IDs, IPs, and timestamps in Roboto Mono.",
@@ -165,7 +179,7 @@
       "Don't set financial data in the sans-serif font.",
       "Don't add accent colors beyond indigo/blue + gold + the status colors.",
       "Don't shrink padding below the 4px rhythm.",
-      "Don't hardcode light colors on theme surfaces — use html.dark / html:not(.dark) and var(--mud-palette-*)."
+      "Don't hardcode light colors on theme surfaces — use `html.dark` / `html:not(.dark)` and `var(--mud-palette-*)"
     ]
   }
 }

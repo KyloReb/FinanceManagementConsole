@@ -142,12 +142,17 @@
                                 <MudChip T="string" Size="Size.Small" Color="Color.Tertiary" Variant="Variant.Outlined" Style="font-size: 0.6rem; flex-shrink: 0;">@pt.Label</MudChip>
                             </div>
                         }
-                        @if (_pendingTransactions.Count > 5)
-                        {
-                            <div class="text-center mt-2">
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">+ @(_pendingTransactions.Count - 5) more</MudText>
+                            <div class="fmc-pending-hint">
+                                @if (_pendingTransactions.Count > 5)
+                                {
+                                    <span>Showing 5 of @_pendingTransactions.Count requests</span>
+                                    <a href="/pending-requests" aria-label="Open full pending requests view">View all →</a>
+                                }
+                                else
+                                {
+                                    <span>All @_pendingTransactions.Count requests shown</span>
+                                }
                             </div>
-                        }
                     }
                     else
                     {
@@ -356,6 +361,17 @@
                                                 </div>
                                             </div>
                                         }
+                                    }
+                                </div>
+                                <div class="fmc-pending-hint">
+                                    @if (_pendingTransactions.Count > 5)
+                                    {
+                                        <span>Showing 5 of @_pendingTransactions.Count pending requests</span>
+                                        <a href="/pending-requests" aria-label="Open full pending requests view">View all requests →</a>
+                                    }
+                                    else
+                                    {
+                                        <span>All @_pendingTransactions.Count requests shown</span>
                                     }
                                 </div>
                             }

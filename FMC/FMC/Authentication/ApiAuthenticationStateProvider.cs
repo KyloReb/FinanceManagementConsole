@@ -195,21 +195,8 @@ public class ApiAuthenticationStateProvider : AuthenticationStateProvider
             var principal = ValidateTokenAndGetPrincipal(token);
             if (principal != null)
             {
-                var claims = principal.Claims.ToList();
-                var normalizedClaims = new List<Claim>();
-                foreach (var claim in claims)
-                {
-                    var key = claim.Type;
-                    if (key == "role" || key == ClaimTypes.Role) normalizedClaims.Add(new Claim(ClaimTypes.Role, claim.Value));
-                    else if (key == "unique_name" || key == "name" || key == ClaimTypes.Name) normalizedClaims.Add(new Claim(ClaimTypes.Name, claim.Value));
-                    else if (key == "sub" || key == ClaimTypes.NameIdentifier) normalizedClaims.Add(new Claim(ClaimTypes.NameIdentifier, claim.Value));
-                    else if (key == "email" || key == ClaimTypes.Email) normalizedClaims.Add(new Claim(ClaimTypes.Email, claim.Value));
-                    else normalizedClaims.Add(new Claim(key, claim.Value));
-                }
-
-                var identity = new ClaimsIdentity(normalizedClaims, "jwt");
-                var user = new ClaimsPrincipal(identity);
-                Console.WriteLine($"[AuthProv] Secure Identity Resolved: {user.Identity?.Name ?? "Unknown"}");
+                var user = AuthClaims.CreatePrincipal(principal.Claims, "jwt");
+                Console.WriteLine($"[AuthProv] Secure Identity Resolved: {user.Identity?.Name ?? "Unknown"} · roles: {string.Join(", ", AuthClaims.RoleNames(user))}");
                 return new AuthenticationState(user);
             }
             

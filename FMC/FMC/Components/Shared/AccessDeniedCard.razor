@@ -1,0 +1,66 @@
+@using MudBlazor
+@using FMC.Shared.Auth
+@using FMC.Authentication
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<div class="fmc-denied-shell">
+    <div class="fmc-denied-card">
+        <div class="fmc-denied-icon"><MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" /></div>
+        <MudText Typo="Typo.h4" Class="fmc-denied-title">Access Denied</MudText>
+        <MudText Typo="Typo.body1" Class="fmc-denied-text">
+            You don't have permission to view this page. Your account may not have the role required for this area.
+        </MudText>
+        @if (!string.IsNullOrWhiteSpace(ReturnUrl))
+        {
+            <div class="fmc-denied-route">Requested: <code>@ReturnUrl</code></div>
+        }
+        <div class="fmc-denied-actions">
+            @if (IsSafeReturnUrl)
+            {
+                <MudButton Href="@ReturnUrl" Variant="Variant.Outlined" Color="Color.Default" Class="fmc-denied-btn">Go back</MudButton>
+            }
+            <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Class="fmc-denied-btn">Go to Dashboard</MudButton>
+            <MudButton Href="/api/local-auth/logout" Variant="Variant.Text" Color="Color.Default" Class="fmc-denied-btn">Sign in as another user</MudButton>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? ReturnUrl { get; set; }
+
+    private static readonly HashSet<string> AuditTrailRoles = new(
+        Roles.AuditTrail.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+        StringComparer.Ordinal);
+
+    private bool IsSafeReturnUrl =>
+        !string.IsNullOrWhiteSpace(ReturnUrl) && ReturnUrl.StartsWith('/')
+        && !ReturnUrl.StartsWith("//") && !ReturnUrl.StartsWith("/\\");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // The prerender role check can fail on refresh even though the interactive circuit
+        // resolves the same roles (which is why in-app navigation works). Resolve the circuit
+        // identity here and, when it is allowed to view the audit trail, retry client-side.
+        var user = (await AuthStateProvider.GetAuthenticationStateAsync()).User;
+        var roles = AuthClaims.RoleNames(user);
+        Console.WriteLine($"[AccessDeniedCard] circuit identity: {user.Identity?.Name ?? "Unknown"} · roles: {string.Join(", ", roles)}");
+
+        if (user.Identity?.IsAuthenticated != true || !roles.Any(role => AuditTrailRoles.Contains(role)))
+            return; // genuinely not allowed — leave the denied card up
+
+        var target = IsSafeReturnUrl && !IsAccessDeniedPath(ReturnUrl) ? ReturnUrl! : "/";
+        Navigation.NavigateTo(target); // no forceLoad: keep the circuit, do not re-request the URL
+    }
+
+    private static bool IsAccessDeniedPath(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        var path = url.Split('?', '#')[0].Trim('/');
+        return path.Equals("AccessDenied", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("Account/AccessDenied", StringComparison.OrdinalIgnoreCase);
+    }
+}

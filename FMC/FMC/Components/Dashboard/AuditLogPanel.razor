@@ -124,7 +124,7 @@
                                     <span class="tooltip-lbl">PLATFORM CONSOLE:</span>
                                     <span class="tooltip-val">@(log.Label ?? "FMC Secure Terminal")</span>
                                 </div>
-                                <div class="tooltip-row" style="margin-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08); padding-top: 4px;">
+                                <div class="tooltip-row tooltip-row-divider">
                                     <span class="tooltip-lbl">SESSION AUDITOR:</span>
                                     <span class="tooltip-val">@(log.PerformedBy ?? "System Root")</span>
                                 </div>
@@ -241,41 +241,88 @@
     .fmc-audit-item-clickable:hover { background: var(--mud-palette-action-default-hover); transform: translateX(2px); z-index: 10 !important; }
     .fmc-audit-item-clickable:active { opacity: 0.85; transform: translateX(0); }
 
+    /* One tokenized tooltip for both themes — no dark-first hex overrides. */
     .fmc-audit-item .fmc-row-tooltip {
         position: absolute !important;
         bottom: 115% !important;
         left: 50% !important;
-        width: 320px !important;
-        background: #1E1E1E !important; /* Solid Premium Dark Background in Dark Mode */
-        border: 1px solid rgba(var(--mud-palette-primary-rgb), 0.25) !important;
-        border-radius: 12px !important;
+        width: 360px !important;
+        max-width: calc(100vw - 32px) !important;
+        background: var(--mud-palette-surface) !important;
+        border: 1px solid var(--mud-palette-divider) !important;
+        border-radius: var(--fmc-radius-md) !important;
         padding: 14px !important;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(var(--mud-palette-primary-rgb), 0.15) !important;
+        box-shadow: var(--fmc-vault-shadow) !important;
         color: var(--mud-palette-text-primary) !important;
         z-index: 100 !important;
         opacity: 0 !important;
         visibility: hidden !important;
-        transform: translateX(-50%) translateY(8px) scale(0.97) !important;
-        transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-        pointer-events: none !important; /* Breaks hover trap */
+        transform: translateX(-50%) translateY(8px) !important;
+        transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s ease !important;
+        pointer-events: none !important;
         text-align: left !important;
     }
-
-    /* Opaque Background for Light Mode - Checked strictly against html class */
-    html:not(.dark) .fmc-audit-item .fmc-row-tooltip {
-        background: #ffffff !important;
-        color: #1e293b !important;
-        border: 1px solid rgba(0, 0, 0, 0.08) !important;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08), 0 0 25px rgba(var(--mud-palette-primary-rgb), 0.05) !important;
+    .fmc-row-tooltip .tooltip-header {
+        display: flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        margin-bottom: 8px !important;
+        font-family: 'Outfit', sans-serif !important;
+        font-size: 0.7rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+        color: var(--mud-palette-text-secondary) !important;
     }
-    html:not(.dark) .fmc-audit-item .tooltip-val {
-        color: #0f172a !important;
+    .fmc-row-tooltip .tooltip-header.credit { color: var(--fmc-credit) !important; }
+    .fmc-row-tooltip .tooltip-header.debit { color: var(--fmc-debit) !important; }
+    .fmc-row-tooltip .tooltip-header.info { color: var(--mud-palette-info) !important; }
+    .fmc-row-tooltip .tooltip-header.warning { color: var(--fmc-warning) !important; }
+    .fmc-row-tooltip .tooltip-body { display: flex !important; flex-direction: column !important; gap: 6px !important; }
+    .fmc-row-tooltip .tooltip-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) !important;
+        gap: 12px !important;
+        align-items: start !important;
+        font-size: 0.75rem !important;
     }
-    html:not(.dark) .fmc-audit-item .tooltip-lbl {
-        color: #64748b !important;
+    .fmc-row-tooltip .tooltip-lbl {
+        font-weight: 600 !important;
+        font-size: 0.75rem !important;
+        letter-spacing: 0.01em !important;
+        color: var(--mud-palette-text-secondary) !important;
+        overflow-wrap: anywhere !important;
     }
-
-    .fmc-audit-item:hover .fmc-row-tooltip,
+    .fmc-row-tooltip .tooltip-val {
+        font-weight: 600 !important;
+        font-size: 0.75rem !important;
+        color: var(--mud-palette-text-primary) !important;
+        text-align: right !important;
+        overflow-wrap: anywhere !important;
+    }
+    .fmc-row-tooltip .tooltip-val.mono,
+    .fmc-row-tooltip .tooltip-val.highlighted-val {
+        font-family: 'Roboto Mono', monospace !important;
+        font-size: 0.75rem !important;
+        font-variant-numeric: tabular-nums !important;
+    }
+    .fmc-row-tooltip .tooltip-val.credit { color: var(--fmc-credit) !important; }
+    .fmc-row-tooltip .tooltip-val.debit { color: var(--fmc-debit) !important; }
+    .fmc-row-tooltip .tooltip-val.info { color: var(--mud-palette-info) !important; }
+    .fmc-row-tooltip .tooltip-val.warning { color: var(--fmc-warning) !important; }
+    .fmc-row-tooltip .tooltip-footer {
+        margin-top: 8px !important;
+        padding-top: 8px !important;
+        border-top: 1px solid var(--mud-palette-divider) !important;
+        font-family: 'Outfit', sans-serif !important;
+        font-size: 0.7rem !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.04em !important;
+        color: var(--mud-palette-text-secondary) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-transform: uppercase !important;
+    }    .fmc-audit-item:hover .fmc-row-tooltip,
     .fmc-audit-item:focus-visible .fmc-row-tooltip,
     .fmc-audit-item:focus-within .fmc-row-tooltip {
         opacity: 1 !important;
@@ -304,85 +351,10 @@
         transform: translateX(-50%) translateY(0) scale(1) !important;
     }
 
-    /* Tooltip Internal Structure */
-    .fmc-row-tooltip .tooltip-header {
-        font-size: 0.58rem !important;
-        font-weight: 950 !important;
-        letter-spacing: 0.08em !important;
-        display: flex !important;
-        align-items: center !important;
-        margin-bottom: 8px !important;
-        opacity: 0.8 !important;
-    }
-    .fmc-row-tooltip .tooltip-header.credit { color: var(--fmc-credit) !important; }
-    .fmc-row-tooltip .tooltip-header.debit { color: var(--fmc-debit) !important; }
-    .fmc-row-tooltip .tooltip-header.info { color: var(--mud-palette-info) !important; }
-    html:not(.dark) .fmc-row-tooltip .tooltip-header.info { color: #1d4ed8 !important; }
-    .fmc-row-tooltip .tooltip-header.warning { color: var(--fmc-warning) !important; }
-
-    .fmc-row-tooltip .tooltip-body {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 5px !important;
-    }
-    .fmc-row-tooltip .tooltip-row {
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: center !important;
-        font-size: 0.72rem !important;
-    }
-    .fmc-row-tooltip .tooltip-lbl {
-        font-weight: 550 !important;
-        color: rgba(255, 255, 255, 0.62) !important;
-        font-size: 0.68rem !important;
-        letter-spacing: 0.02em !important;
-    }
-    html:not(.dark) .fmc-row-tooltip .tooltip-lbl {
-        color: #64748b !important;
-        font-weight: 550 !important;
-    }
-    .fmc-row-tooltip .tooltip-val {
-        font-weight: 750 !important;
-        color: rgba(255, 255, 255, 0.9) !important;
-        text-align: right !important;
-    }
-    .fmc-row-tooltip .tooltip-val.mono {
-        font-family: 'Roboto Mono', monospace !important;
-        font-size: 0.68rem !important;
-    }
-    .fmc-row-tooltip .tooltip-val.highlighted-val {
-        font-weight: 950 !important;
-        font-family: 'Roboto Mono', monospace !important;
-        font-size: 0.76rem !important;
-        color: #ffffff !important;
-        text-shadow: 0 0 8px rgba(255, 255, 255, 0.12) !important;
-    }
-    html:not(.dark) .fmc-row-tooltip .tooltip-val.highlighted-val {
-        color: #000000 !important;
-        text-shadow: none !important;
-    }
-    .fmc-row-tooltip .tooltip-val.credit { color: var(--fmc-credit) !important; }
-    .fmc-row-tooltip .tooltip-val.debit { color: var(--fmc-debit) !important; }
-    .fmc-row-tooltip .tooltip-val.info { color: var(--mud-palette-info) !important; }
-    html:not(.dark) .fmc-row-tooltip .tooltip-val.info { color: #1d4ed8 !important; }
-    .fmc-row-tooltip .tooltip-val.warning { color: var(--fmc-warning) !important; }
-
-    .fmc-row-tooltip .tooltip-footer {
-        margin-top: 8px !important;
-        padding-top: 8px !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
-        font-size: 0.58rem !important;
-        font-weight: 900 !important;
-        letter-spacing: 0.05em !important;
-        color: rgba(255, 255, 255, 0.35) !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        text-transform: uppercase !important;
-    }
-    html:not(.dark) .fmc-row-tooltip .tooltip-footer {
-        border-top-color: rgba(0, 0, 0, 0.06) !important;
-        color: rgba(0, 0, 0, 0.4) !important;
+    .fmc-row-tooltip .tooltip-row-divider {
+        margin-top: 4px !important;
+        padding-top: 4px !important;
+        border-top: 1px solid var(--mud-palette-divider) !important;
     }
 
     .fmc-audit-indicator { width: 4px; border-radius: 2px; position: absolute; left: 0; top: 12px; bottom: 12px; }

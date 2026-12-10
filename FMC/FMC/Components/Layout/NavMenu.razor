@@ -8,7 +8,7 @@
         <MudNavLink Href="accounts" Icon="@Icons.Material.Filled.CreditCard" Class="fmc-nav-link" title="Manage Accounts">Accounts</MudNavLink>
         <MudNavLink Href="reports" Icon="@Icons.Material.Filled.Insights" Class="fmc-nav-link" title="Financial Reports">Reports</MudNavLink>
 
-        <AuthorizeView Roles="@($"{Roles.SuperAdmin},{Roles.CEO},{Roles.Maker},{Roles.Approver},{Roles.SuperAdminApprover}")">
+        <AuthorizeView Roles="@Roles.AuditTrail">
             <Authorized>
                 <MudNavLink Href="admin/audit" Icon="@Icons.Material.Filled.Shield" Class="fmc-nav-link" title="Audit Trail">Audit Trail</MudNavLink>
             </Authorized>

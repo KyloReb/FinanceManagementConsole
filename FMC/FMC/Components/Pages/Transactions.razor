@@ -30,83 +30,67 @@
 
     <MudPaper Elevation="0" Class="fmc-main-surface">
 
-        @* ── FILTER HEADER: Search, Date Range, Export ── *@
-        <div class="fmc-header-area">
-
-            @* TOP ROW: Icon + Label | Search Bar *@
-            <div class="fmc-identity-row mb-3">
-                 <div class="d-flex align-center">
-                    <div class="fmc-header-icon mr-4"><MudIcon Icon="@Icons.Material.Filled.HistoryEdu" Color="Color.Primary" /></div>
-                    <div class="mr-6">
-                        <MudText Typo="Typo.h6" Style="font-weight: 800; letter-spacing: -0.01em;">Recent activity</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Authorized audit stream of financial adjustments</MudText>
-                    </div>
-                </div>
-
-                <div class="fmc-identity-search ml-auto" style="min-width: 320px;">
-                    <div class="fmc-search-pill">
-                        <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
-                        <input type="text" class="fmc-search-pill-input" placeholder="Search transactions..." aria-label="Search transactions"
-                               value="@_searchString" @oninput="OnSearchChanged" />
-                    </div>
+        @* ── FILTER HEADER: same one-row toolbar as Pending Requests ── *@
+        <div class="fmc-toolbar">
+            <div class="d-flex align-center gap-2" style="min-width:0;">
+                <div class="fmc-header-icon mr-2"><MudIcon Icon="@Icons.Material.Filled.HistoryEdu" Color="Color.Primary" /></div>
+                <div class="d-flex flex-column" style="min-width:0;">
+                    <MudText Typo="Typo.h6" Class="fmc-toolbar-label">RECENT ACTIVITY</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Authorized audit stream of financial adjustments</MudText>
                 </div>
             </div>
-
-            @* BOTTOM ROW: Date Quick-select + Custom Dates | Export Buttons *@
-            <div class="fmc-orchestration-row">
-                <div class="fmc-temporal-filter">
-                    @* Quick date range buttons *@
-                    <div class="fmc-date-group mr-3">
-                        <button class="fmc-date-btn @(_activeDateRange == "all" ? "active" : "")" @onclick='() => SetQuickDate("all")'>ALL</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "today" ? "active" : "")" @onclick='() => SetQuickDate("today")'>TODAY</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "7d" ? "active" : "")" @onclick='() => SetQuickDate("7d")'>7D</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "30d" ? "active" : "")" @onclick='() => SetQuickDate("30d")'>30D</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "1y" ? "active" : "")" @onclick='() => SetQuickDate("1y")'>1Y</button>
+            <div class="fmc-toolbar-controls">
+                <div class="fmc-date-group" role="group" aria-label="Quick date range">
+                    <button type="button" class="fmc-date-btn @(_activeDateRange == "all" ? "active" : "")" aria-label="All dates" aria-pressed="@(_activeDateRange == "all" ? "true" : "false")" @onclick='() => SetQuickDate("all")'>ALL</button>
+                    <button type="button" class="fmc-date-btn @(_activeDateRange == "today" ? "active" : "")" aria-label="Today" aria-pressed="@(_activeDateRange == "today" ? "true" : "false")" @onclick='() => SetQuickDate("today")'>TODAY</button>
+                    <button type="button" class="fmc-date-btn @(_activeDateRange == "7d" ? "active" : "")" aria-label="Last 7 days" aria-pressed="@(_activeDateRange == "7d" ? "true" : "false")" @onclick='() => SetQuickDate("7d")'>7D</button>
+                    <button type="button" class="fmc-date-btn @(_activeDateRange == "30d" ? "active" : "")" aria-label="Last 30 days" aria-pressed="@(_activeDateRange == "30d" ? "true" : "false")" @onclick='() => SetQuickDate("30d")'>30D</button>
+                    <button type="button" class="fmc-date-btn @(_activeDateRange == "1y" ? "active" : "")" aria-label="Last year" aria-pressed="@(_activeDateRange == "1y" ? "true" : "false")" @onclick='() => SetQuickDate("1y")'>1Y</button>
+                </div>
+                <div class="fmc-custom-date-wrap">
+                    <div class="fmc-date-input-box">
+                        <label class="fmc-date-label" for="fmc-tx-start-date">START DATE</label>
+                        <input id="fmc-tx-start-date" type="date" aria-label="Start date" value="@(_startDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, true)' class="fmc-raw-date" />
                     </div>
-                    @* Custom date range inputs *@
-                    <div class="fmc-custom-date-wrap">
-                        <div class="fmc-date-input-box">
-                            <span class="fmc-date-label">STARTING PERIOD</span>
-                            <input type="date" aria-label="Start date" value="@(_startDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, true)' class="fmc-raw-date" />
-                        </div>
-                        <div class="fmc-date-sep"></div>
-                        <div class="fmc-date-input-box">
-                            <span class="fmc-date-label">ENDING PERIOD</span>
-                            <input type="date" aria-label="End date" value="@(_endDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, false)' class="fmc-raw-date" />
-                        </div>
+                    <div class="fmc-date-sep"></div>
+                    <div class="fmc-date-input-box">
+                        <label class="fmc-date-label" for="fmc-tx-end-date">END DATE</label>
+                        <input id="fmc-tx-end-date" type="date" aria-label="End date" value="@(_endDate?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, false)' class="fmc-raw-date" />
                     </div>
                 </div>
-
-                @* Export action buttons *@
-                <div class="fmc-action-toolbar ml-3">
-                    <button class="fmc-premium-action excel" @onclick="ExportExcel">
-                        <MudIcon Icon="@Icons.Material.Filled.CloudDownload" Size="Size.Small" Class="mr-2" />
-                        <span>XLS EXPORT</span>
-                    </button>
-                    <button class="fmc-premium-action pdf" @onclick="ExportPdf">
-                        <MudIcon Icon="@Icons.Material.Filled.Analytics" Size="Size.Small" Class="mr-2" />
-                        <span>PDF AUDIT</span>
-                    </button>
+                <div class="fmc-search-pill">
+                    <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
+                    <input type="text" class="fmc-search-pill-input" placeholder="Filter by subscriber, label, or card..." aria-label="Filter by subscriber, label, or card"
+                           value="@_searchString" @oninput="OnSearchChanged" />
+                </div>
+                <div class="d-flex gap-2">
+                    <MudTooltip Text="Export to Excel">
+                        <MudIconButton Icon="@Icons.Custom.FileFormats.FileExcel" Color="Color.Success" Variant="Variant.Outlined" OnClick="ExportExcel" aria-label="Export to Excel" Class="fmc-row-icon-btn" />
+                    </MudTooltip>
+                    <MudTooltip Text="Export to PDF">
+                        <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Color="Color.Error" Variant="Variant.Outlined" OnClick="ExportPdf" aria-label="Export to PDF" Class="fmc-row-icon-btn" />
+                    </MudTooltip>
                 </div>
             </div>
         </div>
-
         @* ── VIEW: Desktop Table vs Mobile Cards ── *@
         @if (!_isMobile)
         {
 
-        @* ─── DESKTOP: MudTable with sortable columns, hover tooltips, pagination ─── *@
-        <MudTable @ref="_table" Items="@_transactions" Hover="true" Elevation="0" Loading="@_loading" 
-                 OnRowClick="OnRowClick" T="TransactionDto" 
-                 Striped="true" Dense="true" FixedHeader="true" Height="auto" HorizontalScrollbar="false">
+        @* ─── DESKTOP: premium MudTable, same table system as Pending Requests ─── *@
+        <div class="fmc-table-scroll" style="--fmc-col-timestamp:18%; --fmc-col-recipient:25%; --fmc-col-authority:12%; --fmc-col-settlement:15%; --fmc-col-action:20%;">
+        <MudTable @ref="_table" Items="@_transactions" Filter="new Func<TransactionDto,bool>(FilterFunc1)"
+                 Hover="true" Elevation="0" Loading="@_loading"
+                 OnRowClick="OnRowClick" T="TransactionDto" Class="fmc-premium-table"
+                 Striped="false" Dense="true" FixedHeader="true" Height="auto" HorizontalScrollbar="false">
 
-            @* Column width distribution *@
+            @* Column width distribution — same tokenized approach as Pending Requests *@
             <ColGroup>
-                <col style="width: 18%;" />
-                <col style="width: 25%;" />
-                <col style="width: 12%;" />
-                <col style="width: 15%;" />
-                <col style="width: 20%;" />
+                <col style="width:var(--fmc-col-timestamp);" />
+                <col style="width:var(--fmc-col-recipient);" />
+                <col style="width:var(--fmc-col-authority);" />
+                <col style="width:var(--fmc-col-settlement);" />
+                <col style="width:var(--fmc-col-action);" />
             </ColGroup>
 
             @* Skeleton loading rows shown while data loads *@
@@ -139,11 +123,11 @@
             </LoadingContent>
 
             <HeaderContent>
-                <MudTh><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Date)">TIMESTAMP</MudTableSortLabel></MudTh>
-                <MudTh><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Subscriber)">SUBSCRIBER / BATCH</MudTableSortLabel></MudTh>
-                <MudTh><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Category)">CATEGORY</MudTableSortLabel></MudTh>
-                <MudTh Style="text-align:center;"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Status)">STATUS</MudTableSortLabel></MudTh>
-                <MudTh Style="text-align:right;"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Amount)">AMOUNT</MudTableSortLabel></MudTh>
+                <MudTh Style="width:var(--fmc-col-timestamp); min-width:0;"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Date)">TIMESTAMP</MudTableSortLabel></MudTh>
+                <MudTh Style="width:var(--fmc-col-recipient); min-width:0;"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Subscriber)">SUBSCRIBER / BATCH</MudTableSortLabel></MudTh>
+                <MudTh Style="width:var(--fmc-col-authority); min-width:0;"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Category)">CATEGORY</MudTableSortLabel></MudTh>
+                <MudTh Style="width:var(--fmc-col-settlement); min-width:0; text-align:center;"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Status)">STATUS</MudTableSortLabel></MudTh>
+                <MudTh Style="width:var(--fmc-col-action); min-width:0; text-align:right;"><MudTableSortLabel SortBy="new Func<TransactionDto, object>(x => x.Amount)">AMOUNT</MudTableSortLabel></MudTh>
             </HeaderContent>
 
             <RowTemplate>
@@ -199,13 +183,21 @@
 
                     @* Timestamp column with ledger bar *@
                     <div class="d-flex align-center gap-3">
-                        <div class="fmc-ledger-bar" style="background: var(--mud-palette-divider);"></div>
+                        <div class="fmc-ledger-bar @(isCredit ? "credit" : (isDebit ? "debit" : "neutral"))"></div>
                         @{
                             var displayTime = (context!.ActionDate ?? context!.Date).ToLocalTime();
                         }
-                        <div class="d-flex flex-column">
-                            <MudText Typo="Typo.body2" Style="font-weight:900; letter-spacing: -0.02em;">@displayTime.ToString("MMM dd, yyyy")</MudText>
-                            <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-weight: 700; opacity: 0.6;">@displayTime.ToString("HH:mm:ss")</MudText>
+                        <div class="d-flex flex-column" style="min-width:0;">
+                            <MudText Typo="Typo.body2" Style="font-weight:700; letter-spacing: -0.01em;">@displayTime.ToString("MMM dd, yyyy")</MudText>
+                            <MudText Typo="Typo.caption" Class="fmc-detail-dialog__timestamp">@displayTime.ToString("HH:mm:ss")</MudText>
+                        </div>
+                        <div @onclick:stopPropagation="true">
+                            <MudTooltip Text="View transaction details">
+                                <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small"
+                                               Class="fmc-row-open-btn"
+                                               OnClick="@(() => OpenTransactionDialog(context!))"
+                                               aria-label="@($"View transaction details for {context!.Subscriber}")" />
+                            </MudTooltip>
                         </div>
                     </div>
                 </MudTd>
@@ -224,10 +216,8 @@
                             var acc = context.AccountNumber;
                             if (string.IsNullOrEmpty(acc) || acc == "N/A")
                             {
-                                var subscriberName = context.Subscriber?.Replace(" (Bulk)", "");
-                                var u = _allUsers.FirstOrDefault(x => x.DisplayName.Equals(subscriberName, StringComparison.OrdinalIgnoreCase)
-                                                                   || x.UserName?.Equals(subscriberName, StringComparison.OrdinalIgnoreCase) == true);
-                                if (u != null) acc = u.AccountNumber;
+                                var u = LookupUser(context.Subscriber);
+                                        if (u != null) acc = u.AccountNumber;
                             }
                         }
                         @if (!string.IsNullOrEmpty(acc))
@@ -285,12 +275,8 @@
                 </div>
             </NoRecordsContent>
 
-            <FooterContent>
-            </FooterContent>
-
-            @* Pagination + end-of-stream marker *@
             <PagerContent>
-                @if (!_loading && _transactions.Any(FilterFunc1) && _table != null && ((_table.CurrentPage + 1) * _table.RowsPerPage >= _table.GetFilteredItemsCount()))
+                @if (!_loading && _table != null && ((_table.CurrentPage + 1) * _table.RowsPerPage >= _table.GetFilteredItemsCount()))
                 {
                     <div class="fmc-end-of-stream-wrap" style="padding: 20px 0;">
                         <div class="fmc-end-indicator">
@@ -300,9 +286,53 @@
                         </div>
                     </div>
                 }
-                <MudTablePager />
+                @{
+                    var pagerTotal = _table?.GetFilteredItemsCount() ?? _transactions.Count(FilterFunc1);
+                    var pagerSize = _table?.RowsPerPage ?? 10;
+                    var pagerPages = pagerSize <= 0 ? 1 : (int)Math.Ceiling((double)pagerTotal / pagerSize);
+                    var pagerCur = _table?.CurrentPage ?? 0;
+                    var isFirst = pagerCur <= 0;
+                    var isLast = pagerCur >= pagerPages - 1;
+                }
+                <div class="fmc-page-hint" aria-live="polite">
+                    @if (pagerSize > 0 && (pagerCur + 1) * pagerSize < pagerTotal)
+                    {
+                        <span>More results on the next page</span>
+                    }
+                    else
+                    {
+                        <span>End of activity — all @pagerTotal records shown</span>
+                    }
+                </div>
+                <div class="fmc-pager-root">
+                    <div class="fmc-pager-info">
+                        <span class="fmc-pager-label">Rows per page:</span>
+                        <div class="fmc-pager-options" role="group" aria-label="Rows per page">
+                            @foreach (var ps in new[] { 10, 25, 50, 100 })
+                            {
+                                <button type="button" aria-label="@($"{ps} rows per page")" aria-pressed="@(pagerSize == ps ? "true" : "false")" class="fmc-pager-opt @(pagerSize == ps ? "active" : "")" @onclick="@(() => { if (_table != null) _table.RowsPerPage = ps; })">@ps</button>
+                            }
+                        </div>
+                    </div>
+                    <div class="fmc-pager-nav" role="group" aria-label="Table pages">
+                        <button type="button" class="fmc-pager-btn" aria-label="First page" @onclick="@(() => { if (_table != null) _table.CurrentPage = 0; })" disabled="@isFirst" title="First page">
+                            <MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" />
+                        </button>
+                        <button type="button" class="fmc-pager-btn" aria-label="Previous page" @onclick="@(() => { if (_table != null) _table.CurrentPage--; })" disabled="@isFirst" title="Previous page">
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" />
+                        </button>
+                        <span class="fmc-pager-current" aria-live="polite">@(pagerCur + 1) of @pagerPages</span>
+                        <button type="button" class="fmc-pager-btn" aria-label="Next page" @onclick="@(() => { if (_table != null) _table.CurrentPage++; })" disabled="@isLast" title="Next page">
+                            <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+                        </button>
+                        <button type="button" class="fmc-pager-btn" aria-label="Last page" @onclick="@(() => { if (_table != null) _table.CurrentPage = pagerPages - 1; })" disabled="@isLast" title="Last page">
+                            <MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" />
+                        </button>
+                    </div>
+                </div>
             </PagerContent>
         </MudTable>
+        </div>
         }
         else
         {
@@ -343,63 +373,15 @@
                 else
                 {
                     @* Compute pagination variables from filtered results *@
-                    var pageSizes = new[] { 10, 20, 30, 0 };
                     var mobileItems = _transactions.Where(FilterFunc1).ToList();
                     var totalItems = mobileItems.Count;
                     var ps = _mobileTxPageSize == 0 ? totalItems : _mobileTxPageSize;
                     var totalPages = ps == 0 ? 1 : ((totalItems - 1) / ps) + 1;
                     if (_mobileTxPage >= totalPages) _mobileTxPage = 0;
                     var pagedItems = mobileItems.Skip(_mobileTxPage * ps).Take(ps).ToList();
-                    var showingStart = totalItems == 0 ? 0 : _mobileTxPage * ps + 1;
-                    var showingEnd = ps == 0 ? totalItems : Math.Min((_mobileTxPage + 1) * ps, totalItems);
 
                     @if (totalItems > 0)
                     {
-
-                        @* ── Rows-per-page selector + page summary + nav ── *@
-                        <div class="d-flex justify-space-between align-center mb-2 px-1">
-                            @* Page size buttons: 10 | 20 | 30 | All *@
-                            <div class="d-flex align-center gap-1" style="font-size:0.5rem;">
-                                @foreach (var sz in pageSizes)
-                                {
-                                    var label = sz == 0 ? "All" : sz.ToString();
-                                    var isActive = (_mobileTxPageSize == sz);
-                                    <button @onclick="() => { _mobileTxPageSize = sz; _mobileTxPage = 0; }"
-                                            style="padding:2px 6px; border-radius:4px; border:1px solid var(--mud-palette-divider); background:@(isActive ? "var(--mud-palette-primary)" : "transparent"); color:@(isActive ? "white" : "var(--mud-palette-text-primary)"); font-weight:900; font-size:0.5rem; cursor:pointer;">@label</button>
-                                }
-                            </div>
-                            @* Showing X–Y of Z counter *@
-                            <MudText Typo="Typo.caption" Style="font-size:0.5rem; opacity:0.5;">
-                                @if (totalItems > 0 && ps > 0) { <text>@showingStart–@showingEnd of @totalItems</text> }
-                            </MudText>
-                            @* Top pagination: first | prev | page count | next | last *@
-                            @if (totalItems > ps && ps > 0)
-                            {
-                                var isFirstPage = _mobileTxPage <= 0;
-                                var isLastPage = _mobileTxPage >= totalPages - 1;
-                                <div class="d-flex gap-1">
-                                    <MudIconButton Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small"
-                                                   Disabled="@isFirstPage"
-                                                   OnClick="@(() => { _mobileTxPage = 0; })"
-                                                   Style="width:24px;height:24px;" />
-                                    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small"
-                                                   Disabled="@isFirstPage"
-                                                   OnClick="@(() => { if (_mobileTxPage > 0) { _mobileTxPage--; } })"
-                                                   Style="width:24px;height:24px;" />
-                                    <MudText Typo="Typo.caption" Style="font-size:0.5rem; opacity:0.5; align-self:center;">
-                                        @(_mobileTxPage + 1) / @totalPages
-                                    </MudText>
-                                    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small"
-                                                   Disabled="@isLastPage"
-                                                   OnClick="@(() => { if (_mobileTxPage < totalPages - 1) { _mobileTxPage++; } })"
-                                                   Style="width:24px;height:24px;" />
-                                    <MudIconButton Icon="@Icons.Material.Filled.LastPage" Size="Size.Small"
-                                                   Disabled="@isLastPage"
-                                                   OnClick="@(() => { _mobileTxPage = totalPages - 1; })"
-                                                   Style="width:24px;height:24px;" />
-                                </div>
-                            }
-                        </div>
 
                         @* ── Mobile transaction cards ── *@
                         @foreach (var tx in pagedItems)
@@ -408,7 +390,10 @@
                             var isDebit = tx.Amount < 0;
                             var creditClass = isCredit ? "credit" : (isDebit ? "debit" : "neutral");
                             var displayTime = (tx.ActionDate ?? tx.Date).ToLocalTime();
-                            <div class="fmc-tx-card" @onclick="() => OpenTransactionDialog(tx)">
+                            <div class="fmc-tx-card" role="button" tabindex="0"
+                                 aria-label="@($"View transaction details for {tx.Subscriber}, {tx.Amount:C2}")"
+                                 @onclick="() => OpenTransactionDialog(tx)"
+                                 @onkeydown="e => OnTxCardKeyDown(e, tx)">
                                 <div class="fmc-tx-card-top">
                                     <div class="fmc-tx-card-date">
                                         <span class="fmc-tx-card-date-text">@displayTime.ToString("MMM dd, yyyy")</span>
@@ -432,10 +417,8 @@
                                         var acc = tx.AccountNumber;
                                         if (string.IsNullOrEmpty(acc) || acc == "N/A")
                                         {
-                                            var subscriberName = tx.Subscriber?.Replace(" (Bulk)", "");
-                                            var u = _allUsers.FirstOrDefault(x => x.DisplayName.Equals(subscriberName, StringComparison.OrdinalIgnoreCase)
-                                                                               || x.UserName?.Equals(subscriberName, StringComparison.OrdinalIgnoreCase) == true);
-                                            if (u != null) acc = u.AccountNumber;
+                                            var u = LookupUser(tx.Subscriber);
+                                        if (u != null) acc = u.AccountNumber;
                                         }
                                     }
                                     @if (!string.IsNullOrEmpty(acc))
@@ -455,32 +438,41 @@
                         {
                             <div class="d-flex align-center justify-center gap-3 my-4" style="opacity:0.5;">
                                 <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
-                                <MudText Typo="Typo.caption" Style="font-family:'Roboto Mono',monospace; font-size:0.55rem; font-weight:950; letter-spacing:0.3em;">END OF ACTIVITY</MudText>
+                                <MudText Typo="Typo.caption" Style="font-family:'Roboto Mono',monospace; font-size:0.75rem; font-weight:700; letter-spacing:0.1em;">END OF ACTIVITY</MudText>
                                 <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
                             </div>
                         }
 
-                        @* ── Bottom pagination: first | prev | page count | next | last ── *@
-                        if (totalItems > ps)
-                        {
-                            var isFirstPage = _mobileTxPage <= 0;
-                            var isLastPage = _mobileTxPage >= totalPages - 1;
-                            <div class="d-flex justify-center align-center gap-2 mt-3">
-                                <MudIconButton Icon="@Icons.Material.Filled.FirstPage" Disabled="@isFirstPage"
-                                               OnClick="@(() => { _mobileTxPage = 0; })"
-                                               Variant="Variant.Outlined" Size="Size.Small" />
-                                <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Disabled="@isFirstPage"
-                                               OnClick="@(() => { if (_mobileTxPage > 0) { _mobileTxPage--; } })"
-                                               Variant="Variant.Outlined" Size="Size.Small" />
-                                <MudText Typo="Typo.caption" Style="font-size:0.6rem; font-weight:800;">@(_mobileTxPage + 1) / @totalPages</MudText>
-                                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Disabled="@isLastPage"
-                                               OnClick="@(() => { if (_mobileTxPage < totalPages - 1) { _mobileTxPage++; } })"
-                                               Variant="Variant.Outlined" Size="Size.Small" />
-                                <MudIconButton Icon="@Icons.Material.Filled.LastPage" Disabled="@isLastPage"
-                                               OnClick="@(() => { _mobileTxPage = totalPages - 1; })"
-                                               Variant="Variant.Outlined" Size="Size.Small" />
+                        <div class="fmc-page-hint" aria-live="polite">
+                            @if (ps > 0 && (_mobileTxPage + 1) * ps < totalItems)
+                            {
+                                <span>More results on the next page</span>
+                            }
+                            else
+                            {
+                                <span>End of activity — all @totalItems records shown</span>
+                            }
+                        </div>
+
+                        <div class="fmc-mobile-pager">
+                            <div class="fmc-mobile-pager-row">
+                                <span class="fmc-mobile-pager-label">Rows per page:</span>
+                                <div class="fmc-mobile-pager-options" role="group" aria-label="Rows per page">
+                                    @foreach (var size in new[] { 10, 25, 50 })
+                                    {
+                                        <button type="button" aria-label="@($"{size} rows per page")" aria-pressed="@(_mobileTxPageSize == size ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobileTxPageSize == size ? "active" : "")" @onclick="@(() => { _mobileTxPageSize = size; _mobileTxPage = 0; StateHasChanged(); })">@size</button>
+                                    }
+                                    <button type="button" aria-label="Show all rows" aria-pressed="@(_mobileTxPageSize >= totalItems ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobileTxPageSize >= totalItems ? "active" : "")" @onclick="@(() => { _mobileTxPageSize = totalItems; _mobileTxPage = 0; StateHasChanged(); })">All</button>
+                                </div>
                             </div>
-                        }
+                            <div class="fmc-mobile-pager-nav" role="group" aria-label="Table pages">
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="First page" @onclick="@(() => { _mobileTxPage = 0; StateHasChanged(); })" disabled="@(_mobileTxPage == 0)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Previous page" @onclick="@(() => { if (_mobileTxPage > 0) { _mobileTxPage--; } StateHasChanged(); })" disabled="@(_mobileTxPage == 0)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
+                                <span class="fmc-mobile-pager-count" aria-live="polite">@(_mobileTxPage + 1) of @totalPages</span>
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Next page" @onclick="@(() => { if (_mobileTxPage < totalPages - 1) { _mobileTxPage++; } StateHasChanged(); })" disabled="@(_mobileTxPage >= totalPages - 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Last page" @onclick="@(() => { _mobileTxPage = totalPages - 1; StateHasChanged(); })" disabled="@(_mobileTxPage >= totalPages - 1)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
+                            </div>
+                        </div>
                     }
                     else
                     {
@@ -818,6 +810,7 @@
     {
         _searchString = e.Value?.ToString() ?? "";
         _mobileTxPage = 0;
+        StateHasChanged(); // re-evaluate the MudTable filter on this keystroke
     }
 
     /* ── Filtering ── */
@@ -944,7 +937,38 @@
         return $"{acc.Substring(0, 6)}******{acc.Substring(acc.Length - 4)}";
     }
 
+    /* ── Display-name fallback lookup (built once, not once per row) ── */
+    private Dictionary<string, UserDto>? _userLookup;
+
+    private UserDto? LookupUser(string? subscriber)
+    {
+        if (string.IsNullOrWhiteSpace(subscriber)) return null;
+        _userLookup ??= BuildUserLookup();
+
+        var key = subscriber.Replace(" (Bulk)", "").Trim();
+        return _userLookup.TryGetValue(key, out var user) ? user : null;
+    }
+
+    private Dictionary<string, UserDto> BuildUserLookup()
+    {
+        var map = new Dictionary<string, UserDto>(StringComparer.OrdinalIgnoreCase);
+        foreach (var u in _allUsers)
+        {
+            if (!string.IsNullOrWhiteSpace(u.DisplayName)) map.TryAdd(u.DisplayName.Trim(), u);
+            if (!string.IsNullOrWhiteSpace(u.UserName)) map.TryAdd(u.UserName.Trim(), u);
+        }
+        return map;
+    }
+
     /* ── Row Interaction ── */
+
+    private async Task OnTxCardKeyDown(KeyboardEventArgs e, TransactionDto tx)
+    {
+        if (e.Key == "Enter" || e.Key == " ")
+        {
+            await OpenTransactionDialog(tx);
+        }
+    }
 
     /// <summary>Opens the upload audit entry that produced this batch, without duplicating history here.</summary>
     private async Task OpenSourceUploadAsync(TransactionDto transaction)

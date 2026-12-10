@@ -1,0 +1,14 @@
+@page "/Account/AccessDenied"
+@layout Layout.BlankLayout
+@using FMC.Components.Shared
+@using Microsoft.AspNetCore.Authorization
+@attribute [AllowAnonymous]
+
+<PageTitle>Access Denied | FMC</PageTitle>
+
+<AccessDeniedCard ReturnUrl="@ReturnUrl" />
+
+@code {
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    public string? ReturnUrl { get; set; }
+}

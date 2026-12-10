@@ -3,6 +3,7 @@
 @inject PersistentComponentState ApplicationState
 @inject IHttpContextAccessor HttpContextAccessor
 @inject FMC.Services.ThemeService ThemeService
+@using FMC.Components.Shared
 
 <CascadingAuthenticationState>
     <MudThemeProvider @bind-IsDarkMode="@ThemeService.IsDarkMode" Theme="_theme" />
@@ -31,10 +32,7 @@
                                 }
                                 else
                                 {
-                                    <div style="padding: 20px; text-align: center;">
-                                        <h2>Access Denied</h2>
-                                        <p>You do not have permission to view this page.</p>
-                                    </div>
+                                    <AccessDeniedCard />
                                 }
                             </LayoutView>
                         }

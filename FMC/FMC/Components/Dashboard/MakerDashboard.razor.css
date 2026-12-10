@@ -677,3 +677,31 @@
     .fmc-action-btn,
     .fmc-icon-action { transition-duration: 0.01ms !important; }
 }
+
+/* ── Responsive pending-queue hint (both dashboard pending cards) ── */
+.fmc-pending-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: var(--fmc-radius-sm);
+    border: 1px solid var(--mud-palette-divider);
+    background: color-mix(in srgb, var(--mud-palette-warning) 4%, transparent);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-pending-hint a {
+    color: var(--mud-palette-primary);
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--mud-palette-primary) 40%, transparent);
+}
+.fmc-pending-hint a:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}

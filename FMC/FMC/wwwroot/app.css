@@ -225,20 +225,25 @@ html.dark {
 }
 
 /* ===========================================================================
-   Shared transaction-detail dialog primitives (Glass Vault).
-   Both PendingDetailDialog and AuditDetailDialog use these classes so their
-   title, header, section labels, scrolling and action hierarchy stay aligned.
+   Shared transaction-detail dialog primitives — "Transaction Details".
+   AuditDetailDialog (System Activity Log) and PendingDetailDialog (Maker
+   Dashboard pending card) consume this single tokenized layer so the dialog
+   is identical regardless of entry point. No hardcoded theme colours, no
+   glow/gradient depth: resting surfaces stay flat, blur is reserved for the
+   dialog panel itself.
    =========================================================================== */
 .fmc-detail-dialog {
     border-radius: var(--fmc-vault-radius) !important;
     overflow: hidden;
 }
 
+/* ── Header: title, mono ID and a tinted semantic status badge ── */
 .fmc-detail-dialog__title {
     font-family: 'Outfit', 'Inter', system-ui, sans-serif;
-    font-weight: 900;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
     overflow-wrap: anywhere;
 }
 
@@ -249,34 +254,127 @@ html.dark {
     letter-spacing: 0.04em;
 }
 
+.fmc-detail-dialog__status {
+    --_badge: var(--mud-palette-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--fmc-radius-pill);
+    border: 1px solid color-mix(in srgb, var(--_badge) 30%, transparent);
+    background: color-mix(in srgb, var(--_badge) 12%, transparent);
+    color: var(--_badge);
+    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.fmc-detail-dialog__status.is-success { --_badge: var(--mud-palette-success); }
+.fmc-detail-dialog__status.is-error   { --_badge: var(--mud-palette-error); }
+.fmc-detail-dialog__status.is-info    { --_badge: var(--mud-palette-info); }
+.fmc-detail-dialog__status.is-warning { --_badge: var(--mud-palette-warning); }
+.fmc-detail-dialog__status.is-neutral { --_badge: var(--mud-palette-text-secondary); }
+
+/* ── Sections: one rhythm for both dialogs (phone base, desktop enhanced) ── */
+.fmc-detail-dialog__section { margin-bottom: 20px; }
+.fmc-detail-dialog__section:last-child { margin-bottom: 0; }
+
 .fmc-detail-dialog__section-label {
-    font-size: 0.65rem;
-    font-weight: 800;
+    font-size: 0.6875rem;
+    font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--mud-palette-text-secondary);
-    opacity: 0.65;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
 }
 
+/* ── Data typography: mono for every number, ID, account and timestamp ── */
+.fmc-detail-dialog__value {
+    font-family: 'Roboto', 'Inter', system-ui, sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--mud-palette-text-primary);
+    overflow-wrap: anywhere;
+}
+.fmc-detail-dialog__value.is-secondary { color: var(--mud-palette-text-secondary); }
+.fmc-detail-dialog__value.is-info { color: var(--mud-palette-info); }
+.fmc-detail-dialog__value.is-strong { font-weight: 700; }
+.fmc-detail-dialog__truncate {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.fmc-detail-dialog__mono,
+.fmc-detail-dialog__timestamp {
+    font-family: 'Roboto Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+.fmc-detail-dialog__timestamp {
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-detail-dialog__caption {
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--mud-palette-text-secondary);
+}
+
+.fmc-detail-dialog__amount {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 1.35rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+}
+.fmc-detail-dialog__amount.is-credit { color: var(--mud-palette-success); }
+.fmc-detail-dialog__amount.is-debit  { color: var(--mud-palette-error); }
+
+/* MudBlazor loads its typography CSS after this file, and `.mud-typography-*`
+   resets font-family on every MudText. These scoped rules win on specificity so
+   IDs, accounts, amounts and timestamps really render in Roboto Mono. */
+.fmc-detail-dialog .fmc-detail-dialog__title { font-family: 'Outfit', 'Inter', system-ui, sans-serif; }
+.fmc-detail-dialog .fmc-detail-dialog__status { font-family: 'Outfit', 'Inter', system-ui, sans-serif; }
+.fmc-detail-dialog .fmc-detail-dialog__meta,
+.fmc-detail-dialog .fmc-detail-dialog__mono,
+.fmc-detail-dialog .fmc-detail-dialog__timestamp,
+.fmc-detail-dialog .fmc-detail-dialog__amount,
+.fmc-detail-dialog .fmc-detail-dialog__value.mono,
+.fmc-detail-dialog .fmc-flow-amount,
+.fmc-detail-dialog .fmc-flow-acct {
+    font-family: 'Roboto Mono', monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+/* Roboto Mono's heaviest weight is 700; size and tracking carry the emphasis. */
+.fmc-detail-dialog .fmc-detail-dialog__amount {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.04em !important;
+}
+
+/* ── Identity strip: amount + status + timestamp ── */
 .fmc-detail-dialog__summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-    padding: 12px 16px;
+    padding: 12px;
     border-radius: var(--fmc-radius-md);
-    background: color-mix(in srgb, var(--mud-palette-primary) 5%, transparent);
+    background: color-mix(in srgb, var(--mud-palette-primary) 4%, transparent);
     border: 1px solid var(--mud-palette-divider);
     margin-bottom: 16px;
 }
 
 /* MudDialog's .mud-dialog-content owns vertical scrolling. This wrapper only
    provides focus styling so we do not stack a second vertical scrollbar. */
-.fmc-detail-dialog__scroll {
-    min-width: 0;
-}
+.fmc-detail-dialog__scroll { min-width: 0; }
 
 .fmc-detail-dialog__table-scroll {
     overflow-x: auto;
@@ -286,7 +384,6 @@ html.dark {
     scrollbar-color: var(--mud-palette-divider) transparent;
     scrollbar-width: thin;
 }
-
 .fmc-detail-dialog__table-scroll .mud-table { min-width: 520px; }
 
 /* Generic ledger scroller used by dashboard tables outside the detail dialogs. */
@@ -301,15 +398,284 @@ html.dark {
 }
 .fmc-table-scroll > .mud-table { min-width: 720px; }
 
+/* ── Unified, static liquidity-flow diagram ── */
+.fmc-flow-surface {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 20px 12px;
+    border-radius: var(--fmc-radius-lg);
+    border: 1px solid var(--mud-palette-divider);
+    background: color-mix(in srgb, var(--mud-palette-surface) 60%, transparent);
+    overflow: hidden;
+}
+.fmc-flow-node-wrapper {
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    flex: 0 1 160px;
+}
+.fmc-flow-glass-node {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-divider);
+}
+.fmc-flow-glass-node.source { border-color: color-mix(in srgb, var(--mud-palette-info) 45%, transparent); }
+.fmc-flow-glass-node.dest   { border-color: color-mix(in srgb, var(--mud-palette-success) 45%, transparent); }
+.fmc-flow-node-ring {
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--mud-palette-divider) 70%, transparent);
+}
+.fmc-flow-node-icon { font-size: 1.25rem; position: relative; z-index: 1; }
+.fmc-flow-glass-node.source .fmc-flow-node-icon { color: var(--mud-palette-info); }
+.fmc-flow-glass-node.dest   .fmc-flow-node-icon { color: var(--mud-palette-success); }
+.fmc-org-logo {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: contain;
+    position: relative;
+    z-index: 1;
+}
+.fmc-flow-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 8px;
+    text-align: center;
+    line-height: 1.3;
+    min-width: 0;
+    max-width: 200px;
+}
+.fmc-flow-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--mud-palette-text-primary);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+.fmc-flow-acct {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: -0.01em;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-flow-connector {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    height: 2px;
+    margin: 0 16px;
+    border-radius: var(--fmc-radius-sm);
+    background: color-mix(in srgb, var(--mud-palette-primary) 30%, transparent);
+}
+/* One authored motion: a single indigo packet travelling from source to
+   destination. Three staggered instances of the same dot read as one flow,
+   not decorative noise. No halo, no gradient, no scale choreography. */
+.fmc-flow-particles,
+.fmc-flow-particles-v {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+}
+.fmc-flow-particle,
+.fmc-flow-particle-v {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mud-palette-primary);
+    opacity: 0;
+    animation: fmc-flow-travel-h 2.6s ease-in-out infinite;
+}
+.fmc-flow-particle.p2 { animation-delay: 0.87s; }
+.fmc-flow-particle.p3 { animation-delay: 1.73s; }
+.fmc-flow-particle-v {
+    animation-name: fmc-flow-travel-v;
+    left: -2px;
+}
+@keyframes fmc-flow-travel-h {
+    0%   { left: -6px; opacity: 0; }
+    12%  { opacity: 1; }
+    82%  { opacity: 1; }
+    100% { left: calc(100% + 6px); opacity: 0; }
+}
+@keyframes fmc-flow-travel-v {
+    0%   { top: -6px; opacity: 0; }
+    12%  { opacity: 1; }
+    82%  { opacity: 1; }
+    100% { top: calc(100% + 6px); opacity: 0; }
+}
+/* Direction conveys state: debits travel from wallet back to the mother account. */
+.fmc-flow-surface.is-reverse .fmc-flow-particle { animation-name: fmc-flow-travel-h-rev; }
+.fmc-flow-surface.is-reverse .fmc-flow-particle-v { animation-name: fmc-flow-travel-v-rev; }
+@keyframes fmc-flow-travel-h-rev {
+    0%   { left: calc(100% + 6px); opacity: 0; }
+    12%  { opacity: 1; }
+    82%  { opacity: 1; }
+    100% { left: -6px; opacity: 0; }
+}
+@keyframes fmc-flow-travel-v-rev {
+    0%   { top: calc(100% + 6px); opacity: 0; }
+    12%  { opacity: 1; }
+    82%  { opacity: 1; }
+    100% { top: -6px; opacity: 0; }
+}
+/* One-shot connector draw-in on open; arrival pulse on the receiving node. */
+.fmc-flow-connector,
+.fmc-flow-connector-v {
+    animation: fmc-flow-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: left center;
+}
+.fmc-flow-surface.is-reverse .fmc-flow-connector { transform-origin: right center; }
+@keyframes fmc-flow-draw {
+    from { transform: scaleX(0); opacity: 0.3; }
+    to   { transform: scaleX(1); opacity: 1; }
+}
+.fmc-flow-glass-node.dest .fmc-flow-node-ring {
+    animation: fmc-flow-arrive 2.6s ease-in-out 1.4s infinite;
+}
+.fmc-flow-surface.is-reverse .fmc-flow-glass-node.source .fmc-flow-node-ring {
+    animation: fmc-flow-arrive 2.6s ease-in-out 1.4s infinite;
+}
+@keyframes fmc-flow-arrive {
+    0%, 74%  { border-color: color-mix(in srgb, var(--mud-palette-divider) 70%, transparent); }
+    86%      { border-color: var(--mud-palette-success); }
+    100%     { border-color: color-mix(in srgb, var(--mud-palette-divider) 70%, transparent); }
+}
+.fmc-flow-badge {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 3px 14px;
+    border-radius: var(--fmc-radius-pill);
+    border: 1px solid var(--mud-palette-divider);
+    background: var(--mud-palette-surface);
+    white-space: nowrap;
+}
+.fmc-flow-amount {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--mud-palette-text-primary);
+}
+.fmc-flow-arrow {
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16px;
+    height: 16px;
+    opacity: 0.35;
+    stroke: var(--mud-palette-primary);
+}
+.fmc-flow-surface-mobile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 16px 4px;
+    gap: 8px;
+}
+.fmc-flow-connector-v {
+    position: relative;
+    width: 2px;
+    height: 40px;
+    margin: 4px 0;
+    border-radius: var(--fmc-radius-sm);
+    background: color-mix(in srgb, var(--mud-palette-primary) 30%, transparent);
+}
+.fmc-flow-badge-v {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    padding: 2px 12px;
+    border-radius: var(--fmc-radius-pill);
+    border: 1px solid var(--mud-palette-divider);
+    background: var(--mud-palette-surface);
+    white-space: nowrap;
+}
+
+/* ── Header actions: Close, Cancel and PDF live beside the title ── */
+.fmc-detail-dialog__header { min-width: 0; }
+.fmc-detail-dialog__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+/* MudBlazor's built-in close X would duplicate our header Close control. */
+.fmc-detail-dialog .mud-dialog-title .mud-button-close { display: none; }
+.fmc-detail-dialog__header-btn {
+    min-height: 44px !important;
+    border-radius: var(--fmc-radius-sm) !important;
+    text-transform: none !important;
+    font-weight: 700 !important;
+    font-size: 0.75rem !important;
+    padding-inline: 10px !important;
+}
+.fmc-detail-dialog__header-btn.is-danger {
+    color: var(--mud-palette-error) !important;
+}
+.fmc-detail-dialog__id-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+.fmc-detail-dialog__copy-id.mud-icon-button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    color: var(--mud-palette-text-secondary) !important;
+}
+.fmc-detail-dialog__copy-id.copied.mud-icon-button { color: var(--mud-palette-success) !important; }
+.fmc-detail-dialog__header-actions .mud-icon-button { min-width: 44px !important; min-height: 44px !important; }
+.fmc-pdf-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+}
+.fmc-detail-dialog__header-actions button:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+/* ── Actions ── */
 .fmc-detail-dialog__actions {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: stretch;
     gap: 8px;
     flex-wrap: wrap;
     width: 100%;
 }
-
+.fmc-detail-dialog__action {
+    min-height: 44px !important;
+    border-radius: var(--fmc-radius-sm) !important;
+    text-transform: none !important;
+    font-weight: 700 !important;
+}
 .fmc-detail-dialog__actions .mud-button-root,
 .fmc-detail-dialog .mud-icon-button {
     min-height: 44px !important;
@@ -323,16 +689,38 @@ html.dark {
     outline-offset: 2px;
 }
 
-.fmc-detail-dialog__flow-name {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+/* Batch breakdown end hint — tells the user where the remaining rows live. */
+.fmc-batch-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-top: 1px solid var(--mud-palette-divider);
+    background: color-mix(in srgb, var(--mud-palette-primary) 3%, transparent);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-batch-hint a {
+    color: var(--mud-palette-primary);
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--mud-palette-primary) 40%, transparent);
+}
+.fmc-batch-hint a:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
 }
 
-@media (max-width: 600px) {
-    .fmc-detail-dialog__actions { justify-content: stretch; }
-    .fmc-detail-dialog__actions > * { flex: 1 1 44%; }
-    .fmc-detail-dialog__summary { padding: 10px 12px; }
+/* Mobile-first: these are the phone values; wider screens enhance them. */
+@media (min-width: 601px) {
+    .fmc-detail-dialog__actions { justify-content: flex-end; }
+    .fmc-detail-dialog__summary { padding: 16px; }
+    .fmc-detail-dialog__section { margin-bottom: 24px; }
+    .fmc-detail-dialog .fmc-detail-dialog__amount { font-size: 1.5rem !important; }
+    .fmc-org-logo { width: 28px; height: 28px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -342,6 +730,7 @@ html.dark {
         animation: none !important;
         transition-duration: 0.01ms !important;
     }
-    .fmc-detail-dialog__flow-name { opacity: 1; }
+    .fmc-flow-particle,
+    .fmc-flow-particle-v { animation: none !important; opacity: 0.55; }
 }
 

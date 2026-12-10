@@ -13,23 +13,63 @@
 
 <MudDialog Class="fmc-audit-dialog fmc-detail-dialog">
     <TitleContent>
-        <div class="d-flex align-center gap-2 gap-sm-3">
-            <MudIcon Icon="@GetEventIcon(Log.Action)" Color="@GetEventColor(Log.Action)" Size="Size.Large" aria-hidden="true" />
-            <div class="d-flex flex-column" style="min-width:0;">
-                <MudText Typo="Typo.h6" Class="fmc-detail-dialog__title">Transaction Details</MudText>
-                <MudText Typo="Typo.caption" Class="fmc-detail-dialog__meta">ID: #@Log.Id.ToString().PadLeft(6, '0')</MudText>
+        <div class="d-flex align-center justify-space-between w-100 gap-3 fmc-detail-dialog__header flex-wrap">
+            <div class="d-flex align-center gap-2 gap-sm-3" style="min-width:0;">
+                <MudIcon Icon="@GetEventIcon(Log.Action)" Color="@GetEventColor(Log.Action)" Size="Size.Large" aria-hidden="true" />
+                <div class="d-flex flex-column" style="min-width:0;">
+                    <div class="d-flex align-center gap-2 flex-wrap">
+                        <MudText Typo="Typo.h6" Class="fmc-detail-dialog__title">Transaction Details</MudText>
+                        <span class="fmc-detail-dialog__status @GetEventStatusClass(Log.Action)">@Log.Action</span>
+                    </div>
+                    <div class="fmc-detail-dialog__id-row" aria-live="polite">
+                        <MudText Typo="Typo.caption" Class="fmc-detail-dialog__meta">ID: #@Log.Id.ToString().PadLeft(6, '0')</MudText>
+                        <MudTooltip Text="@(_idCopied ? "Copied" : "Copy ID")">
+                            <MudIconButton Icon="@(_idCopied ? Icons.Material.Filled.Check : Icons.Material.Filled.ContentCopy)"
+                                           Class="@($"fmc-detail-dialog__copy-id {(_idCopied ? "copied" : "")}")"
+                                           Size="Size.Small"
+                                           OnClick="CopyIdAsync"
+                                           aria-label="Copy event ID" />
+                        </MudTooltip>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-center gap-1 fmc-detail-dialog__header-actions">
+                <div class="fmc-pdf-control" aria-live="polite">
+                    @if (_isDownloadingPdf)
+                    {
+                        <MudTooltip Text="Generating PDF report…">
+                            <span role="status" aria-label="Generating PDF report">
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
+                            </span>
+                        </MudTooltip>
+                    }
+                    else if (_pdfJustDownloaded)
+                    {
+                        <MudTooltip Text="Report downloaded">
+                            <MudIconButton Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success"
+                                           OnClick="ExportDialogToPdf" aria-label="PDF report downloaded — download again" />
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudTooltip Text="Download PDF report">
+                            <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf"
+                                           OnClick="ExportDialogToPdf" aria-label="Download PDF report" />
+                        </MudTooltip>
+                    }
+                </div>
             </div>
         </div>
     </TitleContent>
     <DialogContent>
         <div class="fmc-detail-container fmc-detail-dialog__scroll px-2">
             @* CORE IDENTITY *@
-            <div class="detail-section mb-4 mb-sm-6">
+            <div class="detail-section fmc-detail-dialog__section">
                 <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Event Identity</MudText>
-                <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start align-sm-center align-start gap-3 mt-2 pa-3 pa-sm-4 fmc-highlight-box fmc-detail-dialog__summary">
+                <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start align-sm-center align-start gap-3 mt-2 fmc-detail-dialog__summary">
                     <div>
-                        <MudText Style="font-weight:900; font-size:clamp(0.9rem, 4vw, 1.1rem); color: var(--mud-palette-primary);">@Log.Action</MudText>
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary" Style="font-size:clamp(0.6rem, 2.5vw, 0.875rem);">@Log.CreatedAt.ToDisplayString("MMMM dd, yyyy 'at' HH:mm:ss.fff")</MudText>
+                        <MudText Class="fmc-detail-dialog__value is-strong">@Log.Action</MudText>
+                        <div class="fmc-detail-dialog__timestamp">@Log.CreatedAt.ToDisplayString("MMMM dd, yyyy 'at' HH:mm:ss.fff")</div>
                     </div>
                     @if (Log.Amount.HasValue)
                     {
@@ -38,12 +78,12 @@
                                 var actUpper = Log.Action?.ToUpper() ?? "";
                                 var isCreditToUser = actUpper.Contains("CREDIT") || actUpper.Contains("DEPOSIT") || actUpper.Contains("ALLOT") || actUpper.Contains("FUNDED") || actUpper.Contains("APPROV") || actUpper.Contains("ADJUSTMENT_REQUESTED");
                                 var sign = isCreditToUser ? "+" : "-";
-                                var color = isCreditToUser ? Color.Success : Color.Error;
+                                var amountClass = isCreditToUser ? "is-credit" : "is-debit";
                             }
-                            <MudText Style="font-weight:900; font-size:clamp(1rem, 5vw, 1.2rem); font-family:'Roboto Mono',monospace;" Color="@color">
+                            <MudText Class="@($"fmc-detail-dialog__amount {amountClass}")">
                                 @sign@Math.Abs(Log.Amount.Value).ToString("N2")
                             </MudText>
-                            <MudText Typo="Typo.caption" Style="font-size:clamp(0.5rem, 2vw, 0.75rem);">Currency Magnitude</MudText>
+                            <MudText Typo="Typo.caption" Class="fmc-detail-dialog__caption">Currency Magnitude</MudText>
                         </div>
                     }
                 </div>
@@ -60,16 +100,16 @@
                             @(GetInitial(GetFriendlyName()))
                         </MudAvatar>
                         <div style="min-width:0;">
-                            <MudText Style="font-weight:800; font-size:clamp(0.75rem, 3.5vw, 0.9rem); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@GetFriendlyName()</MudText>
-                            <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Authenticated User</MudText>
+                            <MudText Class="fmc-detail-dialog__value is-strong fmc-detail-dialog__truncate">@GetFriendlyName()</MudText>
+                            <div class="fmc-detail-dialog__caption">Authenticated User</div>
                         </div>
                     </div>
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Target Context</MudText>
                     <div class="mt-2">
-                        <MudText Style="font-weight:800; font-size:clamp(0.75rem, 3.5vw, 0.9rem); word-break:break-word;">@(string.IsNullOrWhiteSpace(Log.EntityName) || Log.EntityName == "N/A" ? (Log.Organization ?? "Global Infrastructure") : Log.EntityName)</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary" Style="font-size:clamp(0.55rem, 2.5vw, 0.75rem);">Tenant / Entity</MudText>
+                        <MudText Class="fmc-detail-dialog__value is-strong">@(string.IsNullOrWhiteSpace(Log.EntityName) || Log.EntityName == "N/A" ? (Log.Organization ?? "Global Infrastructure") : Log.EntityName)</MudText>
+                        <div class="fmc-detail-dialog__caption">Tenant / Entity</div>
                     </div>
                 </MudItem>
             </MudGrid>
@@ -152,14 +192,14 @@
                     }
                 }
 
-                <div class="detail-section mb-4 mb-sm-6">
+                <div class="detail-section fmc-detail-dialog__section">
                     <div class="mb-2 mb-sm-3">
                         <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Liquidity Flow</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-none d-sm-block" Style="font-style:italic;">How money moves between the available balance and subscriber wallets.</MudText>
+                        <div class="fmc-detail-dialog__caption d-none d-sm-block">How money moves between the available balance and subscriber wallets.</div>
                     </div>
 
                     @* Desktop: horizontal flow *@
-                    <div class="d-none d-sm-flex fmc-flow-surface pa-4" style="position:relative; overflow:hidden;">
+                    <div class="d-none d-sm-flex fmc-flow-surface pa-4 @(isCorporateToUser ? "" : "is-reverse")">
                         <div class="fmc-flow-node-wrapper">
                             <div class="fmc-flow-glass-node source">
                                 <div class="fmc-flow-node-ring"></div>
@@ -234,7 +274,7 @@
                     </div>
 
                     @* Mobile: vertical flow *@
-                    <div class="d-sm-none fmc-flow-surface-mobile">
+                    <div class="d-sm-none fmc-flow-surface-mobile @(isCorporateToUser ? "" : "is-reverse")">
                         <div class="fmc-flow-node-wrapper" style="width:100%;">
                             <div class="fmc-flow-glass-node source">
                                 <div class="fmc-flow-node-ring"></div>
@@ -300,17 +340,17 @@
             @* ── BATCH BREAKDOWN (Forensic Detail) ── *@
             @if (Log.Action == "BATCH_SUBMITTED" || (Log.Amount.HasValue && Log.EntityName?.Contains("Bulk") == true))
             {
-                <div class="detail-section mb-4 mb-sm-6">
+                <div class="detail-section fmc-detail-dialog__section">
                     <div class="d-flex align-center gap-2 mb-2 mb-sm-3">
                         <MudIcon Icon="@Icons.Material.Filled.AccountTree" Size="Size.Small" Color="Color.Primary" />
-                        <MudText Typo="Typo.subtitle2" Style="font-weight: 900; letter-spacing: 0.02em; font-size:clamp(0.7rem, 3vw, 0.875rem);">BATCH BREAKDOWN</MudText>
+                        <MudText Typo="Typo.subtitle2" Class="fmc-detail-dialog__section-label">BATCH BREAKDOWN</MudText>
                     </div>
 
                     <div class="fmc-breakdown-surface fmc-detail-dialog__table-scroll">
                         @if (TryGetBatchData(out var batchData) && batchData?.Items != null)
                         {
                             @* Desktop table *@
-                            <MudTable Items="@batchData.Items" Dense="true" Hover="true" Elevation="0" Style="background: transparent;" Class="d-none d-sm-table">
+                            <MudTable Items="@VisibleBatchItems" Dense="true" Hover="true" Elevation="0" Style="background: transparent;" Class="d-none d-sm-table">
                                 <HeaderContent>
                                     <MudTh Style="font-size: 0.65rem; font-weight: 900; opacity: 0.6;">CARDHOLDER</MudTh>
                                     <MudTh Style="font-size: 0.65rem; font-weight: 900; opacity: 0.6; text-align: right;">AMOUNT</MudTh>
@@ -329,13 +369,28 @@
                                         </MudText>
                                     </MudTd>
                                 </RowTemplate>
+                                <FooterContent>
+                                    <MudTd colspan="2" Style="padding:0;">
+                                        @if (BatchItemCount > 10)
+                                        {
+                                            <div class="fmc-batch-hint">
+                                                <span>Showing the first 10 of @BatchItemCount.ToString("N0") items in this batch.</span>
+                                                <a href="/admin/audit" aria-label="Open the full batch in Audit Explorer">View the full batch in Audit Explorer →</a>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="fmc-batch-hint">End of batch — all @BatchItemCount.ToString("N0") items shown.</div>
+                                        }
+                                    </MudTd>
+                                </FooterContent>
                             </MudTable>
                             @* Mobile cards *@
                             <div class="d-sm-none pa-2">
                                 @{
                                     var total = batchData.Items.Sum(i => i.Amount);
                                 }
-                                @foreach (var item in batchData.Items)
+                                @foreach (var item in VisibleBatchItems)
                                 {
                                     <div class="d-flex align-center justify-space-between pa-3 mb-2" style="background:var(--mud-palette-surface); border-radius:10px; border:1px solid var(--mud-palette-divider);">
                                         <div class="d-flex flex-column" style="min-width:0; flex:1;">
@@ -354,6 +409,17 @@
                                         @(batchData.IsCredit ? "+" : "-")₱@total.ToString("N2")
                                     </MudText>
                                 </div>
+                                @if (BatchItemCount > 10)
+                                {
+                                    <div class="fmc-batch-hint">
+                                        <span>Showing the first 10 of @BatchItemCount.ToString("N0") items in this batch.</span>
+                                        <a href="/admin/audit" aria-label="Open the full batch in Audit Explorer">View the full batch in Audit Explorer →</a>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="fmc-batch-hint">End of batch — all @BatchItemCount.ToString("N0") items shown.</div>
+                                }
                             </div>
                         }
                         else
@@ -382,7 +448,7 @@
             @* BULK UPLOAD FILE METADATA (no file bytes are stored) *@
             @if (IsBulkEvent)
             {
-                <div class="detail-section mb-4 mb-sm-6">
+                <div class="detail-section fmc-detail-dialog__section">
                     <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Bulk Upload File</MudText>
                     <div class="mt-2 pa-3 pa-sm-4 fmc-surface-box">
                         <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
@@ -430,46 +496,36 @@
             }
 
             @* TELEMETRY *@
-            <div class="detail-section mb-4 mb-sm-6">
+            <div class="detail-section fmc-detail-dialog__section">
                 <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Network Telemetry</MudText>
                 <div class="mt-2 pa-3 pa-sm-4 fmc-surface-box">
                     <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1 mb-2">
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary" Style="font-size:clamp(0.65rem, 3vw, 0.875rem);">Source IP</MudText>
-                        <MudText Typo="Typo.body2" Style="font-family:monospace; font-weight:700; font-size:clamp(0.65rem, 3vw, 0.875rem); word-break:break-all;">@Log.IpAddress</MudText>
+                        <MudText Typo="Typo.body2" Class="fmc-detail-dialog__caption">Source IP</MudText>
+                        <MudText Typo="Typo.body2" Class="fmc-detail-dialog__mono">@Log.IpAddress</MudText>
                     </div>
                     <div class="d-flex flex-sm-row flex-column justify-sm-space-between justify-start gap-1">
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary" Style="font-size:clamp(0.65rem, 3vw, 0.875rem);">Digital Fingerprint</MudText>
-                        <MudText Typo="Typo.caption" Style="font-size:clamp(0.6rem, 2.5vw, 0.75rem); max-width:100%; text-align: left; word-break:break-word;">@Log.Device</MudText>
+                        <MudText Typo="Typo.body2" Class="fmc-detail-dialog__caption">Digital Fingerprint</MudText>
+                        <MudText Typo="Typo.caption" Class="fmc-detail-dialog__value is-secondary">@Log.Device</MudText>
                     </div>
                 </div>
             </div>
 
             @* METADATA / MEMO *@
-            <div class="detail-section">
+            <div class="detail-section fmc-detail-dialog__section">
                 <MudText Typo="Typo.overline" Class="fmc-detail-dialog__section-label">Details</MudText>
                 <MudPaper Elevation="0" Class="mt-2 pa-3 pa-sm-4 fmc-memo-box">
-                    <MudText Typo="Typo.body2" Style="font-style:italic; font-size:clamp(0.7rem, 3vw, 0.875rem); word-break:break-word;">@GetMemo()</MudText>
+                    <MudText Typo="Typo.body2" Class="fmc-detail-dialog__value is-secondary">@GetMemo()</MudText>
                 </MudPaper>
             </div>
             <div style="height: 24px;"></div>
         </div>
     </DialogContent>
     <DialogActions>
-        <div class="d-flex flex-sm-row flex-column-reverse w-100 gap-2 fmc-detail-dialog__actions">
-            <MudButton OnClick="Close" Color="Color.Default" Variant="Variant.Outlined"
-                       Class="flex-grow-1" Style="text-transform:none; font-weight:700; border-radius:10px;">Dismiss</MudButton>
-            <MudButton OnClick="ExportDialogToPdf" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_isDownloadingPdf"
-                       Class="flex-grow-1" Style="text-transform:none; font-weight:700; border-radius:10px;">
-                    @if (_isDownloadingPdf)
-                    {
-                        <MudProgressCircular Class="ms-n1 mr-2" Size="Size.Small" Indeterminate="true" Color="Color.Surface" />
-                        <span>Generating...</span>
-                    }
-                    else
-                    {
-                        <span>Download Report</span>
-                    }
-            </MudButton>
+        <div class="fmc-dialog-actions">
+            <div class="fmc-actions-bar fmc-detail-dialog__actions">
+                <MudButton OnClick="Close" Variant="Variant.Outlined" Color="Color.Default"
+                           Class="fmc-detail-dialog__action">Close</MudButton>
+            </div>
         </div>
     </DialogActions>
 </MudDialog>
@@ -508,9 +564,23 @@
 
     /// <summary>Flag guarding against duplicate PDF download requests.</summary>
     private bool _isDownloadingPdf = false;
+
+    /// <summary>Brief success state on the header PDF control after a download.</summary>
+    private bool _pdfJustDownloaded = false;
+
+    /// <summary>Brief success state on the copy-ID control.</summary>
+    private bool _idCopied = false;
     private List<FMC.Shared.DTOs.Admin.AuditLogDto> _relatedEvents = new();
 
     private bool IsBulkEvent => Log?.Action?.StartsWith("BULK_", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Only the first ten batch rows reach the DOM, even for huge uploads.</summary>
+    private List<BatchItem> VisibleBatchItems =>
+        TryGetBatchData(out var data) && data?.Items != null ? data.Items.Take(10).ToList() : new();
+
+    /// <summary>Full batch size, used only for the end-of-list hint.</summary>
+    private int BatchItemCount =>
+        TryGetBatchData(out var data) && data?.Items != null ? data.Items.Count : 0;
 
     /// <summary>Reads a metadata field from the structured Details JSON.</summary>
     private string? BulkField(string name)
@@ -657,6 +727,39 @@
     /// <summary>Closes the dialog without saving.</summary>
     private void Close() => MudDialog.Cancel();
 
+    private async Task CopyIdAsync()
+    {
+        var id = $"#{Log.Id.ToString().PadLeft(6, '0')}";
+        try
+        {
+            var ok = await JS.InvokeAsync<bool>("window.clipboardHelper.copyText", id);
+            if (ok)
+            {
+                _idCopied = true;
+                Snackbar.Add("ID copied to clipboard", Severity.Success, o =>
+                {
+                    o.Icon = Icons.Material.Filled.CheckCircle;
+                    o.VisibleStateDuration = 2500;
+                });
+                _ = ResetIdCopiedAsync();
+            }
+            else
+            {
+                Snackbar.Add("Couldn't copy the ID. Select it and copy it manually.", Severity.Error);
+            }
+        }
+        catch
+        {
+            Snackbar.Add("Couldn't copy the ID. Select it and copy it manually.", Severity.Error);
+        }
+    }
+
+    private async Task ResetIdCopiedAsync()
+    {
+        await Task.Delay(2000);
+        if (_idCopied) { _idCopied = false; await InvokeAsync(StateHasChanged); }
+    }
+
     /// <summary>
     /// Generates a forensic PDF report for the current audit event and
     /// triggers a browser download via JavaScript interop.
@@ -665,29 +768,51 @@
     {
         if (_isDownloadingPdf) return;
         _isDownloadingPdf = true;
+        _pdfJustDownloaded = false;
         StateHasChanged();
+
+        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var fileName = $"FMC_EventTrace_{Log.Id.ToString().PadLeft(6, '0')}_{timestamp}.pdf";
 
         try
         {
-            var title = "Transaction details report";
-            var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            var fileName = $"FMC_EventTrace_{Log.Id.ToString().PadLeft(6, '0')}_{timestamp}.pdf";
-
             var bytes = await Task.Run(() =>
-                ReportService.GenerateAuditPdf(title, new List<AuditLogDto> { Log }));
+                ReportService.GenerateAuditPdf("Transaction details report", new List<AuditLogDto> { Log }));
             using var streamRef = new DotNetStreamReference(new MemoryStream(bytes));
             await JS.InvokeVoidAsync("fmc_downloadFile", fileName, "application/pdf", streamRef);
 
-            Snackbar.Add("Transaction details report downloaded successfully.", Severity.Success);
+            _pdfJustDownloaded = true;
+            Snackbar.Add($"Report downloaded · {fileName}", Severity.Success, options =>
+            {
+                options.Icon = Icons.Material.Filled.CheckCircle;
+                options.ShowCloseIcon = true;
+                options.VisibleStateDuration = 6000;
+            });
+            _ = ResetPdfSuccessAsync();
         }
         catch (Exception)
         {
-            Snackbar.Add("Failed to generate PDF report.", Severity.Error);
+            Snackbar.Add("Couldn't generate the PDF report. Check the connection and try again.", Severity.Error, options =>
+            {
+                options.Icon = Icons.Material.Filled.ErrorOutline;
+                options.ShowCloseIcon = true;
+            });
         }
         finally
         {
             _isDownloadingPdf = false;
             StateHasChanged();
+        }
+    }
+
+    /// <summary>Restores the idle PDF icon a moment after a successful download.</summary>
+    private async Task ResetPdfSuccessAsync()
+    {
+        await Task.Delay(2500);
+        if (_pdfJustDownloaded)
+        {
+            _pdfJustDownloaded = false;
+            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -751,6 +876,16 @@
         "LOGIN" or "LOGIN_SUCCESS"  => Color.Info,
         _                            => Color.Primary
     };
+
+    /// <summary>Tinted semantic badge modifier for the dialog header.</summary>
+    private static string GetEventStatusClass(string? action)
+    {
+        var a = action?.ToUpperInvariant() ?? "";
+        if (a.Contains("CREDIT") || a.Contains("APPROV") || a.Contains("BATCH_SUBMITTED") || a.Contains("SUCCESS")) return "is-success";
+        if (a.Contains("DEBIT") || a.Contains("REJECT") || a.Contains("FAILED") || a.Contains("CANCEL")) return "is-error";
+        if (a.Contains("LOGIN") || a.Contains("AUTH") || a.Contains("SECURITY")) return "is-info";
+        return "is-warning";
+    }
 
     #endregion
 

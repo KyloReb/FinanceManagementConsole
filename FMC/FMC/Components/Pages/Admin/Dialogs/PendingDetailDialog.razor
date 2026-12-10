@@ -12,11 +12,54 @@
 
 <MudDialog Class="@DialogClass">
     <TitleContent>
-        <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Info" aria-hidden="true" />
-            <div class="d-flex flex-column" style="min-width:0;">
-                <MudText Typo="Typo.h6" Class="fmc-detail-dialog__title">Transaction Details</MudText>
-                <MudText Typo="Typo.caption" Class="fmc-detail-dialog__meta">ID: @Transaction.Id.ToString().ToUpper()</MudText>
+        <div class="d-flex align-center justify-space-between w-100 gap-3 fmc-detail-dialog__header flex-wrap">
+            <div class="d-flex align-center gap-2" style="min-width:0;">
+                <MudIcon Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Info" aria-hidden="true" />
+                <div class="d-flex flex-column" style="min-width:0;">
+                    <div class="d-flex align-center gap-2 flex-wrap">
+                        <MudText Typo="Typo.h6" Class="fmc-detail-dialog__title">Transaction Details</MudText>
+                        <span class="fmc-detail-dialog__status @GetStatusClass(Transaction.Status)">@Transaction.Status</span>
+                    </div>
+                    <div class="fmc-detail-dialog__id-row" aria-live="polite">
+                        <MudText Typo="Typo.caption" Class="fmc-detail-dialog__meta">ID: @Transaction.Id.ToString().ToUpper()</MudText>
+                        <MudTooltip Text="@(_idCopied ? "Copied" : "Copy ID")">
+                            <MudIconButton Icon="@(_idCopied ? Icons.Material.Filled.Check : Icons.Material.Filled.ContentCopy)"
+                                           Class="@($"fmc-detail-dialog__copy-id {(_idCopied ? "copied" : "")}")"
+                                           Size="Size.Small"
+                                           OnClick="CopyIdAsync"
+                                           aria-label="@($"Copy transaction ID {Transaction.Id.ToString().ToUpper()}")" />
+                        </MudTooltip>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-center gap-1 fmc-detail-dialog__header-actions">
+                @if (!_showSuccessOverlay && !_showErrorOverlay)
+                {
+                    <div class="fmc-pdf-control" aria-live="polite">
+                        @if (_isDownloadingPdf)
+                        {
+                            <MudTooltip Text="Generating PDF report…">
+                                <span role="status" aria-label="Generating PDF report">
+                                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
+                                </span>
+                            </MudTooltip>
+                        }
+                        else if (_pdfJustDownloaded)
+                        {
+                            <MudTooltip Text="Report downloaded">
+                                <MudIconButton Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success"
+                                               OnClick="ExportDialogToPdf" aria-label="PDF report downloaded — download again" />
+                            </MudTooltip>
+                        }
+                        else
+                        {
+                            <MudTooltip Text="Download PDF report">
+                                <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf"
+                                               OnClick="ExportDialogToPdf" aria-label="Download PDF report" />
+                            </MudTooltip>
+                        }
+                    </div>
+                }
             </div>
         </div>
     </TitleContent>
@@ -25,25 +68,21 @@
         <div class="fmc-dialog-content-root @(ThemeService.IsDarkMode ? "fmc-dark" : "fmc-light")">
             <div class="fmc-details-container fmc-detail-dialog__scroll">
 
-            <!-- ════ Summary Header: Amount + Status + Date ════ -->
+            <!-- ════ Identity strip: Amount + Established date (status lives in the header badge) ════ -->
             <div class="fmc-summary-header fmc-detail-dialog__summary">
                 <div class="fmc-summary-amt">
-                    <MudText Class="fmc-amount-display fmc-financial-mono"
-                             Color="@(Transaction.Amount < 0 ? Color.Error : Color.Success)">
+                    <MudText Class="@($"fmc-detail-dialog__amount {(Transaction.Amount < 0 ? "is-debit" : "is-credit")}")">
                         @Transaction.Amount.ToString("C")
                     </MudText>
                 </div>
-                <MudChip T="string" Color="@GetStatusColor(Transaction.Status)" Variant="Variant.Filled" Size="Size.Small" Style="font-weight: 900;">
-                    @Transaction.Status.ToUpper()
-                </MudChip>
-                <div class="fmc-timestamp-label fmc-summary-date">
+                <div class="fmc-detail-dialog__timestamp fmc-summary-date">
                     ESTABLISHED @Transaction.Date.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
                 </div>
             </div>
 
             <!-- Maker / Initiator (below established date) -->
             <div class="fmc-maker-section">
-                <div class="fmc-detail-label fmc-detail-dialog__section-label">MAKER / INITIATOR</div>
+                <div class="fmc-detail-dialog__section-label">MAKER / INITIATOR</div>
                 <div class="fmc-detail-value maker">@Transaction.MakerName</div>
             </div>
 
@@ -54,13 +93,13 @@
 
                 <!-- Subscriber -->
                 <MudItem xs="12" sm="6">
-                    <div class="fmc-detail-label fmc-detail-dialog__section-label">SUBSCRIBER</div>
+                    <div class="fmc-detail-dialog__section-label">SUBSCRIBER</div>
                     <div class="fmc-detail-value">@Transaction.Subscriber</div>
                 </MudItem>
 
                 <!-- Account Number with toggle -->
                 <MudItem xs="12" sm="6">
-                    <div class="fmc-detail-label fmc-detail-dialog__section-label">ACCOUNT NUMBER</div>
+                    <div class="fmc-detail-dialog__section-label">ACCOUNT NUMBER</div>
                     <div class="d-flex align-center gap-1">
                         <span class="fmc-detail-value mono">@GetMaskedAccount(Transaction.AccountNumber)</span>
                         <MudIconButton Icon="@(_showFullAccount ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
@@ -75,7 +114,7 @@
 
                 <!-- Description / Label -->
                 <MudItem xs="12">
-                    <div class="fmc-detail-label fmc-detail-dialog__section-label">DESCRIPTION / LABEL</div>
+                    <div class="fmc-detail-dialog__section-label">DESCRIPTION / LABEL</div>
                     <div class="fmc-description-block">
                         @{
                             var maskAcc = (string? acc) => string.IsNullOrEmpty(acc) ? "N/A" : (acc.Length < 10 ? acc : $"{acc[..6]}{"******"}{acc[^4..]}");
@@ -106,7 +145,7 @@
 
                 <!-- Reference ID -->
                 <MudItem xs="12" sm="6">
-                    <div class="fmc-detail-label fmc-detail-dialog__section-label">REFERENCE ID</div>
+                    <div class="fmc-detail-dialog__section-label">REFERENCE ID</div>
                     <div class="fmc-detail-value mono">@Transaction.Id.ToString().ToUpper()</div>
                 </MudItem>
 
@@ -114,13 +153,13 @@
                 @if (Transaction.Status != "Pending")
                 {
                     <MudItem xs="12" sm="6">
-                        <div class="fmc-detail-label fmc-detail-dialog__section-label">RESOLUTION AUTHORITY</div>
+                        <div class="fmc-detail-dialog__section-label">RESOLUTION AUTHORITY</div>
                         <div class="fmc-detail-value approver">
                             @(Transaction.ApproverName ?? "System Auto-Settlement")
                         </div>
                     </MudItem>
                     <MudItem xs="12" sm="6">
-                        <div class="fmc-detail-label fmc-detail-dialog__section-label">
+                        <div class="fmc-detail-dialog__section-label">
                             @(Transaction.Status switch {
                                 "Approved" or "Successful" => "APPROVED TIMESTAMP",
                                 "Rejected" => "REJECTED TIMESTAMP",
@@ -173,12 +212,12 @@
 
             <div class="mt-6 mb-2">
                 <div class="mb-3">
-                    <div class="fmc-flow-section-title fmc-detail-dialog__section-label">Liquidity Flow</div>
-                    <div class="fmc-flow-subtitle">How money moves between the available balance and subscriber wallets.</div>
+                    <div class="fmc-detail-dialog__section-label">Liquidity Flow</div>
+                    <div class="fmc-detail-dialog__caption">How money moves between the available balance and subscriber wallets.</div>
                 </div>
 
                 @* Desktop: horizontal flow *@
-                <div class="d-none d-sm-flex fmc-flow-surface">
+                <div class="d-none d-sm-flex fmc-flow-surface @(isCorporateToUser ? "" : "is-reverse")">
                     <div class="fmc-flow-node-wrapper">
                         <div class="fmc-flow-glass-node source">
                             <div class="fmc-flow-node-ring"></div>
@@ -237,7 +276,7 @@
                 </div>
 
                 @* Mobile: vertical flow with animated particles *@
-                <div class="d-sm-none fmc-flow-surface-mobile">
+                <div class="d-sm-none fmc-flow-surface-mobile @(isCorporateToUser ? "" : "is-reverse")">
                     <div class="fmc-flow-node-wrapper">
                         <div class="fmc-flow-glass-node source">
                             <div class="fmc-flow-node-ring"></div>
@@ -306,7 +345,8 @@
                 <div class="mt-6">
                     <div class="fmc-batch-header">
                         <MudIcon Icon="@Icons.Material.Filled.AccountTree" Size="Size.Small" Color="Color.Primary" />
-                        <span style="font-weight:900; font-size:0.8rem; letter-spacing:0.02em;">BATCH BREAKDOWN</span>
+                        <MudText Typo="Typo.subtitle2" Class="fmc-detail-dialog__section-label">BATCH BREAKDOWN</MudText>
+                        <span class="fmc-detail-dialog__caption">@Transaction.SubTransactions.Count.ToString("N0") items</span>
                         <div style="flex:1;"></div>
                         <div class="fmc-search-pill fmc-batch-search">
                             <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
@@ -317,7 +357,7 @@
 
                     @* Desktop Table *@
                     <div class="d-none d-sm-block fmc-batch-container fmc-detail-dialog__table-scroll">
-                        <MudTable Items="@Transaction.SubTransactions" Filter="new Func<TransactionDto, bool>(FilterBatchItem)" Dense="true" Hover="true" Elevation="0" Style="background:transparent;">
+                        <MudTable Items="@VisibleBatchItems" Dense="true" Hover="true" Elevation="0" Style="background:transparent;">
                             <HeaderContent>
                                 <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6; width:40px;">#</MudTh>
                                 <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">CARDHOLDER</MudTh>
@@ -326,7 +366,7 @@
                             </HeaderContent>
                             <RowTemplate Context="sub">
                                 <MudTd Style="opacity:0.5; font-size:0.75rem; font-family:'Roboto Mono',monospace;">
-                                    @((Transaction.SubTransactions!.IndexOf(sub) + 1).ToString("D2"))
+                                    @((FilteredBatchItems.IndexOf(sub) + 1).ToString("D2"))
                                 </MudTd>
                                 <MudTd>
                                     <div class="d-flex gap-2" style="overflow:hidden;">
@@ -352,19 +392,33 @@
                                     <span style="font-size:0.75rem; color:var(--mud-palette-text-secondary);">Try adjusting your search keywords.</span>
                                 </div>
                             </NoRecordsContent>
+                            <FooterContent>
+                                <MudTd colspan="4" Style="padding:0;">
+                                    @if (FilteredBatchItems.Count > 10)
+                                    {
+                                        <div class="fmc-batch-hint">
+                                            <span>Showing the first 10 of @FilteredBatchItems.Count.ToString("N0") items in this batch.</span>
+                                            <a href="/pending-requests" aria-label="Open the full batch in Pending Requests">View the full batch on Pending Requests →</a>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="fmc-batch-hint">End of batch — all @FilteredBatchItems.Count.ToString("N0") items shown.</div>
+                                    }
+                                </MudTd>
+                            </FooterContent>
                         </MudTable>
                     </div>
 
                     @* Mobile Cards *@
                     <div class="d-sm-none fmc-batch-container">
                         @{
-                            var filteredItems = Transaction.SubTransactions.Where(s => FilterBatchItem(s)).ToList();
                         }
-                        @if (filteredItems.Any())
+                        @if (VisibleBatchItems.Any())
                         {
-                            @foreach (var sub in filteredItems)
+                            @foreach (var sub in VisibleBatchItems)
                             {
-                                var rowIndex = Transaction.SubTransactions.IndexOf(sub) + 1;
+                                var rowIndex = FilteredBatchItems.IndexOf(sub) + 1;
                                 <div class="fmc-batch-card">
                                     <div class="fmc-batch-card-row">
                                         <div class="fmc-batch-card-left">
@@ -393,6 +447,17 @@
                                 <span style="font-weight:800; margin-top:8px;">No matching cardholders found</span>
                                 <span style="font-size:0.75rem; color:var(--mud-palette-text-secondary);">Try adjusting your search keywords.</span>
                             </div>
+                        }
+                        @if (FilteredBatchItems.Count > 10)
+                        {
+                            <div class="fmc-batch-hint">
+                                <span>Showing the first 10 of @FilteredBatchItems.Count.ToString("N0") items in this batch.</span>
+                                <a href="/pending-requests" aria-label="Open the full batch in Pending Requests">View the full batch on Pending Requests →</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="fmc-batch-hint">End of batch — all @FilteredBatchItems.Count.ToString("N0") items shown.</div>
                         }
                     </div>
                 </div>
@@ -433,55 +498,34 @@
         </div>
     </DialogContent>
 
-    <!-- ════ Dialog Actions ════ -->
+    <!-- Footer actions: decisions first on phones, utilities alongside on desktop -->
     <DialogActions>
-        <div class="fmc-dialog-actions">
-            @if (!_showSuccessOverlay && !_showErrorOverlay)
-            {
+        @if (!_showSuccessOverlay && !_showErrorOverlay)
+        {
+            <div class="fmc-dialog-actions">
                 <div class="fmc-actions-bar fmc-detail-dialog__actions">
-                    <div class="fmc-act-spacer"></div>
-                    @if (Transaction.Status == "Pending")
+                    @if (Transaction.Status == "Pending" && IsOwnTransaction)
                     {
-                        @if (IsOwnTransaction)
-                        {
-                            <MudButton Color="Color.Error"
-                                       Variant="Variant.Filled"
-                                       StartIcon="@Icons.Material.Filled.DeleteForever"
-                                       OnClick="CancelTransactionAsync"
-                                       Disabled="@_processing"
-                                       Class="fmc-act-cancel">
-                                @(_processing ? "Processing..." : "Cancel")
-                            </MudButton>
-                        }
-                        else if (_isApprover)
-                        {
-                            <MudButton Color="Color.Error"
-                                       Variant="Variant.Outlined"
-                                       OnClick="@(() => ProcessDecisionAsync(approve: false))"
-                                       Disabled="@_processing"
-                                       Class="fmc-act-reject">Reject</MudButton>
-                            <MudButton Variant="Variant.Filled"
-                                       OnClick="@(() => ProcessDecisionAsync(approve: true))"
-                                       Disabled="@_processing"
-                                       Class="fmc-act-approve">Approve</MudButton>
-                        }
+                        <MudButton Color="Color.Error" Variant="Variant.Filled"
+                                   StartIcon="@Icons.Material.Filled.DeleteForever"
+                                   OnClick="CancelTransactionAsync" Disabled="@_processing"
+                                   Class="fmc-act-cancel">@(_processing ? "Cancelling…" : "Cancel")</MudButton>
+                    }
+                    @if (Transaction.Status == "Pending" && _isApprover && !IsOwnTransaction)
+                    {
+                        <MudButton Color="Color.Error" Variant="Variant.Outlined"
+                                   OnClick="@(() => ProcessDecisionAsync(approve: false))"
+                                   Disabled="@_processing"
+                                   Class="fmc-act-reject">@(_processing ? "Rejecting…" : "Reject")</MudButton>
+                        <MudButton Variant="Variant.Filled"
+                                   OnClick="@(() => ProcessDecisionAsync(approve: true))"
+                                   Disabled="@_processing"
+                                   Class="fmc-act-approve">@(_processing ? "Approving…" : "Approve")</MudButton>
                     }
                     <MudButton OnClick="CloseDialog" Variant="Variant.Outlined" Class="fmc-act-close">Close</MudButton>
-                    <MudButton Variant="Variant.Outlined"
-                               StartIcon="@(_isDownloadingPdf ? null : Icons.Material.Filled.CloudDownload)"
-                               OnClick="ExportDialogToPdf"
-                               Class="fmc-act-pdf"
-                               Disabled="@_isDownloadingPdf">
-                        @if (_isDownloadingPdf)
-                        {
-                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Secondary" />
-                            <span class="ml-2">Generating...</span>
-                        }
-                        else { <span>PDF</span> }
-                    </MudButton>
                 </div>
-            }
-        </div>
+            </div>
+        }
     </DialogActions>
 </MudDialog>
 
@@ -511,6 +555,8 @@
     private string _orgAccountNumber = "";
     private string _batchSearchString = "";
     private bool _isDownloadingPdf = false;
+    private bool _pdfJustDownloaded = false;
+    private bool _idCopied = false;
     private ElementReference _outcomeOverlayRef;
     private bool _overlayPortaled;
 
@@ -608,23 +654,97 @@
         return false;
     }
 
+    /// <summary>All batch rows matching the current search — never rendered in full.</summary>
+    private List<TransactionDto> FilteredBatchItems =>
+        (Transaction.SubTransactions ?? new List<TransactionDto>()).Where(FilterBatchItem).ToList();
+
+    /// <summary>Only the first ten rows reach the DOM, even for a 10,000-item batch.</summary>
+    private List<TransactionDto> VisibleBatchItems => FilteredBatchItems.Take(10).ToList();
+
+    private async Task CopyIdAsync()
+    {
+        var id = Transaction.Id.ToString().ToUpper();
+        try
+        {
+            var ok = await JS.InvokeAsync<bool>("window.clipboardHelper.copyText", id);
+            if (ok)
+            {
+                _idCopied = true;
+                Snackbar.Add("ID copied to clipboard", Severity.Success, o =>
+                {
+                    o.Icon = Icons.Material.Filled.CheckCircle;
+                    o.VisibleStateDuration = 2500;
+                });
+                _ = ResetIdCopiedAsync();
+            }
+            else
+            {
+                Snackbar.Add("Couldn't copy the ID. Select it and copy it manually.", Severity.Error);
+            }
+        }
+        catch
+        {
+            Snackbar.Add("Couldn't copy the ID. Select it and copy it manually.", Severity.Error);
+        }
+    }
+
+    private async Task ResetIdCopiedAsync()
+    {
+        await Task.Delay(2000);
+        if (_idCopied) { _idCopied = false; await InvokeAsync(StateHasChanged); }
+    }
+
     private async Task ExportDialogToPdf()
     {
         if (_isDownloadingPdf) return;
-        _isDownloadingPdf = true; StateHasChanged();
+        _isDownloadingPdf = true;
+        _pdfJustDownloaded = false;
+        StateHasChanged();
+
+        var isBatch = Transaction.SubTransactions?.Any() == true;
+        var fileName = $"FMC_{(isBatch ? "BatchBreakdown" : "SettlementDetail")}_{Transaction.Id.ToString()[..8]}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+
         try
         {
-            var isBatch = Transaction.SubTransactions?.Any() == true;
             var listToExport = isBatch ? Transaction.SubTransactions! : new List<TransactionDto> { Transaction };
             var title = isBatch ? "Batch Breakdown Report" : "Transaction details";
-            var fileName = $"FMC_{(isBatch ? "BatchBreakdown" : "SettlementDetail")}_{Transaction.Id.ToString()[..8]}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
             var bytes = await Task.Run(() => ReportService.GeneratePdf(title, listToExport));
             using var streamRef = new DotNetStreamReference(new MemoryStream(bytes));
             await JS.InvokeVoidAsync("fmc_downloadFile", fileName, "application/pdf", streamRef);
-            Snackbar.Add("Report downloaded successfully.", Severity.Success);
+
+            _pdfJustDownloaded = true;
+            Snackbar.Add($"Report downloaded · {fileName}", Severity.Success, options =>
+            {
+                options.Icon = Icons.Material.Filled.CheckCircle;
+                options.ShowCloseIcon = true;
+                options.VisibleStateDuration = 6000;
+            });
+            _ = ResetPdfSuccessAsync();
         }
-        catch { Snackbar.Add("Failed to generate PDF report.", Severity.Error); }
-        finally { _isDownloadingPdf = false; StateHasChanged(); }
+        catch
+        {
+            Snackbar.Add("Couldn't generate the PDF report. Check the connection and try again.", Severity.Error, options =>
+            {
+                options.Icon = Icons.Material.Filled.ErrorOutline;
+                options.ShowCloseIcon = true;
+            });
+        }
+        finally
+        {
+            _isDownloadingPdf = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Restores the idle PDF icon a moment after a successful download.</summary>
+    private async Task ResetPdfSuccessAsync()
+    {
+        await Task.Delay(2500);
+        if (_pdfJustDownloaded)
+        {
+            _pdfJustDownloaded = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private string GetMaskedAccount(string? account)
@@ -643,6 +763,16 @@
         "Rejected"   => Color.Error,
         "Cancelled"  => Color.Default,
         _            => Color.Info
+    };
+
+    /// <summary>Tinted semantic badge modifier shared with the audit dialog header.</summary>
+    private static string GetStatusClass(string status) => status switch
+    {
+        "Approved" or "Successful" => "is-success",
+        "Rejected" => "is-error",
+        "Cancelled" => "is-neutral",
+        "Pending" => "is-warning",
+        _ => "is-info"
     };
 
     private string DialogClass => _showSuccessOverlay || _showErrorOverlay

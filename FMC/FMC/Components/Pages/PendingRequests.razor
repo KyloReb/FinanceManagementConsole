@@ -7,6 +7,7 @@
 @using FMC.Services
 @using FMC.Components.Pages.Admin
 @using FMC.Components.Pages.Admin.Dialogs
+@using FMC.Components.Shared.Dialogs
 @using MudBlazor
 @inject OrganizationApiService OrgService
 @inject IReportService ReportGen
@@ -119,6 +120,9 @@
             </div>
         </div>
     }
+
+    <RejectBatchConfirmationDialog Visible="_showRejectBatchConfirm" Count="_rejectBatchCount"
+                                    OnConfirm="ConfirmRejectBatch" OnCancel="CancelRejectBatch" />
 </div>
 
 @code {
@@ -625,6 +629,9 @@
     private string? _rejectionReason;
     private bool _processingIsApprove = false;
     private bool _showErrorOverlay = false;
+    private bool _showRejectBatchConfirm = false;
+    private int _rejectBatchCount;
+    private TaskCompletionSource<bool>? _rejectBatchTcs;
     private string _errorTitle = "";
     private string _errorSubtext = "";
     private bool _showSuccessOverlay = false;
@@ -1083,19 +1090,12 @@
                 }
                 else
                 {
-                    string rejectMarkup = $@"
-                        <div class='d-flex flex-column align-center text-center pt-6 pb-2 px-2'>
-                            <div class='mb-4' style='background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface)); border: 1px solid color-mix(in srgb, var(--mud-palette-error) 40%, transparent); border-radius: 12px; width:64px; height:64px; display:flex; align-items:center; justify-content:center;'>
-                                <svg style='width:32px;height:32px;color:var(--mud-palette-error);' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle><line x1='15' y1='9' x2='9' y2='15'></line><line x1='9' y1='9' x2='15' y2='15'></line></svg>
-                            </div>
-                            <h3 style='font-weight:900;letter-spacing:0.05em;font-size:1.1rem;color:var(--mud-palette-text-primary);margin-bottom:8px;'>REJECT BATCH ALLOTMENT</h3>
-                            <p style='color:var(--mud-palette-text-secondary);font-size:0.85rem;line-height:1.6;max-width:280px;'>Are you sure you want to reject this entire batch of {group.Transactions.Count} requests? This action cannot be reversed.</p>
-                        </div>
-                    ";
-                    var rejectOptions = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, NoHeader = true };
-                    bool? confirm = await DialogService.ShowMessageBoxAsync(title: default, markupMessage: new MarkupString(rejectMarkup), yesText: "Confirm Reject", cancelText: "Go Back", options: rejectOptions);
-
-                    if (confirm != true)
+                    // Shared full-page Glass Vault confirmation, identical to Maker Dashboard.
+                    _rejectBatchCount = group.Transactions.Count;
+                    _rejectBatchTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _showRejectBatchConfirm = true;
+                    StateHasChanged();
+                    if (!await _rejectBatchTcs.Task)
                     {
                         _processingGroupId = null;
                         return;
@@ -1161,6 +1161,20 @@
         }
 
         _showErrorOverlay = true;
+        StateHasChanged();
+    }
+
+    private void ConfirmRejectBatch()
+    {
+        _showRejectBatchConfirm = false;
+        _rejectBatchTcs?.TrySetResult(true);
+        StateHasChanged();
+    }
+
+    private void CancelRejectBatch()
+    {
+        _showRejectBatchConfirm = false;
+        _rejectBatchTcs?.TrySetResult(false);
         StateHasChanged();
     }
 

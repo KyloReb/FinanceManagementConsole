@@ -132,25 +132,32 @@
         align-items: center;
         gap: 16px;
         padding: 12px 16px;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        min-width: 0;
         border-bottom: 1px solid var(--mud-palette-divider);
     }
     .fmc-toolbar-label {
         font-size: 0.9rem;
         letter-spacing: 0.06em;
         color: var(--mud-palette-text-primary);
-        flex-shrink: 0;
+        flex-shrink: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .fmc-toolbar-controls {
         display: flex;
         align-items: center;
         gap: 12px;
-        flex: 1;
-        flex-wrap: wrap;
+        flex: 1 1 0;
+        min-width: 0;
+        flex-wrap: nowrap;
         justify-content: flex-end;
     }
     .fmc-date-group {
         display: flex;
+        flex-shrink: 0;
         gap: 4px;
         padding: 4px;
         border: 1px solid var(--mud-palette-divider);
@@ -183,6 +190,7 @@
     }
     .fmc-custom-date-wrap {
         display: flex;
+        flex-shrink: 0;
         align-items: stretch;
         gap: 0;
         min-height: 56px;
@@ -237,9 +245,8 @@
         border-radius: var(--fmc-radius-pill);
         border: 1px solid var(--mud-palette-divider);
         background: color-mix(in srgb, var(--mud-palette-surface) 70%, transparent);
-        min-width: 240px;
-        max-width: 380px;
-        flex: 1;
+        min-width: 0;
+        flex: 1 1 0;
         box-sizing: border-box;
     }
     .fmc-search-pill:focus-within {
@@ -519,6 +526,20 @@
     .fmc-glow-pulse { display: none; }
     .fmc-overlay-title.success { color: var(--fmc-ink-success); }
     .fmc-overlay-title.error { color: var(--fmc-ink-error); }
+    .fmc-overlay-subtext {
+        max-width: 380px; text-align: center; line-height: 1.6;
+        font-size: 0.95rem; color: var(--mud-palette-text-secondary);
+    }
+    .fmc-overlay-actions {
+        display: flex; align-items: center; justify-content: center;
+        gap: 12px; flex-wrap: wrap; margin-top: 8px;
+    }
+    .fmc-overlay-cancel {
+        min-width: 140px; min-height: 44px; border-radius: var(--fmc-radius-sm);
+        font-family: var(--fmc-font-premium); font-weight: 700; text-transform: none;
+        border-color: var(--mud-palette-divider) !important; color: var(--mud-palette-text-primary) !important;
+        background: transparent !important; box-shadow: none !important;
+    }
     .fmc-overlay-action {
         min-width: 140px;
         min-height: 44px;

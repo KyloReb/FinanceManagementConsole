@@ -525,3 +525,63 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - portal fixed overlays out of the transformed dialog
   - replace batch reject message box with a full-page confirmation card
   ```
+
+## 2026-12-10 — Task 16: unified enterprise Transaction Details dialog
+
+- **Files changed:** `FMC/FMC/wwwroot/app.css`, `FMC/FMC/Components/Pages/Admin/Dialogs/AuditDetailDialog.razor` + `.razor.css`, `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor` + `.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the two "Transaction Details" dialogs — `AuditDetailDialog` (System Activity Log) and `PendingDetailDialog` (Maker Dashboard pending request card) — now consume one tokenized Glass Vault layer in `app.css`. Added a tinted semantic status badge to both headers, a shared identity strip (mono amount + mono timestamp), a contrast-safe section-label rhythm with no opacity dimming, mono treatment for every number/ID/account/timestamp, and a single flat liquidity-flow contract (thin dividers, token tints, no glow/gradients/drop-shadows/travelling particles). The duplicated ~900 lines of `.fmc-flow-*` / summary styling were removed from the two scoped `.razor.css` files; each now keeps only component-specific surfaces. Inline `clamp()`/`font-weight:900` noise was replaced with fixed token sizes and 700/800 weights. Refinement only: Glass Vault identity, DESIGN.md, factual copy, amounts, IDs, PDF export and approval behavior are unchanged; status text moved from a filled chip in the summary to a tinted badge in the header.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore` → 0 warnings / 0 errors (after converting two mixed-literal/expression `Class` attributes to interpolated strings for RZ9986); `dotnet test FMC.slnx --no-restore --filter "Category!=Integration"` → 60 passed / 0 failed (34 unit, 12 component, 12 API, 2 integration). `impeccable detect --json --changed` → only pre-existing findings at app.css lines 3–126; none in the new dialog block. Visual: rendered a temporary preview page against the real `app.css` with `impeccable shot --viewport 1440x900,390x844`; computed styles confirmed the tinted badge (12% fill / 30% border), Roboto Mono amounts, Outfit title, `box-shadow: none` on the flow surface and `display: none` on particles, with no overflow at 390. Screenshots under `artifacts/dialog-preview/` (gitignored). The real dialogs could not be exercised end-to-end because the configured API at `172.31.0.152:7027` is unreachable, so sign-in and data loading were unavailable; temporary preview file was removed afterward.
+- **Decisions/open items:** kept the existing ID text formats (`#000123` vs GUID) and unified typography only; flow motion was dropped as decoration for an Operate surface, with reduced-motion coverage retained; entry points (AuditLogPanel rows, MakerDashboard pending cards) were left untouched. A shared Razor component for the flow diagram remains optional future work. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: unify transaction details dialogs into one enterprise layer
+
+  - consolidate header, tinted status badge, mono data and flat flow in app.css
+  - remove duplicated glow/gradient CSS from both scoped dialog stylesheets
+  - apply the shared primitives to audit and pending detail dialogs
+  - update CODE_MAP §6 dialog entries
+  ```
+## 2026-12-10 — Task 17: flow animation, mono amounts, header actions and PDF feedback
+
+- **Files changed:** `FMC/FMC/wwwroot/app.css`, `FMC/FMC/Components/Pages/Admin/Dialogs/AuditDetailDialog.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** restored motion in the liquidity flow as one authored effect — a single indigo packet travels source → destination (three staggered instances of the same dot), with `prefers-reduced-motion` leaving it visible but static; the flat, glow-free surfaces are unchanged. Fixed the amount/title font: MudBlazor's `.mud-typography-*` rules load after `app.css` and were resetting `font-family`, so scoped `.fmc-detail-dialog .fmc-detail-dialog__*` rules now force Roboto Mono for amounts, IDs, accounts and timestamps and Outfit for the title. Close, Cancel and PDF moved out of the footer into the header row beside the title; PDF is now icon-only with a tooltip, an indeterminate spinner while generating, a green check for ~2.5s after success, and a success snackbar naming the downloaded file (errors name the problem and the recovery). Pending's footer now holds only the Approve/Reject decision pair, with busy-state labels; MudBlazor's built-in close X is hidden on these dialogs so there is one Close control.
+- **Verification:** Razor compilation clean after moving the conditional into `<DialogActions>` (MudDialog only accepts TitleContent / DialogContent / DialogActions as top-level children). Normal build was blocked only by Visual Studio holding the app's DLLs; redirected build `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 warnings / 0 errors. `impeccable detect --json --changed` → only pre-existing findings at app.css lines 3–126. Visual: preview against real `app.css` at 1440×900 and 390×844 (`artifacts/dialog-preview-final2/`) confirmed the header actions share the title row on desktop, the amount computes `Roboto Mono` even with a MudBlazor `.mud-typography-body1` class, the title computes Outfit, and the flow particle computes `fmc-flow-travel-h` with the indigo primary. Existing 60-test result from Task 16 still applies to unchanged logic.
+- **Decisions/open items:** the flow animation is deliberately one subtle state-change cue, not the old three-glow-particle effect; reduced-motion users get the same diagram without motion. Cancel remains a text button in the header because it is destructive; PDF became icon-only as requested. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: refine dialog header actions and PDF feedback
+
+  - restore one subtle animated packet in the liquidity flow
+  - force mono/Outfit fonts against MudBlazor typography overrides
+  - move Close/Cancel/PDF into the header with an icon-only PDF control
+  - show spinner, success check and file-named download snackbar
+  ```
+## 2026-12-10 — Task 18: footer actions, copy ID, capped breakdown and mobile-first dialogs
+
+- **Files changed:** `FMC/FMC/Components/App.razor`, `FMC/FMC/wwwroot/app.css`, `FMC/FMC/Components/Pages/Admin/Dialogs/AuditDetailDialog.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** Cancel and Close moved back to the footer in both dialogs (PDF stays icon-only in the header). Pending footer order is Reject/Approve → Cancel → Close on phones (CSS `order`), and one right-aligned row on desktop; Audit has a single Close. Added a 44px copy-ID icon beside the mono ID in both headers, backed by a hardened `window.clipboardHelper.copyText` (modern API with a hidden-textarea fallback), with a green check, tooltip, aria-label and snackbar on success. Amount stays Roboto Mono 700 (its heaviest weight) but grew to 1.5rem desktop / 1.35rem phone with tighter tracking and a scoped rule that defeats MudBlazor typography overrides. Batch breakdowns now render only the first 10 items via `VisibleBatchItems` (filtered once for Pending) instead of the whole collection — no `IndexOf` per row in the template — with an end-of-list hint linking to Pending Requests / Audit Explorer; this keeps a 10,000-item batch at 10 DOM rows. Flow animation is direction-aware (`is-reverse` for debits), with a one-shot connector draw-in and a receiving-node arrival pulse, reduced-motion still collapsing everything. Shared dialog CSS is phone-first with `min-width: 601px` enhancements.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 warnings / 0 errors (normal build still blocked by Visual Studio holding the DLLs); `dotnet test FMC.slnx --no-restore --filter "Category!=Integration"` → 60 passed / 0 failed; `impeccable detect --json --changed` → only pre-existing findings at app.css lines 3–126. Visual: preview against real `app.css` at 1440×900 and 390×844 (`artifacts/dialog-final/`) showed the copy icon beside the ID, larger mono amount, capped-breakdown hint, PDF in the header, decisions-first footer on phone, and no overflow at 390. The audit API remains unreachable, so the real dialogs were not exercised end-to-end.
+- **Decisions/open items:** no pagination controls — the hint sends users to the full page, as requested; default cap is 10. Copied ID is WYSIWYG (`#000128` for audit events, uppercase GUID for transactions). Desktop preview hardcodes order for illustration; the real scoped `min-width: 601px` rules restore the single right-aligned row. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: refine dialog footer, copy ID and capped batch breakdown
+
+  - move Cancel/Close back to the footer, keep PDF in the header
+  - add a copy-ID icon with clipboard fallback and feedback
+  - render only the first 10 batch rows with a full-list hint
+  - make flow direction meaningful and convert dialog CSS to mobile-first
+  ```
+## 2026-12-10 — Task 19: one-row filters, trailing batch hints and shared reject confirmation
+
+- **Files changed:** `FMC/FMC/wwwroot/css/pending-requests.css`, `FMC/FMC/Components/Pages/PendingRequests.razor`, `FMC/FMC/Components/Dashboard/MakerDashboard.razor`, `FMC/FMC/Components/Shared/Dialogs/RejectBatchConfirmationDialog.razor` (new), `FMC/FMC/Components/Pages/Admin/Dialogs/PendingDetailDialog.razor`, `FMC/FMC/Components/Pages/Admin/Dialogs/AuditDetailDialog.razor`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the Pending Requests toolbar no longer wraps when the drawer is open — `.fmc-toolbar` / `.fmc-toolbar-controls` are `nowrap` with `min-width:0`, the quick-date group and custom-date box keep their size, the label truncates, and the search pill flexes from `min-width:0` instead of a 240px floor. The phone stack (≤768px) is unchanged. Batch breakdown hints moved into the list as a trailing row (MudBlazor `FooterContent` cell on desktop, trailing card on phones) and now always render: "Showing the first 10 of N · view the full batch →" when more exist, "End of batch — all N items shown." when they don't, in both transaction-detail dialogs. Batch rejection is now one shared `RejectBatchConfirmationDialog` (full-page Glass Vault `alertdialog`, same icon/title/copy, centered Go Back + Confirm Reject) used by both Pending Requests (replacing the inline `ShowMessageBoxAsync` markup, before the reason dialog) and Maker Dashboard (replacing its inline overlay while keeping the awaitable `TaskCompletionSource` flow). Shared overlay action styles moved to `pending-requests.css` so both surfaces resolve them.
+- **Verification:** `dotnet build FMC/FMC/FMC.csproj --no-restore -p:OutputPath=<temp>` → 0 warnings / 0 errors (after switching `ColSpan` to splatted lowercase `colspan`, which MudTd forwards to the `<td>`); `dotnet test FMC.slnx --no-restore --filter "Category!=Integration"` → 60 passed / 0 failed; `impeccable detect --json --changed` → only pre-existing findings at app.css lines 3–126. Visual: preview with a 360px sidebar against the real `app.css` + `pending-requests.css` at 1920×900 and 1366×768 (`artifacts/toolbar-sidebar/`) showed label, quick dates, custom dates and search pill all on one row, plus both hint states rendering correctly; no overflow.
+- **Decisions/open items:** no pagination added — the trailing hint routes to the full page as requested. The shared confirmation keeps each host's existing reason/security steps; only the confirmation UI is unified. The audit API remains unreachable, so live end-to-end clicks were not exercised. No commit or push was made.
+- **Commit message:**
+  ```
+  ui: keep filters on one row and unify batch rejection
+
+  - stop the pending-requests toolbar from wrapping with the drawer open
+  - render both batch-breakdown hint states as trailing rows
+  - share one full-page reject-batch confirmation across both surfaces
+  ```

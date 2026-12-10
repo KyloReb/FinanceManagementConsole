@@ -4,6 +4,7 @@
 @using FMC.Shared.DTOs.Organization
 @using FMC.Components.Pages.Admin
 @using FMC.Components.Pages.Admin.Dialogs
+@using FMC.Components.Shared.Dialogs
 @using FMC.Services.Api
 @inject OrganizationApiService OrgService
 @inject IDialogService DialogService
@@ -577,25 +578,8 @@
         </div>
     }
 
-    @if (_showRejectConfirm)
-    {
-        <div class="fmc-page-error-overlay fmc-dashboard-overlay" role="alertdialog" aria-modal="true"
-             aria-label="Reject batch" aria-describedby="fmc-reject-confirm-subtext">
-            <div class="fmc-page-error-inner">
-                <div class="fmc-page-error-icon">
-                    <MudIcon Icon="@Icons.Material.Filled.Cancel" Style="font-size: 2.5rem; color: inherit;" />
-                </div>
-                <MudText Typo="Typo.h5" Class="fmc-overlay-title error">REJECT BATCH</MudText>
-                <div id="fmc-reject-confirm-subtext" class="fmc-overlay-subtext">
-                    This will reject the <b>entire batch</b> and all its transactions. This action is permanent and cannot be undone.
-                </div>
-                <div class="fmc-overlay-actions">
-                    <MudButton Variant="Variant.Outlined" Class="fmc-overlay-cancel" OnClick="CancelRejectBatch">Go Back</MudButton>
-                    <MudButton Variant="Variant.Filled" Class="fmc-overlay-action error" OnClick="ConfirmRejectBatch">Confirm Reject</MudButton>
-                </div>
-            </div>
-        </div>
-    }
+    <RejectBatchConfirmationDialog Visible="_showRejectConfirm" Count="_rejectBatchCount"
+                                    OnConfirm="ConfirmRejectBatch" OnCancel="CancelRejectBatch" />
 
     @if (_showErrorOverlay)
     {
@@ -651,6 +635,7 @@
     private string _successSubtext = "";
     private bool _showRejectConfirm;
     private TaskCompletionSource<bool>? _rejectConfirmTcs;
+    private int _rejectBatchCount;
 
     // Overlay accessibility: focus is moved into the alertdialog on open and returned
     // to the dashboard root when it closes.
@@ -947,6 +932,8 @@
         else
         {
             // Full-page confirmation instead of a small message box.
+            _rejectBatchCount = GroupTransactions(_pendingTransactions)
+                .FirstOrDefault(g => g.BatchId == batchId)?.Transactions.Count ?? 0;
             _rejectConfirmTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             _showRejectConfirm = true;
             StateHasChanged();

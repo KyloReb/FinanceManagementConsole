@@ -1,11 +1,12 @@
 /* ===========================================================================
-   PendingDetailDialog.razor.css
-   ── Premium Transaction Detail Dialog ──
-   Covers: info grid, liquidity flow diagram, batch breakdown, action buttons,
-           success/error overlays, and mobile-first responsive layout.
+   PendingDetailDialog.razor.css — component-specific surfaces only.
+
+   Shared primitives (header, status badge, section rhythm, data typography,
+   liquidity flow, actions) live in wwwroot/app.css under .fmc-detail-dialog__*
+   and the .fmc-flow-* contract so this dialog and AuditDetailDialog render
+   identically from the Maker Dashboard and the System Activity Log.
    =========================================================================== */
 
-/* ── Theme-aware dialog surface ── */
 ::deep .mud-dialog {
     background: var(--mud-palette-surface) !important;
 }
@@ -14,328 +15,72 @@
     border-radius: inherit;
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
-   1. DIALOG CONTAINER & UTILITY CLASSES
-
-/* Outer surface for the detail content area */
-.fmc-details-container {
-    padding: 16px;
-}
+.fmc-details-container { padding: 16px; }
 @media (min-width: 600px) {
     .fmc-details-container { padding: 24px; }
 }
 
-.fmc-financial-mono {
-    font-family: 'Roboto Mono', monospace;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   2. HEADER — AMOUNT + STATUS CHIP
-   ──────────────────────────────────────────────────────────────────────────── */
-
+/* ── Identity strip (pairs with .fmc-detail-dialog__summary in app.css) ── */
 .fmc-summary-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    margin-bottom: 16px;
     gap: 12px;
     flex-wrap: wrap;
 }
+.fmc-summary-amt { display: flex; flex-direction: column; min-width: 0; }
+.fmc-summary-date { width: 100%; }
 
-.fmc-summary-amt {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.fmc-summary-date {
-    width: 100%;
-    order: 2;
-}
-
-.fmc-amount-display {
-    font-size: clamp(1.25rem, 5vw, 1.75rem);
-    font-weight: 950;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
-}
-
-.fmc-timestamp-label {
-    font-size: clamp(0.55rem, 2vw, 0.7rem);
-    color: var(--mud-palette-text-secondary);
-    font-weight: 600;
-    letter-spacing: 0.02em;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   3. INFORMATION GRID ROWS
-   ──────────────────────────────────────────────────────────────────────────── */
-
+/* ── Information grid ── */
 .fmc-detail-label {
-    font-size: clamp(0.5rem, 2vw, 0.6rem);
-    font-weight: 900;
+    font-size: 0.6875rem;
+    font-weight: 700;
     letter-spacing: 0.1em;
-    color: var(--mud-palette-text-secondary);
-    opacity: 0.65;
-    margin-bottom: 2px;
     text-transform: uppercase;
+    color: var(--mud-palette-text-secondary);
+    margin-bottom: 4px;
 }
-
 .fmc-detail-value {
-    font-size: clamp(0.75rem, 3vw, 0.9rem);
-    font-weight: 800;
-    word-break: break-word;
-    color: var(--mud-palette-text-primary);
-}
-
-.fmc-detail-value.mono {
-    font-family: 'Roboto Mono', monospace;
-    font-size: clamp(0.6rem, 2.5vw, 0.75rem);
-}
-
-.fmc-detail-value.maker {
-    font-weight: 700;
-}
-
-.fmc-detail-value.approver {
-    font-weight: 800;
-    color: var(--mud-palette-info);
-}
-
-/* Description / label block with auto-generated text */
-.fmc-description-block {
-    font-size: clamp(0.7rem, 3vw, 0.85rem);
+    font-size: 0.875rem;
     font-weight: 600;
+    line-height: 1.45;
     color: var(--mud-palette-text-primary);
-    line-height: 1.6;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   4. LIQUIDITY FLOW DIAGRAM
-   ──────────────────────────────────────────────────────────────────────────── */
-
-.fmc-flow-section-title {
-    letter-spacing: 0.12em;
-    font-weight: 800;
-    opacity: 0.55;
-    font-size: clamp(0.55rem, 2.5vw, 0.7rem);
-}
-
-.fmc-flow-subtitle {
-    display: block;
-    font-style: italic;
-    font-size: clamp(0.5rem, 2vw, 0.65rem);
-    color: var(--mud-palette-text-secondary);
-    margin-top: 2px;
-}
-
-/* Reusable node + label wrapper */
-.fmc-flow-node-wrapper {
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 0;
-}
-
-/* Flat, tinted flow nodes — no glow or inset light. */
-.fmc-flow-glass-node {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    background: color-mix(in srgb, var(--mud-palette-surface) 88%, transparent);
-    border: 1px solid var(--mud-palette-divider);
-    transition: transform 140ms ease;
-    cursor: default;
-}
-
-.fmc-flow-glass-node.source { border-color: color-mix(in srgb, var(--mud-palette-primary) 45%, transparent); }
-.fmc-flow-glass-node.dest { border-color: color-mix(in srgb, var(--mud-palette-success) 45%, transparent); }
-
-.fmc-flow-glass-node:active { transform: scale(0.95); }
-
-/* Decorative ring around each node */
-.fmc-flow-node-ring {
-    position: absolute;
-    inset: -3px;
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.fmc-flow-glass-node.source .fmc-flow-node-ring {
-    border: 2px solid rgba(var(--mud-palette-info-rgb), 0.25);
-}
-
-.fmc-flow-glass-node.dest .fmc-flow-node-ring {
-    border: 2px solid rgba(var(--mud-palette-success-rgb), 0.25);
-}
-
-/* Node icon */
-.fmc-flow-node-icon { font-size: 1.2rem; position: relative; z-index: 1; }
-
-.fmc-flow-glass-node.source .fmc-flow-node-icon {
-    color: var(--mud-palette-info);
-    filter: none;
-}
-
-.fmc-flow-glass-node.dest .fmc-flow-node-icon {
-    color: var(--mud-palette-success);
-    filter: none;
-}
-
-/* Entity label below each node */
-.fmc-flow-label {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 6px;
-    text-align: center;
-    line-height: 1.3;
-    max-width: 200px;
-    min-width: 0;
-}
-
-.fmc-flow-name {
-    font-weight: 700;
-    font-size: clamp(0.55rem, 2.5vw, 0.75rem);
-    color: var(--mud-palette-text-primary);
-    white-space: normal;
     overflow-wrap: anywhere;
-    word-break: break-word;
-    max-width: 100%;
+}
+.fmc-detail-value.mono { font-family: 'Roboto Mono', monospace; font-variant-numeric: tabular-nums; }
+.fmc-detail-value.approver { color: var(--mud-palette-info); }
+
+.fmc-description-block {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--mud-palette-text-primary);
 }
 
-.fmc-flow-acct {
-    font-family: 'Roboto Mono', monospace;
-    font-size: clamp(0.45rem, 2vw, 0.6rem);
-    color: var(--mud-palette-text-secondary);
-    opacity: 0.6;
-    letter-spacing: -0.02em;
-}
-
-/* Horizontal connector between source and destination */
-.fmc-flow-connector {
-    position: relative;
-    z-index: 1;
-    flex: 1 1 auto;
-    height: 2.5px;
-    margin: 0 12px;
-    border-radius: var(--fmc-radius-sm);
-    background: color-mix(in srgb, var(--mud-palette-primary) 32%, transparent);
-}
-
-/* Flow reads as a static ledger diagram — no particle animation. */
-.fmc-flow-particles { display: none; }
-
-.fmc-flow-particle {
-    position: absolute;
-    top: -3.5px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    opacity: 0;
-}
-
-.fmc-flow-particle.p1 {
-    background: var(--mud-palette-info);
-}
-
-.fmc-flow-particle.p2 {
-    background: rgba(var(--mud-palette-info-rgb), 0.6);
-
-}
-
-.fmc-flow-particle.p3 {
-    background: rgba(var(--mud-palette-info-rgb), 0.3);
-
-}
-
-@keyframes pflow-h {
-    0%   { left: -10px; opacity: 0; transform: scale(0.5); }
-    10%  { opacity: 1; transform: scale(1); }
-    85%  { opacity: 1; transform: scale(1); }
-    100% { left: calc(100% + 10px); opacity: 0; transform: scale(0.5); }
-}
-
-/* Amount badge floating on the connector */
-.fmc-flow-badge {
-    position: absolute;
-    top: -14px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--mud-palette-surface);
-    padding: 2px 12px;
-    border-radius: var(--fmc-radius-sm);
-    border: 1px solid var(--mud-palette-divider);
-    z-index: 3;
-    white-space: nowrap;
-}
-
-.fmc-flow-amount {
-    font-family: 'Roboto Mono', monospace;
-    font-weight: 900;
-    font-size: clamp(0.55rem, 2.5vw, 0.7rem);
-    color: var(--mud-palette-primary);
-}
-
-/* Directional arrow below connector */
-.fmc-flow-arrow {
-    position: absolute;
-    bottom: -16px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 16px;
-    height: 16px;
-    opacity: 0.25;
-    stroke: var(--mud-palette-info);
-}
-
-/* Flow surface — horizontal row */
-.fmc-flow-surface {
-    background: rgba(var(--mud-palette-surface-rgb), 0.2);
-    border-radius: var(--fmc-radius-lg);
-    padding: 20px 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   5. REJECTION FEEDBACK
-   ──────────────────────────────────────────────────────────────────────────── */
-
+/* ── Rejection feedback ── */
 .fmc-rejection-box {
     margin-top: 16px;
     padding: 16px;
     border-radius: var(--fmc-radius-md);
-    border: 1px solid rgba(var(--mud-palette-error-rgb), 0.2);
-    background: rgba(var(--mud-palette-error-rgb), 0.04);
+    border: 1px solid color-mix(in srgb, var(--mud-palette-error) 22%, transparent);
+    background: color-mix(in srgb, var(--mud-palette-error) 4%, transparent);
 }
-
 .fmc-rejection-label {
-    font-size: 0.6rem;
-    font-weight: 950;
-    letter-spacing: 0.05em;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--mud-palette-error);
     margin-bottom: 6px;
 }
-
 .fmc-rejection-text {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     font-weight: 500;
     color: var(--mud-palette-text-primary);
     line-height: 1.5;
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
-   6. BATCH BREAKDOWN
-   ──────────────────────────────────────────────────────────────────────────── */
-
+/* ── Batch breakdown ── */
 .fmc-batch-header {
     display: flex;
     align-items: center;
@@ -343,12 +88,7 @@
     margin-bottom: 12px;
     flex-wrap: wrap;
 }
-
-.fmc-batch-search {
-    max-width: 260px;
-    margin-left: auto;
-}
-
+.fmc-batch-search { max-width: 260px; margin-left: auto; }
 .fmc-batch-container {
     border-radius: var(--fmc-radius-md);
     border: 1px solid var(--mud-palette-divider);
@@ -356,76 +96,42 @@
     overscroll-behavior-inline: contain;
     -webkit-overflow-scrolling: touch;
 }
-
-/* Mobile batch cards */
 .fmc-batch-card {
     padding: 12px 14px;
     border-bottom: 1px solid var(--mud-palette-divider);
     background: var(--mud-palette-surface);
-    transition: background 0.15s;
 }
-
 .fmc-batch-card:last-child { border-bottom: none; }
-.fmc-batch-card:active { background: rgba(var(--mud-palette-primary-rgb), 0.03); }
-
 .fmc-batch-card-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
 }
-
-.fmc-batch-card-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    flex: 1;
-}
-
+.fmc-batch-card-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
 .fmc-batch-card-idx {
     font-family: 'Roboto Mono', monospace;
     font-size: 0.7rem;
-    opacity: 0.4;
-    font-weight: 700;
+    color: var(--mud-palette-text-secondary);
+    font-weight: 600;
     flex-shrink: 0;
 }
-
 .fmc-batch-card-name {
-    font-weight: 800;
+    font-weight: 700;
     font-size: 0.75rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
 .fmc-batch-card-amount {
     font-family: 'Roboto Mono', monospace;
-    font-weight: 900;
+    font-weight: 700;
     font-size: 0.75rem;
     flex-shrink: 0;
 }
 
-.fmc-batch-card-acct {
-    font-family: 'Roboto Mono', monospace;
-    font-size: 0.6rem;
-    color: var(--mud-palette-text-secondary);
-    opacity: 0.7;
-    margin-top: 4px;
-    margin-left: 28px;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   7. DIALOG ACTION BUTTONS — SINGLE ROW LAYOUT
-   ──────────────────────────────────────────────────────────────────────────── */
-
-/* Outer container (inherited from MudDialog > DialogActions) */
-.fmc-dialog-actions {
-    width: 100%;
-    padding: 8px 0;
-}
-
-/* Flex bar containing all action buttons */
+/* ── Actions ── */
+.fmc-dialog-actions { width: 100%; padding: 8px 0; }
 .fmc-actions-bar {
     display: flex;
     align-items: center;
@@ -433,39 +139,30 @@
     width: 100%;
     flex-wrap: wrap;
 }
-
-/* ── Individual action buttons ── */
-
-.fmc-act-cancel {
-    border-radius: var(--fmc-radius-sm) !important;
-    text-transform: none !important;
-    font-weight: 900 !important;
-    flex: 0 0 auto;
-    min-width: 100px;
+.fmc-act-spacer { flex: 1 1 auto; display: none; }
+@media (min-width: 601px) {
+    .fmc-act-spacer { display: block; }
 }
 
-/* Reject (Approver) — red outlined */
-.fmc-act-reject {
+.fmc-act-cancel,
+.fmc-act-reject,
+.fmc-act-approve,
+.fmc-act-close,
+.fmc-act-pdf {
+    min-height: 44px !important;
+    height: 44px;
     border-radius: var(--fmc-radius-sm) !important;
     text-transform: none !important;
-    font-weight: 800 !important;
-    min-height: 44px;
-    height: 44px;
-    border: 1.5px solid var(--mud-palette-error) !important;
+    font-weight: 700 !important;
+}
+.fmc-act-cancel { flex: 0 0 auto; min-width: 100px; }
+.fmc-act-reject {
+    border: 1px solid var(--mud-palette-error) !important;
     color: var(--mud-palette-error) !important;
     flex: 1 1 auto;
     min-width: 100px;
 }
-
-.fmc-act-reject:active { transform: scale(0.97); }
-
-/* Approve (Approver) — tinted token surface */
 .fmc-act-approve {
-    border-radius: var(--fmc-radius-sm) !important;
-    text-transform: none !important;
-    font-weight: 900 !important;
-    min-height: 44px;
-    height: 44px;
     background: color-mix(in srgb, var(--mud-palette-success) 14%, var(--mud-palette-surface)) !important;
     color: var(--mud-palette-success) !important;
     border: 1px solid color-mix(in srgb, var(--mud-palette-success) 45%, transparent) !important;
@@ -473,346 +170,43 @@
     flex: 1 1 auto;
     min-width: 100px;
 }
-
-.fmc-act-approve:active {
-    transform: scale(0.97);
-}
-
-/* ── Organization Logo in Flow Nodes ── */
-.fmc-org-logo {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    object-fit: contain;
-    position: relative;
-    z-index: 1;
-}
-
-/* ── Close Button (premium outline) ── */
 .fmc-act-close {
-    border-radius: var(--fmc-radius-sm) !important;
-    text-transform: none !important;
-    font-weight: 800 !important;
-    border: 1.5px solid var(--mud-palette-divider) !important;
+    border: 1px solid var(--mud-palette-divider) !important;
     color: var(--mud-palette-text-secondary) !important;
-    transition: all 0.2s ease !important;
     flex: 0 0 auto;
 }
 .fmc-act-close:hover {
     border-color: var(--mud-palette-primary) !important;
     background: color-mix(in srgb, var(--mud-palette-primary) 10%, var(--mud-palette-surface)) !important;
 }
-
-/* ── PDF Button (copper accent) ── */
 .fmc-act-pdf {
-    border-radius: var(--fmc-radius-sm) !important;
-    text-transform: none !important;
-    font-weight: 800 !important;
-    border: 1.5px solid rgba(var(--mud-palette-primary-rgb), 0.35) !important;
+    border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent) !important;
     color: var(--mud-palette-primary) !important;
-    transition: all 0.2s ease !important;
     flex: 0 0 auto;
 }
 .fmc-act-pdf:hover {
     border-color: var(--mud-palette-primary) !important;
-    background: rgba(var(--mud-palette-primary-rgb), 0.08) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(var(--mud-palette-primary-rgb), 0.15) !important;
+    background: color-mix(in srgb, var(--mud-palette-primary) 8%, var(--mud-palette-surface)) !important;
 }
 
-/* ── Maker Section (below established date) ── */
-.fmc-maker-section {
-    margin-bottom: 16px;
-    padding: 8px 0;
-}
+.fmc-maker-section { margin-bottom: 16px; padding: 8px 0; }
 
-/* Spacer that pushes approve/reject to the right on desktop */
-.fmc-act-spacer {
-    flex: 1 1 auto;
-    display: none;
-}
+/* Mobile-first: phone is the base layout. */
+.fmc-summary-header { gap: 6px; }
+.fmc-summary-date { width: 100%; }
+.fmc-actions-bar { gap: 6px; justify-content: stretch; }
+.fmc-act-reject,
+.fmc-act-approve { order: 1; flex: 1 1 calc(50% - 3px); min-width: 0; }
+.fmc-act-cancel { order: 2; width: 100%; }
+.fmc-act-close { order: 3; width: 100%; }
+.fmc-batch-search { width: 100%; margin-left: 0; }
 
 @media (min-width: 601px) {
-    .fmc-act-spacer { display: block; }
-}
-
-/* Success overlay done button */
-.fmc-overlay-done {
-    background-color: color-mix(in srgb, var(--mud-palette-success) 14%, var(--mud-palette-surface)) !important;
-    color: var(--mud-palette-success) !important;
-    font-weight: 900 !important;
-    text-transform: none !important;
-    border-radius: var(--fmc-radius-sm) !important;
-    min-width: 140px;
-    height: 44px;
-}
-
-/* Error overlay dismiss button */
-.fmc-overlay-dismiss {
-    background-color: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface)) !important;
-    color: var(--mud-palette-error) !important;
-    font-weight: 900 !important;
-    text-transform: none !important;
-    border-radius: var(--fmc-radius-sm) !important;
-    min-width: 140px;
-    height: 44px;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   8. SUCCESS / ERROR OVERLAYS
-   ──────────────────────────────────────────────────────────────────────────── */
-
-.fmc-success-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 50;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    -webkit-backdrop-filter: blur(14px) saturate(180%);
-    backdrop-filter: blur(14px) saturate(180%);
-    background: rgba(var(--mud-palette-surface-rgb), 0.75);
-    animation: fmc-fade-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    padding: 32px;
-    text-align: center;
-}
-
-.fmc-error-overlay {
-    -webkit-backdrop-filter: blur(14px) saturate(180%);
-    backdrop-filter: blur(14px) saturate(180%);
-    background: rgba(var(--mud-palette-surface-rgb), 0.75);
-}
-
-.fmc-success-icon-container {
-    width: 80px;
-    height: 80px;
-    border-radius: var(--fmc-radius-md);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface));
-    animation: fmc-icon-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-}
-
-.fmc-success-icon {
-    font-size: 2.5rem !important;
-    color: var(--mud-palette-success);
-}
-
-.fmc-error-overlay .fmc-success-icon-container {
-    background: rgba(var(--mud-palette-error-rgb), 0.12) !important;
-}
-
-.fmc-error-overlay .fmc-success-icon {
-    color: var(--mud-palette-error) !important;
-}
-
-.fmc-success-text {
-    font-weight: 950 !important;
-    letter-spacing: 0.03em;
-    color: var(--mud-palette-text-primary);
-}
-
-.fmc-error-overlay .fmc-success-text {
-    color: var(--mud-palette-error) !important;
-}
-
-.fmc-success-subtext {
-    font-weight: 600;
-    opacity: 0.75;
-    max-width: 320px;
-    line-height: 1.6;
-    color: var(--mud-palette-text-secondary);
-}
-
-/* Success overlay alternate (rejection variant) */
-.fmc-success-overlay.rejected .fmc-success-icon-container {
-    background: rgba(var(--mud-palette-error-rgb), 0.1);
-}
-
-.fmc-success-overlay.rejected .fmc-success-icon {
-    color: var(--mud-palette-error);
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   9. KEYFRAMES
-   ──────────────────────────────────────────────────────────────────────────── */
-
-@keyframes fmc-fade-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-}
-
-@keyframes fmc-icon-pop {
-    from { transform: scale(0) rotate(-45deg); opacity: 0; }
-    to   { transform: scale(1) rotate(0); opacity: 1; }
-}
-
-@keyframes pflow-v {
-    0%   { top: -8px; opacity: 0; transform: scale(0.5); }
-    10%  { opacity: 1; transform: scale(1); }
-    85%  { opacity: 1; transform: scale(1); }
-    100% { top: calc(100% + 8px); opacity: 0; transform: scale(0.5); }
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   9.1  MOBILE FLOW DIAGRAM (vertical)
-   ──────────────────────────────────────────────────────────────────────────── */
-
-.fmc-flow-surface-mobile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    padding: 16px 4px;
-    border-radius: var(--fmc-radius-lg);
-    background: transparent;
-    gap: 6px;
-}
-
-.fmc-flow-connector-v {
-    position: relative;
-    width: 3px;
-    height: 48px;
-    margin: 4px 0;
-    border-radius: var(--fmc-radius-sm);
-    background: color-mix(in srgb, var(--mud-palette-primary) 32%, transparent);
-}
-
-.fmc-flow-particles-v { display: none; }
-
-.fmc-flow-particle-v {
-    position: absolute;
-    left: -3px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    opacity: 0;
-}
-
-.fmc-flow-particle-v.p1 {
-    background: var(--mud-palette-info);
-}
-
-.fmc-flow-particle-v.p2 {
-    background: rgba(var(--mud-palette-info-rgb), 0.6);
-}
-
-.fmc-flow-particle-v.p3 {
-    background: rgba(var(--mud-palette-info-rgb), 0.3);
-}
-
-.fmc-flow-badge-v {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(var(--mud-palette-surface-rgb), 0.75);
-    padding: 1px 10px;
-    border-radius: var(--fmc-radius-lg);
-    border: 1px solid rgba(var(--mud-palette-info-rgb), 0.12);
-    white-space: nowrap;
-    z-index: 3;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   10. MOBILE RESPONSIVE OVERRIDES (≤ 600 px)
-   ──────────────────────────────────────────────────────────────────────────── */
-
-@media (max-width: 600px) {
-    .fmc-summary-header {
-        flex-direction: row;
-        align-items: flex-start;
-        gap: 6px;
-        width: 100%;
-    }
-    .fmc-summary-amt {
-        order: 1;
-        margin-left: auto;
-        text-align: right;
-    }
-    .fmc-summary-header > .mud-chip {
-        order: -1;
-    }
-    .fmc-summary-date {
-        order: 2;
-        width: 100%;
-    }
-
-    .fmc-summary-header > .mud-chip {
-        font-size: 0.5rem !important;
-        padding: 1px 6px !important;
-        min-height: 18px;
-        height: auto;
-    }
-
-    .fmc-org-logo {
-        width: 22px;
-        height: 22px;
-    }
-
-    .fmc-actions-bar {
-        flex-wrap: wrap;
-        gap: 6px;
-        justify-content: flex-end;
-    }
-
-    .fmc-act-close {
-        flex: 0 0 auto;
-        margin-left: auto;
-    }
-    .fmc-act-pdf {
-        flex: 0 0 auto;
-    }
-
-    .fmc-act-cancel {
-        width: 100%;
-    }
-
+    .fmc-summary-header { gap: 12px; }
+    .fmc-actions-bar { gap: 8px; justify-content: flex-end; }
     .fmc-act-reject,
-    .fmc-act-approve {
-        flex: 1 1 calc(50% - 3px);
-    }
-
-    .fmc-flow-surface-mobile .fmc-flow-name {
-        white-space: normal;
-        word-break: break-word;
-    }
-
-    .fmc-batch-search {
-        max-width: none;
-        width: 100%;
-        margin-left: 0;
-    }
-
-    .fmc-success-overlay {
-        padding: 20px;
-    }
-}
-
-/* Reduced motion: the flow diagram stays legible as a static diagram. */
-@media (prefers-reduced-motion: reduce) {
-    .fmc-flow-particle,
-    .fmc-flow-particle-v,
-    .fmc-success-overlay,
-    .fmc-success-icon-container,
-    .fmc-success-overlay.rejected .fmc-success-icon-container {
-        animation: none !important;
-        opacity: 0.7;
-    }
-    .fmc-flow-glass-node,
-    .fmc-act-approve,
-    .fmc-act-reject,
-    .fmc-act-close,
-    .fmc-act-pdf {
-        transition: none !important;
-        transform: none !important;
-    }
-}
-
-/* Reduced motion: keep state, drop decoration. */
-@media (prefers-reduced-motion: reduce) {
-    .fmc-premium-dialog *, .mud-dialog * { animation: none !important; transition: none !important; }
+    .fmc-act-approve { order: 0; flex: 1 1 auto; min-width: 100px; }
+    .fmc-act-cancel { order: 0; width: auto; }
+    .fmc-act-close { order: 0; width: auto; }
+    .fmc-batch-search { max-width: 260px; margin-left: auto; }
 }

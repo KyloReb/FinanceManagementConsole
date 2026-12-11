@@ -9,7 +9,14 @@
    Shared across light/dark modes. These are applied via Blazor
    scoped CSS and use CSS custom properties from MudBlazor theme. */
 .fmc-header-accent { width: 6px; height: 54px; background: linear-gradient(to bottom, var(--mud-palette-primary), var(--mud-palette-info)); border-radius: var(--fmc-radius-sm); }
-.fmc-hero-text { font-weight: 950; letter-spacing: -0.05em; color: var(--mud-palette-text-primary); margin-bottom: -4px; }
+.fmc-hero-text {
+    font-size: clamp(1.1rem, 3.2vw, 2.4rem);
+    font-weight: 950;
+    letter-spacing: -0.04em;
+    color: var(--mud-palette-text-primary);
+    margin-bottom: -4px;
+    white-space: nowrap;
+}
 .fmc-subtitle { color: var(--mud-palette-text-secondary); opacity: 0.7; font-weight: 500; }
 
 /* ── PAGE ROOT ───────────────────────────────────────────────── */
@@ -177,6 +184,12 @@
 ::deep .mud-table-container { background: transparent !important; overflow-x: hidden !important; }
 ::deep .mud-table-inner-container { overflow-x: hidden !important; }
 
+/* The table grows with its rows. MudBlazor gives .mud-table-container overflow-y:auto;
+   without an explicit height it could keep a tall empty scroll area when a filter
+   matched only a couple of rows. Let it size to content so only the page scrolls. */
+.fmc-table-scroll { height: auto; max-height: none; }
+::deep .mud-table-container { height: auto !important; max-height: none !important; }
+
 /* ── DESKTOP TABLE: LIGHT MODE ──────────────────────────────── */
 .fmc-light-mode ::deep .mud-th { 
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.9)) !important;
@@ -300,10 +313,6 @@
 .fmc-empty-title { font-weight: 950 !important; color: var(--mud-palette-text-primary); margin-top: 16px; letter-spacing: -0.02em; }
 .fmc-empty-subtitle { color: var(--mud-palette-text-secondary); opacity: 0.6; font-weight: 500; text-align: center; max-width: 300px; margin-top: 4px; }
 
-.fmc-end-indicator { display: flex; align-items: center; justify-content: center; gap: 20px; opacity: 0.5; }
-.fmc-end-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width: 100px; }
-.fmc-end-text { font-family: 'Roboto Mono', monospace; font-size: 0.65rem; font-weight: 950; letter-spacing: 0.3em; color: var(--mud-palette-text-secondary); }
-
 @keyframes fmc-pulse-icon {
     0%, 100% { transform: scale(1); opacity: 0.3; }
     50% { transform: scale(1.1); opacity: 0.5; }
@@ -407,6 +416,14 @@
     .fmc-orchestration-row { flex-direction: column; }
     .fmc-action-toolbar { margin-left: 0 !important; }
     .fmc-premium-action { padding: 12px; }
+}
+
+/* Keep the page title on one line as the usable width shrinks (including
+   tablet widths just above the phone breakpoint, where Typo.h3 still applies). */
+@media (max-width: 768px) {
+    .fmc-header-accent { height: 36px; }
+    .fmc-ledger-root .d-flex.align-center.justify-space-between.mb-4 { flex-wrap: nowrap; }
+    .fmc-hero-text { white-space: nowrap !important; }
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -751,7 +768,7 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
         margin-right: 8px !important;
     }
     .fmc-hero-text {
-        font-size: 0.95rem !important;
+        font-size: clamp(1rem, 4.8vw, 1.35rem) !important;
         white-space: nowrap !important;
     }
     .fmc-subtitle {
@@ -943,9 +960,6 @@ html:not(.dark) ::deep .fmc-row-tooltip .tooltip-footer {
     }
     .fmc-gradient-text {
         font-size: 0.75rem !important;
-    }
-    .fmc-end-text {
-        font-size: 0.45rem;
     }
 }
 

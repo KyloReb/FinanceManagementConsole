@@ -1,0 +1,184 @@
+@using FMC.Shared.DTOs.Admin
+@using UploadGroup = FMC.Components.Shared.BulkAuditGroup
+@using MudBlazor
+
+@* Shared upload-history list used by Bulk Upload Manager and the Audit Trail
+   UPLOADS filter. The parent owns the date/search toolbar and supplies the
+   audit events; this component groups, pages and expands them. *@
+<div class="fmc-history-panel">
+@if (ShowHeader)
+{
+    <div class="fmc-history-head">
+        <div>
+            <MudText Typo="Typo.h6" Class="fmc-upload-history-title">@Title</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">@Subtitle</MudText>
+        </div>
+    </div>
+}
+
+@if (!Groups.Any())
+{
+    <div class="fmc-table-empty">
+        <div class="fmc-empty-icon-wrap"><MudIcon Icon="@Icons.Material.Filled.History" /></div>
+        <MudText Typo="Typo.subtitle1" Class="fmc-empty-title">@(Logs.Any() ? "No uploads match these filters" : "No uploads recorded yet")</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">Adjust the date range or search terms to see earlier activity.</MudText>
+    </div>
+}
+else
+{
+    <div class="fmc-history-list">
+        @foreach (var group in PagedGroups)
+        {
+            <article class="fmc-history-group">
+                <button type="button" class="fmc-history-parent" aria-expanded="@IsExpanded(group.Key)" @onclick="@(() => ToggleGroup(group.Key))">
+                    <MudIcon Icon="@(IsExpanded(group.Key) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                    <span class="fmc-hist-file">@group.FileName</span>
+                    <span class="fmc-hist-meta">@group.CreatedAt.ToLocalTime().ToString("MMM dd HH:mm")</span>
+                    <span class="fmc-hist-meta">@(group.Uploader ?? "System")</span>
+                    <span class="fmc-hist-count">@group.ChangeCount change(s)</span>
+                </button>
+                <div class="fmc-hist-sub">@(group.Upload?.IpAddress ?? "—") · @(group.Upload?.Device ?? "") · @(group.Upload?.Label ?? "FILE_UPLOADED")</div>
+                @if (IsExpanded(group.Key))
+                {
+                    <div class="fmc-history-children">
+                        @if (!group.Events.Any())
+                        {
+                            <div class="fmc-hist-child fmc-hist-none">No row changes recorded for this upload.</div>
+                        }
+                        @foreach (var log in group.Events)
+                        {
+                            var lines = BulkAuditGrouper.DiffLines(log);
+                            <div class="fmc-hist-child">
+                                <div class="fmc-hist-child-head">
+                                    <span class="fmc-hist-time">@log.CreatedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+                                    <span class="fmc-hist-badge">@log.Action.Replace("BULK_", "")</span>
+                                    @if (log.Amount.HasValue)
+                                    {
+                                        <span class="fmc-hist-delta @(log.Amount.Value >= 0 ? "credit" : "debit")">@(log.Amount.Value >= 0 ? "+" : "-")₱@Math.Abs(log.Amount.Value).ToString("N2")</span>
+                                    }
+                                    <span class="fmc-hist-meta">@(log.PerformedBy ?? "System") · @(log.IpAddress ?? "—")</span>
+                                </div>
+                                @if (lines.Any())
+                                {
+                                    <div class="fmc-hist-diff">
+                                        @foreach (var line in lines)
+                                        {
+                                            <div class="fmc-hist-diff-line">
+                                                <span class="fmc-hist-diff-label">@line.Label</span>
+                                                <span class="fmc-hist-diff-old">@line.Before</span>
+                                                <span class="fmc-hist-diff-arrow">→</span>
+                                                <span class="fmc-hist-diff-new">@line.After</span>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="fmc-hist-detail">@(string.IsNullOrWhiteSpace(log.Label) ? (log.Details ?? "—") : log.Label)</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </article>
+        }
+    </div>
+    <div class="fmc-history-hint">@HistoryHint</div>
+    <div class="fmc-table-pager fmc-history-pager">
+        <div class="fmc-pager-options" role="group" aria-label="History rows per page">
+            <span class="fmc-pager-label">Rows per page:</span>
+            @foreach (var size in new[] { 10, 25, 50 })
+            {
+                <button type="button" aria-label="@($"{size} history rows per page")" aria-pressed="@(_pageSize == size ? "true" : "false")"
+                        class="fmc-pager-opt @(_pageSize == size ? "active" : "")" @onclick="@(() => { _pageSize = size; _page = 0; })">@size</button>
+            }
+        </div>
+        <div class="fmc-pager-nav" role="group" aria-label="History pages">
+            <button type="button" aria-label="First history page" disabled="@(_page == 0)" @onclick="@(() => _page = 0)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
+            <button type="button" aria-label="Previous history page" disabled="@(_page == 0)" @onclick="@(() => _page--)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
+            <span class="fmc-pager-current" aria-live="polite">@(_page + 1) of @PageCount</span>
+            <button type="button" aria-label="Next history page" disabled="@(_page >= PageCount - 1)" @onclick="@(() => _page++)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
+            <button type="button" aria-label="Last history page" disabled="@(_page >= PageCount - 1)" @onclick="@(() => _page = PageCount - 1)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
+        </div>
+    </div>
+}
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<AuditLogDto> Logs { get; set; } = Enumerable.Empty<AuditLogDto>();
+    [Parameter] public string? Search { get; set; }
+    [Parameter] public DateTime? FromDate { get; set; }
+    [Parameter] public DateTime? ToDate { get; set; }
+    [Parameter] public bool ShowHeader { get; set; } = true;
+    [Parameter] public string Title { get; set; } = "Upload History";
+    [Parameter] public string Subtitle { get; set; } = "File metadata and audit events, grouped by upload";
+
+    private int _page;
+    private int _pageSize = 10;
+    private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
+    private bool _seeded;
+    private string _lastFilterKey = "";
+
+    private string FilterKey => $"{Search}|{FromDate:yyyy-MM-dd}|{ToDate:yyyy-MM-dd}|{Logs.Count()}";
+
+    protected override void OnParametersSet()
+    {
+        if (_lastFilterKey != FilterKey)
+        {
+            _lastFilterKey = FilterKey;
+            _page = 0;
+        }
+        if (!_seeded && Logs.Any())
+        {
+            var first = Groups.FirstOrDefault();
+            if (first != null) _expanded.Add(first.Key);
+            _seeded = true;
+        }
+    }
+
+    private List<AuditLogDto> FilteredLogs
+    {
+        get
+        {
+            var search = Search?.Trim() ?? "";
+            return Logs
+                .Where(log =>
+                {
+                    var day = log.CreatedAt.ToLocalTime().Date;
+                    if (FromDate.HasValue && day < FromDate.Value.Date) return false;
+                    if (ToDate.HasValue && day > ToDate.Value.Date) return false;
+                    if (string.IsNullOrEmpty(search)) return true;
+                    var (before, after) = BulkAuditGrouper.GetRowSnapshots(log.Details);
+                    var haystack = string.Join(" ", log.EntityName, log.Action, log.PerformedBy, log.Label, log.Details, before, after, log.IpAddress, log.Device);
+                    return haystack.Contains(search, StringComparison.OrdinalIgnoreCase);
+                })
+                .OrderByDescending(log => log.CreatedAt)
+                .ToList();
+        }
+    }
+
+    private List<UploadGroup> Groups => BulkAuditGrouper.GroupLogs(FilteredLogs);
+
+    private int PageCount => Math.Max(1, (int)Math.Ceiling(Groups.Count / (double)_pageSize));
+
+    private List<UploadGroup> PagedGroups
+    {
+        get
+        {
+            if (_page >= PageCount) _page = PageCount - 1;
+            if (_page < 0) _page = 0;
+            return Groups.Skip(_page * _pageSize).Take(_pageSize).ToList();
+        }
+    }
+
+    private string HistoryHint => _page < PageCount - 1
+        ? $"Showing {_page * _pageSize + 1}–{Math.Min((_page + 1) * _pageSize, Groups.Count)} of {Groups.Count} uploads — more on the next page"
+        : $"End of history — all {Groups.Count} upload(s) shown";
+
+    private bool IsExpanded(string key) => _expanded.Contains(key);
+
+    private void ToggleGroup(string key)
+    {
+        if (!_expanded.Add(key)) _expanded.Remove(key);
+    }
+}

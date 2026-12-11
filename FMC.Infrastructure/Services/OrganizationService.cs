@@ -1,5 +1,6 @@
 using FMC.Application.Interfaces;
 using FMC.Application.Organizations.Events;
+using FMC.Application.Transactions;
 using FMC.Domain.Entities;
 using FMC.Infrastructure.Data;
 using FMC.Shared.DTOs.Organization;
@@ -1540,19 +1541,15 @@ public class OrganizationService : IOrganizationService
             _logger.LogWarning(ex, "Failed to remove recent audit log cache");
         }
 
-        // Invalidate recent global transactions cache keys
-        var recentCounts = new[] { 5, 8, 10, 50, 100, 200 };
-        foreach (var rCount in recentCounts)
+        // Invalidate the recent global transactions list for every requested count.
+        // Evict by prefix so future counts are covered without maintaining a list.
+        try
         {
-            var key = $"RecentTransactions_{rCount}";
-            try
-            {
-                await _cacheService.RemoveAsync(key);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to remove recent transactions cache key {Key}", key);
-            }
+            await _cacheService.InvalidateAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to remove recent transactions cache");
         }
     }
 }

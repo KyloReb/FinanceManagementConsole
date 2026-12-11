@@ -22,34 +22,56 @@
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
 }
 
-/* ── Header Construction ── */
-.fmc-header-area { padding: 16px 24px; border-bottom: 1px solid var(--mud-palette-divider); display: flex; flex-direction: column; gap: 12px; }
-
-.fmc-light-mode .fmc-header-area { background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(241, 245, 249, 0.8) 100%) !important; }
-.fmc-dark-mode .fmc-header-area { background: linear-gradient(135deg, rgba(var(--mud-palette-primary-rgb), 0.1) 0%, rgba(0, 0, 0, 0.2) 100%) !important; }
-
-.fmc-identity-row { display: flex; align-items: center; width: 100%; }
-.fmc-identity-search { flex: 1; max-width: 450px; }
-.fmc-orchestration-row { display: flex; width: 100%; gap: 6px; align-items: center; flex-wrap: nowrap; }
+/* ── Header Construction ──
+   The shared controls stay visually identical to Transactions. The layout is
+   driven by the toolbar's own width: with the drawer closed everything fits on
+   the heading row and only the search pill drops to the second row; with the
+   drawer open the date filters stay beside the heading and the rest wraps. */
+.fmc-audit-toolbar-container { container-type: inline-size; width: 100%; }
 .fmc-header-icon { width: 42px; height: 42px; background: rgba(var(--mud-palette-primary-rgb), 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
 
-/* ── Temporal Filter ── */
-.fmc-temporal-filter { display: flex; align-items: center; background: rgba(var(--mud-palette-primary-rgb), 0.06); backdrop-filter: blur(8px); border-radius: 10px; padding: 2px; width: fit-content; flex-shrink: 0; }
-.fmc-date-group { display: flex; gap: 1px; background: rgba(0,0,0,0.06); padding: 1px; border-radius: 6px; }
-.fmc-date-btn { padding: 4px 6px; border-radius: 5px; font-size: 0.6rem; font-weight: 950; letter-spacing: 0.05em; color: var(--mud-palette-text-secondary); transition: all 0.2s ease; border: none; background: transparent; white-space: nowrap; }
-.fmc-date-btn.active { background: var(--mud-palette-primary); color: white; box-shadow: 0 2px 8px rgba(var(--mud-palette-primary-rgb), 0.3); }
+.fmc-audit-toolbar.fmc-toolbar {
+    display: grid;
+    align-items: center;
+    gap: 12px;
+    grid-template-columns: minmax(220px, auto) auto auto minmax(300px, 1fr) auto;
+    grid-template-areas:
+        "brand categories quickdates customdates exports"
+        "search search search search search";
+}
+.fmc-audit-brand { grid-area: brand; }
+.fmc-audit-categories { grid-area: categories; }
+.fmc-audit-quickdates { grid-area: quickdates; }
+.fmc-audit-customdates { grid-area: customdates; }
+.fmc-audit-exports { grid-area: exports; justify-content: flex-end; }
+.fmc-audit-search { grid-area: search; width: 100%; }
 
-.fmc-date-input-box { display: flex; flex-direction: column; padding: 0 8px; }
-.fmc-date-label { font-size: 0.45rem; font-weight: 950; opacity: 0.6; letter-spacing: 0.1em; margin-bottom: -1px; }
-.fmc-raw-date { background: transparent; border: none; font-family: 'Roboto Mono', monospace; font-size: 0.7rem; font-weight: 800; color: var(--mud-palette-text-primary); outline: none; cursor: pointer; color-scheme: dark; }
-.fmc-date-sep { width: 1px; height: 18px; background: var(--mud-palette-divider); opacity: 0.5; }
+@container (max-width: 1649px) {
+    .fmc-audit-toolbar.fmc-toolbar {
+        gap: 8px;
+        grid-template-columns: minmax(190px, auto) auto auto auto;
+        grid-template-areas:
+            "brand categories quickdates exports"
+            "customdates search search search";
+    }
+}
 
-/* ── Action Toolbar ── */
-.fmc-action-toolbar { display: flex; gap: 6px; flex: 1; flex-wrap: nowrap; min-width: 0; }
-.fmc-premium-action { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 8px; border-radius: 12px; backdrop-filter: blur(8px); color: var(--mud-palette-text-primary); font-size: 0.6rem; font-weight: 950; letter-spacing: 0.05em; transition: all 0.3s ease; cursor: pointer; border: 1px solid rgba(0, 0, 0, 0.08); background: rgba(var(--mud-palette-surface-rgb), 0.4); white-space: nowrap; overflow: hidden; }
-.fmc-premium-action:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
-.fmc-premium-action.excel:hover { border-color: var(--mud-palette-success) !important; color: var(--mud-palette-success) !important; background: rgba(var(--mud-palette-success-rgb), 0.05); }
-.fmc-premium-action.pdf:hover { border-color: var(--mud-palette-error) !important; color: var(--mud-palette-error) !important; background: rgba(var(--mud-palette-error-rgb), 0.05); }
+@media (max-width: 768px) {
+    .fmc-audit-toolbar.fmc-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+    .fmc-audit-toolbar .fmc-date-group { width: 100%; flex-wrap: wrap; justify-content: center; }
+    .fmc-audit-toolbar .fmc-custom-date-wrap { width: 100%; }
+    .fmc-audit-search { width: 100%; }
+}
+.fmc-row-icon-btn.fmc-export-xls,
+.fmc-row-icon-btn.fmc-export-pdf {
+    width: 44px; height: 44px; min-width: 44px; flex: 0 0 44px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: var(--fmc-radius-sm);
+    background: color-mix(in srgb, var(--mud-palette-surface) 60%, transparent);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.fmc-export-xls { color: var(--mud-palette-success); }
+.fmc-export-pdf { color: var(--mud-palette-error); }
 
 ::deep .mud-table { background: transparent !important; width: 100% !important; max-width: 100% !important; }
 ::deep .mud-table-container { background: transparent !important; overflow: visible !important; min-width: 0 !important; max-width: 100% !important; }
@@ -303,22 +325,6 @@
 .fmc-audit-pulse::after { content: ''; position: absolute; width:100%; height:100%; background: inherit; border-radius: 50%; opacity: 0.4; animation: pulse-ring 2s infinite ease-in-out; }
 
 @media (max-width: 600px) {
-    .fmc-header-area { padding: 12px; gap: 8px; }
-    .fmc-header-area .fmc-header-icon { width: 32px; height: 32px; margin-right: 8px !important; }
-    .fmc-header-area .mud-typography-h6 { font-size: 0.85rem !important; }
-    .fmc-header-area .mud-typography-caption { font-size: 0.6rem !important; }
-    .fmc-identity-row { flex-direction: column; align-items: stretch; gap: 8px; }
-    .fmc-identity-search { max-width: none; min-width: 0 !important; width: 100%; }
-    .fmc-orchestration-row { flex-direction: column; gap: 8px; }
-    .fmc-temporal-filter { width: 100%; flex-direction: column; gap: 6px; overflow: hidden; }
-    .fmc-date-group { width: 100%; flex-wrap: wrap; justify-content: center; gap: 4px; margin-right: 0 !important; }
-    .fmc-date-btn { font-size: 0.5rem; padding: 3px 5px; flex: 1 0 auto; }
-    .fmc-custom-date-wrap { width: 100%; }
-    .fmc-custom-date-wrap .fmc-date-input-box { flex: 1; }
-    .fmc-custom-date-wrap .fmc-raw-date { width: 100%; font-size: 0.6rem; }
-    .fmc-action-toolbar { width: 100%; display: flex; gap: 6px; }
-    .fmc-premium-action { font-size: 0.5rem; padding: 8px 6px; flex: 1; }
-    .fmc-premium-action .mud-icon-root { font-size: 0.85rem !important; }
     .fmc-ledger-root .mud-container { margin-top: 8px !important; }
     .fmc-audit-header { margin-bottom: 12px !important; flex-wrap: wrap; }
     .fmc-audit-hero-text { font-size: 1.1rem !important; }
@@ -412,34 +418,18 @@
 .fmc-mobile-nav-btn:disabled { opacity: 0.3; cursor: default; }
 .fmc-mobile-nav-btn .mud-icon-root { font-size: 1.1rem !important; }
 
-/* ── Grouped bulk events live inside the same table as ordinary events ── */
-.fmc-audit-group-row {
-    display: grid;
-    grid-template-columns: 44px minmax(180px, 2.2fr) 130px 150px 190px;
+/* ── Related row edits expand beneath the batch submission's own row ── */
+.fmc-audit-group-toggle {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    min-height: 56px;
-    padding: 0 8px;
-}
-.fmc-audit-group-toggle.mud-icon-button { min-width: 44px !important; min-height: 44px !important; }
-.fmc-audit-group-name {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
     border: 0;
     background: transparent;
-    color: var(--mud-palette-text-primary);
-    font-family: 'Outfit', sans-serif;
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-align: left;
-    min-height: 44px;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: var(--mud-palette-text-secondary);
     cursor: pointer;
 }
-.fmc-audit-group-count,
-.fmc-audit-group-amount,
-.fmc-audit-group-time,
 .fmc-audit-child-time,
 .fmc-audit-child-amount {
     font-family: 'Roboto Mono', monospace;
@@ -448,7 +438,13 @@
     color: var(--mud-palette-text-secondary);
     white-space: nowrap;
 }
-.fmc-audit-group-amount { text-align: right; color: var(--mud-palette-error); }
+.fmc-audit-related-summary {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--mud-palette-text-secondary);
+    margin-bottom: 4px;
+}
 .fmc-audit-group-children {
     padding: 8px 16px 12px 60px;
     background: color-mix(in srgb, var(--mud-palette-primary) 3%, transparent);
@@ -475,18 +471,11 @@
     color: var(--mud-palette-text-secondary);
 }
 .fmc-audit-child-diff .mono { font-family: 'Roboto Mono', monospace; color: var(--mud-palette-text-primary); }
-.fmc-audit-group-name:focus-visible,
 .fmc-audit-group-toggle:focus-visible,
 .fmc-audit-child-row:focus-visible {
     outline: 2px solid var(--mud-palette-primary);
     outline-offset: 2px;
 }
-.fmc-audit-mobile-group .fmc-audit-group-meta {
-    margin-top: 4px;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 0.72rem;
-    color: var(--mud-palette-text-secondary);
-}
-.fmc-audit-mobile-group .fmc-audit-group-children { padding: 8px 0 0; }
-.fmc-audit-mobile-group .fmc-audit-child-row { grid-template-columns: 72px 1fr 100px; }
-.fmc-audit-mobile-group .fmc-audit-child-diff { padding-left: 72px; }
+.fmc-audit-mobile-card .fmc-audit-group-children { padding: 8px 12px 12px; }
+.fmc-audit-mobile-card .fmc-audit-child-row { grid-template-columns: 72px 1fr 100px; }
+.fmc-audit-mobile-card .fmc-audit-child-diff { padding-left: 72px; }

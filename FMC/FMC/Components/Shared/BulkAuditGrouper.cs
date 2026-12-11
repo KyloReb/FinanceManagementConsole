@@ -46,13 +46,35 @@ public static class BulkAuditGrouper
         return groups.OrderByDescending(g => g.CreatedAt).ToList();
     }
 
+    /// <summary>
+    /// Reads a field from audit Details JSON. Bulk events serialize PascalCase keys while
+    /// callers use camelCase names, and financial events prefix the JSON with
+    /// "Recorded: … | ". Lookup is case-insensitive and starts at the first brace.
+    /// </summary>
+    public static string? GetField(string? details, string name)
+    {
+        if (string.IsNullOrWhiteSpace(details)) return null;
+        var jsonStart = details.IndexOf('{');
+        if (jsonStart < 0) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(details[jsonStart..]);
+            foreach (var property in doc.RootElement.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                    return property.Value.ToString();
+            }
+            return null;
+        }
+        catch (JsonException) { return null; }
+    }
+
     public static string? GetCorrelation(string? details)
     {
         if (string.IsNullOrWhiteSpace(details)) return null;
         try
         {
-            using var doc = JsonDocument.Parse(details);
-            return doc.RootElement.TryGetProperty("UploadCorrelationId", out var value) ? value.GetString() : null;
+            return GetField(details, "UploadCorrelationId");
         }
         catch { return null; }
     }
@@ -62,11 +84,7 @@ public static class BulkAuditGrouper
         if (string.IsNullOrWhiteSpace(details)) return (null, null);
         try
         {
-            using var doc = JsonDocument.Parse(details);
-            var root = doc.RootElement;
-            var before = root.TryGetProperty("RowBefore", out var b) ? b.GetString() : null;
-            var after = root.TryGetProperty("RowAfter", out var a) ? a.GetString() : null;
-            return (before, after);
+            return (GetField(details, "RowBefore"), GetField(details, "RowAfter"));
         }
         catch { return (null, null); }
     }

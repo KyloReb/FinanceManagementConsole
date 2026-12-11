@@ -82,7 +82,7 @@
         <MudTable @ref="_table" Items="@_transactions" Filter="new Func<TransactionDto,bool>(FilterFunc1)"
                  Hover="true" Elevation="0" Loading="@_loading"
                  OnRowClick="OnRowClick" T="TransactionDto" Class="fmc-premium-table"
-                 Striped="false" Dense="true" FixedHeader="true" Height="auto" HorizontalScrollbar="false">
+                 Striped="false" Dense="true" HorizontalScrollbar="false">
 
             @* Column width distribution — same tokenized approach as Pending Requests *@
             <ColGroup>
@@ -276,32 +276,21 @@
             </NoRecordsContent>
 
             <PagerContent>
-                @if (!_loading && _table != null && ((_table.CurrentPage + 1) * _table.RowsPerPage >= _table.GetFilteredItemsCount()))
-                {
-                    <div class="fmc-end-of-stream-wrap" style="padding: 20px 0;">
-                        <div class="fmc-end-indicator">
-                            <div class="fmc-end-line"></div>
-                            <span class="fmc-end-text">END OF ACTIVITY</span>
-                            <div class="fmc-end-line"></div>
-                        </div>
-                    </div>
-                }
                 @{
-                    var pagerTotal = _table?.GetFilteredItemsCount() ?? _transactions.Count(FilterFunc1);
-                    var pagerSize = _table?.RowsPerPage ?? 10;
-                    var pagerPages = pagerSize <= 0 ? 1 : (int)Math.Ceiling((double)pagerTotal / pagerSize);
-                    var pagerCur = _table?.CurrentPage ?? 0;
+                    var pagerSize = _serverPageSize;
+                    var pagerPages = Math.Max(1, (int)Math.Ceiling(_totalCount / (double)pagerSize));
+                    var pagerCur = _serverPage - 1;
                     var isFirst = pagerCur <= 0;
                     var isLast = pagerCur >= pagerPages - 1;
                 }
                 <div class="fmc-page-hint" aria-live="polite">
-                    @if (pagerSize > 0 && (pagerCur + 1) * pagerSize < pagerTotal)
+                    @if (!isLast)
                     {
                         <span>More results on the next page</span>
                     }
                     else
                     {
-                        <span>End of activity — all @pagerTotal records shown</span>
+                        <span>End of activity — all @_totalCount records shown</span>
                     }
                 </div>
                 <div class="fmc-pager-root">
@@ -310,22 +299,22 @@
                         <div class="fmc-pager-options" role="group" aria-label="Rows per page">
                             @foreach (var ps in new[] { 10, 25, 50, 100 })
                             {
-                                <button type="button" aria-label="@($"{ps} rows per page")" aria-pressed="@(pagerSize == ps ? "true" : "false")" class="fmc-pager-opt @(pagerSize == ps ? "active" : "")" @onclick="@(() => { if (_table != null) _table.RowsPerPage = ps; })">@ps</button>
+                                <button type="button" aria-label="@($"{ps} rows per page")" aria-pressed="@(pagerSize == ps ? "true" : "false")" class="fmc-pager-opt @(pagerSize == ps ? "active" : "")" @onclick="@(() => ChangePageSizeAsync(ps))">@ps</button>
                             }
                         </div>
                     </div>
                     <div class="fmc-pager-nav" role="group" aria-label="Table pages">
-                        <button type="button" class="fmc-pager-btn" aria-label="First page" @onclick="@(() => { if (_table != null) _table.CurrentPage = 0; })" disabled="@isFirst" title="First page">
+                        <button type="button" class="fmc-pager-btn" aria-label="First page" @onclick="@(() => GoToPageAsync(1))" disabled="@isFirst" title="First page">
                             <MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" />
                         </button>
-                        <button type="button" class="fmc-pager-btn" aria-label="Previous page" @onclick="@(() => { if (_table != null) _table.CurrentPage--; })" disabled="@isFirst" title="Previous page">
+                        <button type="button" class="fmc-pager-btn" aria-label="Previous page" @onclick="@(() => GoToPageAsync(_serverPage - 1))" disabled="@isFirst" title="Previous page">
                             <MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" />
                         </button>
-                        <span class="fmc-pager-current" aria-live="polite">@(pagerCur + 1) of @pagerPages</span>
-                        <button type="button" class="fmc-pager-btn" aria-label="Next page" @onclick="@(() => { if (_table != null) _table.CurrentPage++; })" disabled="@isLast" title="Next page">
+                        <span class="fmc-pager-current" aria-live="polite">@(_serverPage) of @pagerPages</span>
+                        <button type="button" class="fmc-pager-btn" aria-label="Next page" @onclick="@(() => GoToPageAsync(_serverPage + 1))" disabled="@isLast" title="Next page">
                             <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
                         </button>
-                        <button type="button" class="fmc-pager-btn" aria-label="Last page" @onclick="@(() => { if (_table != null) _table.CurrentPage = pagerPages - 1; })" disabled="@isLast" title="Last page">
+                        <button type="button" class="fmc-pager-btn" aria-label="Last page" @onclick="@(() => GoToPageAsync(pagerPages))" disabled="@isLast" title="Last page">
                             <MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" />
                         </button>
                     </div>
@@ -372,13 +361,12 @@
                 }
                 else
                 {
-                    @* Compute pagination variables from filtered results *@
-                    var mobileItems = _transactions.Where(FilterFunc1).ToList();
-                    var totalItems = mobileItems.Count;
-                    var ps = _mobileTxPageSize == 0 ? totalItems : _mobileTxPageSize;
-                    var totalPages = ps == 0 ? 1 : ((totalItems - 1) / ps) + 1;
-                    if (_mobileTxPage >= totalPages) _mobileTxPage = 0;
-                    var pagedItems = mobileItems.Skip(_mobileTxPage * ps).Take(ps).ToList();
+                    @* Paging is server-side; _transactions is the current page. *@
+                    var mobileItems = _transactions;
+                    var totalItems = _totalCount;
+                    var ps = _serverPageSize;
+                    var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)ps));
+                    var pagedItems = mobileItems;
 
                     @if (totalItems > 0)
                     {
@@ -433,18 +421,8 @@
                             </div>
                         }
 
-                        @* ── End-of-stream marker when on the last page ── *@
-                        @if (totalItems > 0 && ps > 0 && (_mobileTxPage + 1) * ps >= totalItems)
-                        {
-                            <div class="d-flex align-center justify-center gap-3 my-4" style="opacity:0.5;">
-                                <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
-                                <MudText Typo="Typo.caption" Style="font-family:'Roboto Mono',monospace; font-size:0.75rem; font-weight:700; letter-spacing:0.1em;">END OF ACTIVITY</MudText>
-                                <div style="flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--mud-palette-divider), transparent); max-width:100px;"></div>
-                            </div>
-                        }
-
                         <div class="fmc-page-hint" aria-live="polite">
-                            @if (ps > 0 && (_mobileTxPage + 1) * ps < totalItems)
+                            @if (_serverPage < totalPages)
                             {
                                 <span>More results on the next page</span>
                             }
@@ -458,19 +436,18 @@
                             <div class="fmc-mobile-pager-row">
                                 <span class="fmc-mobile-pager-label">Rows per page:</span>
                                 <div class="fmc-mobile-pager-options" role="group" aria-label="Rows per page">
-                                    @foreach (var size in new[] { 10, 25, 50 })
+                                    @foreach (var size in new[] { 10, 25, 50, 100 })
                                     {
-                                        <button type="button" aria-label="@($"{size} rows per page")" aria-pressed="@(_mobileTxPageSize == size ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobileTxPageSize == size ? "active" : "")" @onclick="@(() => { _mobileTxPageSize = size; _mobileTxPage = 0; StateHasChanged(); })">@size</button>
+                                        <button type="button" aria-label="@($"{size} rows per page")" aria-pressed="@(ps == size ? "true" : "false")" class="fmc-mobile-pager-btn @(ps == size ? "active" : "")" @onclick="@(() => ChangePageSizeAsync(size))">@size</button>
                                     }
-                                    <button type="button" aria-label="Show all rows" aria-pressed="@(_mobileTxPageSize >= totalItems ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobileTxPageSize >= totalItems ? "active" : "")" @onclick="@(() => { _mobileTxPageSize = totalItems; _mobileTxPage = 0; StateHasChanged(); })">All</button>
                                 </div>
                             </div>
                             <div class="fmc-mobile-pager-nav" role="group" aria-label="Table pages">
-                                <button type="button" class="fmc-mobile-nav-btn" aria-label="First page" @onclick="@(() => { _mobileTxPage = 0; StateHasChanged(); })" disabled="@(_mobileTxPage == 0)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
-                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Previous page" @onclick="@(() => { if (_mobileTxPage > 0) { _mobileTxPage--; } StateHasChanged(); })" disabled="@(_mobileTxPage == 0)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
-                                <span class="fmc-mobile-pager-count" aria-live="polite">@(_mobileTxPage + 1) of @totalPages</span>
-                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Next page" @onclick="@(() => { if (_mobileTxPage < totalPages - 1) { _mobileTxPage++; } StateHasChanged(); })" disabled="@(_mobileTxPage >= totalPages - 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
-                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Last page" @onclick="@(() => { _mobileTxPage = totalPages - 1; StateHasChanged(); })" disabled="@(_mobileTxPage >= totalPages - 1)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="First page" @onclick="@(() => GoToPageAsync(1))" disabled="@(_serverPage <= 1)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Previous page" @onclick="@(() => GoToPageAsync(_serverPage - 1))" disabled="@(_serverPage <= 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
+                                <span class="fmc-mobile-pager-count" aria-live="polite">@_serverPage of @totalPages</span>
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Next page" @onclick="@(() => GoToPageAsync(_serverPage + 1))" disabled="@(_serverPage >= totalPages)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-mobile-nav-btn" aria-label="Last page" @onclick="@(() => GoToPageAsync(totalPages))" disabled="@(_serverPage >= totalPages)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
                             </div>
                         </div>
                     }
@@ -567,6 +544,10 @@
     private MudTable<TransactionDto> _table = default!;
     private List<TransactionDto> _transactions = new();
     private string _searchString = "";
+    private int _totalCount;
+    private int _serverPage = 1;
+    private int _serverPageSize = 50;
+    private CancellationTokenSource? _reloadCts;
 
     /* ── Dependency Injection ── */
     [Inject] private ApiFinanceService FinanceService { get; set; } = default!;
@@ -594,8 +575,6 @@
     private static List<UserDto>? _usersCache;
 
     /* ── Mobile pagination state ── */
-    private int _mobileTxPage = 0;
-    private int _mobileTxPageSize = 10;
 
     /* ── Lifecycle ── */
 
@@ -669,70 +648,39 @@
     /// Fetches recent transactions from the API, groups bulk allotments by batch,
     /// and applies the temporal filter.
     /// </summary>
-    private async Task LoadTransactions(CancellationToken ct = default)
+    /// <summary>
+    /// Loads one server-side page. With no filter the cheap default 50-row endpoint is used;
+    /// date, search and paging requests use the paged endpoint with server-side grouping.
+    /// </summary>
+    private async Task LoadTransactions(CancellationToken ct = default, bool resetPage = true)
     {
         try
         {
             _loading = true;
-            var raw = await FinanceService.GetRecentTransactionsAsync(50);
-            ct.ThrowIfCancellationRequested();
-            
-            // ── AGGREGATION LOGIC ──
-            // Group by BatchId (if present) or by matching timestamps for "Bulk Allotment" items.
-            // Each group is collapsed into a single summary row with summed Amount and a derived Status.
-            var processed = new List<TransactionDto>();
+            if (resetPage) _serverPage = 1;
 
-            var bulkGroups = raw
-                .Where(t => (t.BatchId.HasValue && t.BatchId != Guid.Empty) || t.Category.Equals("Bulk Allotment", StringComparison.OrdinalIgnoreCase))
-                .GroupBy(t => new { 
-                    BatchId = t.BatchId ?? Guid.Empty, 
-                    t.Date,
-                    IsBulk = t.Category.Equals("Bulk Allotment", StringComparison.OrdinalIgnoreCase)
-                });
-
-            var individuals = raw.Where(t => !t.BatchId.HasValue && !t.Category.Equals("Bulk Allotment", StringComparison.OrdinalIgnoreCase));
-
-            foreach (var group in bulkGroups)
+            var hasFilter = _startDate.HasValue || _endDate.HasValue || !string.IsNullOrWhiteSpace(_searchString);
+            PagedTransactionResultDto result;
+            if (!hasFilter && _serverPage == 1 && _serverPageSize == 50)
             {
-                var rep = group.OrderByDescending(x => x.ActionDate ?? x.Date).First();
-                var count = group.Count();
-                var allStatuses = group.Select(b => b.Status).Distinct().ToList();
-                var batchStatus = allStatuses.Count == 1
-                    ? allStatuses[0]
-                    : group.All(b => b.Status == "Approved") ? "Approved"
-                    : group.All(b => b.Status == "Rejected") ? "Rejected"
-                    : group.Any(b => b.Status == "Pending")  ? "Pending"
-                    : "Mixed";
-
-                processed.Add(new TransactionDto
-                {
-                    Id             = rep.Id,
-                    BatchId        = rep.BatchId,
-                    Date           = group.Key.Date,
-                    Amount         = group.Sum(x => x.Amount),
-                    Category       = "Bulk Allotment",
-                    Subscriber     = count == 1 && string.IsNullOrEmpty(rep.Subscriber) == false
-                                        ? $"{rep.Subscriber} (Bulk)"
-                                        : $"{count} Cardholders (Bulk)",
-                    Label          = rep.Label,
-                    MakerName      = rep.MakerName,
-                    MakerId        = rep.MakerId,
-                    ApproverName   = rep.ApproverName,
-                    Status         = batchStatus,
-                    OrganizationId = rep.OrganizationId,
-                    AccountNumber  = "BATCH_SUMMARY",
-                    SubTransactions = group.ToList(),
-                    ActionDate     = rep.ActionDate,
-                    RejectionReason = rep.RejectionReason
-                });
+                var items = await FinanceService.GetRecentTransactionsAsync(50);
+                ct.ThrowIfCancellationRequested();
+                result = new PagedTransactionResultDto { Items = items, TotalCount = items.Count, Page = 1, PageSize = 50 };
+            }
+            else
+            {
+                result = await FinanceService.GetRecentTransactionsPagedAsync(
+                    _startDate, _endDate, _searchString, _serverPage, _serverPageSize);
+                ct.ThrowIfCancellationRequested();
             }
 
-            processed.AddRange(individuals);
-            _transactions = processed.OrderByDescending(t => t.ActionDate ?? t.Date).ToList();
-            
-            ApplyTemporalFilter();
+            _transactions = result.Items;
+            _totalCount = result.TotalCount;
+            _serverPage = result.Page;
+            _serverPageSize = Math.Max(1, result.PageSize);
+            if (_table != null) _table.RowsPerPage = _serverPageSize;
         }
-        catch (OperationCanceledException) { /* navigation / dispose */ }
+        catch (OperationCanceledException) { /* superseded or navigation / dispose */ }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
             Navigation.NavigateTo("/login");
@@ -747,6 +695,26 @@
         }
     }
 
+    /// <summary>Cancels any in-flight load and reloads for the current filters.</summary>
+    private async Task ReloadAsync(bool resetPage = true)
+    {
+        _reloadCts?.Cancel();
+        _reloadCts = new CancellationTokenSource();
+        await LoadTransactions(_reloadCts.Token, resetPage);
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _serverPage = Math.Max(1, page);
+        await ReloadAsync(resetPage: false);
+    }
+
+    private async Task ChangePageSizeAsync(int size)
+    {
+        _serverPageSize = Math.Max(1, size);
+        await ReloadAsync(resetPage: true);
+    }
+
     /* ── Date Filtering ── */
 
     private string _activeDateRange = "all";
@@ -757,10 +725,9 @@
     /// <summary>
     /// Sets a quick date range (Today, 7D, 30D, 1Y, All) and re-applies the filter.
     /// </summary>
-    private void SetQuickDate(string range)
+    private async Task SetQuickDate(string range)
     {
         _activeDateRange = range;
-        _mobileTxPage = 0;
         var today = DateTime.Today;
         
         switch (range)
@@ -786,41 +753,45 @@
                 _endDate = null;
                 break;
         }
-        ApplyTemporalFilter();
+        await ApplyTemporalFilter();
     }
 
     /// <summary>
     /// Updates the start or end date from the date inputs.
     /// </summary>
-    private void UpdateDate(ChangeEventArgs e, bool isStart)
+    private async Task UpdateDate(ChangeEventArgs e, bool isStart)
     {
         if (DateTime.TryParse(e.Value?.ToString(), out var dt))
         {
             if (isStart) _startDate = dt;
             else _endDate = dt.AddDays(1).AddTicks(-1);
             _activeDateRange = "custom";
-            _mobileTxPage = 0;
-            ApplyTemporalFilter();
+                await ApplyTemporalFilter();
         }
     }
 
     /* ── Search ── */
 
-    private void OnSearchChanged(ChangeEventArgs e)
+    private async Task OnSearchChanged(ChangeEventArgs e)
     {
         _searchString = e.Value?.ToString() ?? "";
-        _mobileTxPage = 0;
-        StateHasChanged(); // re-evaluate the MudTable filter on this keystroke
+        await ApplyTemporalFilter();
     }
 
     /* ── Filtering ── */
 
-    /// <summary>
-    /// Placeholder — currently all data is loaded client-side.
-    /// In production this would trigger an API call with date parameters.
-    /// </summary>
-    private void ApplyTemporalFilter()
+    /// <summary>Debounced server refetch for date and search changes.</summary>
+    private async Task ApplyTemporalFilter()
     {
+        _reloadCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _reloadCts = cts;
+        try
+        {
+            await Task.Delay(200, cts.Token);
+            await LoadTransactions(cts.Token, resetPage: true);
+        }
+        catch (OperationCanceledException) { /* superseded by a newer filter */ }
     }
 
     /// <summary>
@@ -829,13 +800,8 @@
     /// </summary>
     private bool FilterFunc1(TransactionDto? transaction) 
     {
-        if (transaction == null) return false;
-        
-        var effectiveDate = transaction.ActionDate ?? transaction.Date;
-        if (_startDate.HasValue && effectiveDate < _startDate.Value) return false;
-        if (_endDate.HasValue && effectiveDate > _endDate.Value) return false;
-
-        return FilterFunc(transaction, _searchString);
+        // Date range and search are applied server-side before paging.
+        return transaction != null;
     }
 
     /// <summary>

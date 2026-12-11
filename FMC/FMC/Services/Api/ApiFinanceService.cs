@@ -30,6 +30,24 @@ public class ApiFinanceService
         return await _httpClient.GetFromJsonAsync<List<TransactionDto>>($"api/transactions/recent?count={count}") ?? new();
     }
 
+    /// <summary>Fetches one server-filtered page of ledger rows.</summary>
+    public async Task<PagedTransactionResultDto> GetRecentTransactionsPagedAsync(
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        string? search = null,
+        int page = 1,
+        int pageSize = 50)
+    {
+        var query = new List<string> { "count=50" };
+        if (fromDate.HasValue) query.Add($"fromDate={fromDate.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}");
+        if (toDate.HasValue) query.Add($"toDate={toDate.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}");
+        if (!string.IsNullOrWhiteSpace(search)) query.Add($"search={Uri.EscapeDataString(search)}");
+        query.Add($"page={page}");
+        query.Add($"pageSize={pageSize}");
+        return await _httpClient.GetFromJsonAsync<PagedTransactionResultDto>(
+            $"api/transactions/recent-paged?{string.Join("&", query)}") ?? new();
+    }
+
     public async Task<List<AccountDto>> GetAccountsAsync()
     {
         return await _httpClient.GetFromJsonAsync<List<AccountDto>>("api/accounts") ?? new();

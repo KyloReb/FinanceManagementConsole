@@ -22,7 +22,21 @@ public class TransactionsController : ControllerBase
     [HttpGet("recent")]
     public async Task<ActionResult<List<TransactionDto>>> GetRecent([FromQuery] int count = 10)
     {
-        return await _mediator.Send(new GetRecentTransactionsQuery(count));
+        var result = await _mediator.Send(new GetRecentTransactionsQuery(count));
+        return result.Items;
+    }
+
+    /// <summary>Server-filtered, paged transaction rows for the ledger table.</summary>
+    [HttpGet("recent-paged")]
+    public async Task<ActionResult<PagedTransactionResultDto>> GetRecentPaged(
+        [FromQuery] int count = 50,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50)
+    {
+        return await _mediator.Send(new GetRecentTransactionsQuery(count, fromDate, toDate, search, page, pageSize));
     }
 
     [HttpGet("expenses/monthly")]

@@ -1,4 +1,5 @@
 using FMC.Application.Interfaces;
+using FMC.Application.Transactions;
 using FMC.Application.Transactions.Queries;
 using FMC.Domain.Entities;
 using FMC.Infrastructure.Data;
@@ -9,6 +10,39 @@ namespace FMC.Tests.Unit;
 
 public class GetRecentTransactionsQueryHandlerTests
 {
+    private const string Scope = "t:test-tenant|o:none";
+
+    private static ICurrentUserService CurrentUser() => MockCurrentUser("test-tenant", null, false);
+
+    private static ICurrentUserService MockCurrentUser(string? tenant, Guid? org, bool superAdmin)
+    {
+        var current = new Mock<ICurrentUserService>();
+        current.SetupGet(u => u.TenantId).Returns(tenant);
+        current.SetupGet(u => u.OrganizationId).Returns(org);
+        current.SetupGet(u => u.IsSuperAdmin).Returns(superAdmin);
+        current.SetupGet(u => u.IsSuperAdminApprover).Returns(false);
+        return current.Object;
+    }
+
+    [Fact]
+    public async Task CacheKey_IncludesTenantScope()
+    {
+        using var db = TestDb.CreateContext();
+        var cache = new Mock<ICacheService>(MockBehavior.Loose);
+        cache.Setup(c => c.GetAsync<PagedTransactionResultDto>(It.IsAny<string>()))
+            .ReturnsAsync((PagedTransactionResultDto?)null);
+        cache.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<PagedTransactionResultDto>(), It.IsAny<TimeSpan?>()))
+            .Returns(Task.CompletedTask);
+
+        await new GetRecentTransactionsQueryHandler(db, cache.Object, MockCurrentUser("tenant-a", null, false))
+            .Handle(new GetRecentTransactionsQuery(50), CancellationToken.None);
+        await new GetRecentTransactionsQueryHandler(db, cache.Object, MockCurrentUser("tenant-b", null, false))
+            .Handle(new GetRecentTransactionsQuery(50), CancellationToken.None);
+
+        cache.Verify(c => c.GetAsync<PagedTransactionResultDto>(RecentTransactionCache.BuildKey(50, "t:tenant-a|o:none")), Times.Once);
+        cache.Verify(c => c.GetAsync<PagedTransactionResultDto>(RecentTransactionCache.BuildKey(50, "t:tenant-b|o:none")), Times.Once);
+    }
+
     [Fact]
     public async Task Handle_CacheHit_ReturnsCachedListWithoutQueryingDatabase()
     {
@@ -17,23 +51,24 @@ public class GetRecentTransactionsQueryHandlerTests
             new() { Id = Guid.NewGuid(), Amount = 123.45m, Status = "Successful" }
         };
 
+        var paged = new PagedTransactionResultDto { Items = cached, TotalCount = cached.Count, Page = 1, PageSize = 50 };
         var cache = new Mock<ICacheService>(MockBehavior.Strict);
-        cache.Setup(c => c.GetAsync<List<TransactionDto>>("RecentTransactions_50")).ReturnsAsync(cached);
+        cache.Setup(c => c.GetAsync<PagedTransactionResultDto>(RecentTransactionCache.BuildKey(50, "all"))).ReturnsAsync(paged);
 
         var db = new Mock<IApplicationDbContext>(MockBehavior.Strict);
 
-        var handler = new GetRecentTransactionsQueryHandler(db.Object, cache.Object);
+        var handler = new GetRecentTransactionsQueryHandler(db.Object, cache.Object, MockCurrentUser("test-tenant", null, true));
 
         var result = await handler.Handle(new GetRecentTransactionsQuery(50), CancellationToken.None);
 
-        Assert.Same(cached, result);
+        Assert.Same(cached, result.Items);
         db.VerifyGet(c => c.Transactions, Times.Never);
         db.VerifyGet(c => c.Organizations, Times.Never);
         db.VerifyGet(c => c.Users, Times.Never);
         db.VerifyGet(c => c.Cardholders, Times.Never);
         db.VerifyNoOtherCalls();
         cache.Verify(
-            c => c.SetAsync(It.IsAny<string>(), It.IsAny<List<TransactionDto>>(), It.IsAny<TimeSpan?>()),
+            c => c.SetAsync(It.IsAny<string>(), It.IsAny<PagedTransactionResultDto>(), It.IsAny<TimeSpan?>()),
             Times.Never);
     }
 
@@ -109,20 +144,22 @@ public class GetRecentTransactionsQueryHandlerTests
         var excluded = seeded.Select(t => t.Id).Except(expected).ToHashSet();
 
         var cache = new Mock<ICacheService>(MockBehavior.Strict);
-        cache.Setup(c => c.GetAsync<List<TransactionDto>>("RecentTransactions_50"))
-            .ReturnsAsync((List<TransactionDto>?)null);
-        cache.Setup(c => c.SetAsync("RecentTransactions_50", It.IsAny<List<TransactionDto>>(), It.IsAny<TimeSpan?>()))
+        cache.Setup(c => c.GetAsync<PagedTransactionResultDto>(RecentTransactionCache.BuildKey(50, Scope)))
+            .ReturnsAsync((PagedTransactionResultDto?)null);
+        cache.Setup(c => c.SetAsync(RecentTransactionCache.BuildKey(50, Scope), It.IsAny<PagedTransactionResultDto>(), It.IsAny<TimeSpan?>()))
             .Returns(Task.CompletedTask);
 
-        var handler = new GetRecentTransactionsQueryHandler(db, cache.Object);
+        var handler = new GetRecentTransactionsQueryHandler(db, cache.Object, CurrentUser());
 
         var result = await handler.Handle(new GetRecentTransactionsQuery(50), CancellationToken.None);
+        var items = result.Items;
 
-        Assert.Equal(50, result.Count);
-        Assert.Equal(expected, result.Select(d => d.Id));
-        Assert.DoesNotContain(result, d => excluded.Contains(d.Id));
+        Assert.Equal(60, result.TotalCount);
+        Assert.Equal(50, items.Count);
+        Assert.Equal(expected, items.Select(d => d.Id));
+        Assert.DoesNotContain(items, d => excluded.Contains(d.Id));
 
-        foreach (var dto in result)
+        foreach (var dto in items)
         {
             var source = seeded.Single(t => t.Id == dto.Id);
             switch (source.TenantId)
@@ -149,15 +186,15 @@ public class GetRecentTransactionsQueryHandlerTests
             Assert.Equal(string.IsNullOrWhiteSpace(source.Status) ? "Successful" : source.Status, dto.Status);
         }
 
-        Assert.Contains(result, d => d.Subscriber == "Acme Corp");
-        Assert.Contains(result, d => d.Subscriber == "Card Holder");
-        Assert.Contains(result, d => d.Subscriber == "System Node");
+        Assert.Contains(items, d => d.Subscriber == "Acme Corp");
+        Assert.Contains(items, d => d.Subscriber == "Card Holder");
+        Assert.Contains(items, d => d.Subscriber == "System Node");
 
-        cache.Verify(c => c.GetAsync<List<TransactionDto>>("RecentTransactions_50"), Times.Once);
+        cache.Verify(c => c.GetAsync<PagedTransactionResultDto>(RecentTransactionCache.BuildKey(50, Scope)), Times.Once);
         cache.Verify(
             c => c.SetAsync(
-                "RecentTransactions_50",
-                It.IsAny<List<TransactionDto>>(),
+                RecentTransactionCache.BuildKey(50, Scope),
+                It.IsAny<PagedTransactionResultDto>(),
                 It.Is<TimeSpan?>(ttl => ttl == TimeSpan.FromMinutes(2))),
             Times.Once);
         cache.VerifyNoOtherCalls();

@@ -2,6 +2,7 @@
 @using MudBlazor.Services
 @using FMC.Shared.DTOs.Admin
 @using FMC.Services.Api
+@using FMC.Components.Shared
 @implements IAsyncDisposable
 @implements IBrowserViewportObserver
 @inject ISnackbar Snackbar
@@ -489,6 +490,10 @@
                                     <span class="fmc-related-action">@related.Action</span>
                                     <span style="font-size:0.7rem;">@related.CreatedAt.ToLocalTime().ToString("MMM dd HH:mm")</span>
                                 </div>
+                                @foreach (var diff in BulkAuditGrouper.DiffLines(related))
+                                {
+                                    <div class="fmc-related-diff"><span>@diff.Label</span><span class="mono">@diff.Before</span><span>→</span><span class="mono">@diff.After</span></div>
+                                }
                             }
                         </div>
                     }
@@ -583,16 +588,7 @@
         TryGetBatchData(out var data) && data?.Items != null ? data.Items.Count : 0;
 
     /// <summary>Reads a metadata field from the structured Details JSON.</summary>
-    private string? BulkField(string name)
-    {
-        if (string.IsNullOrWhiteSpace(Log?.Details) || !Log.Details.TrimStart().StartsWith("{")) return null;
-        try
-        {
-            using var doc = System.Text.Json.JsonDocument.Parse(Log.Details);
-            return doc.RootElement.TryGetProperty(name, out var value) ? value.ToString() : null;
-        }
-        catch (System.Text.Json.JsonException) { return null; }
-    }
+    private string? BulkField(string name) => BulkAuditGrouper.GetField(Log?.Details, name);
 
     private async Task LoadRelatedChanges()
     {

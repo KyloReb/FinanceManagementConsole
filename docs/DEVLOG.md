@@ -715,3 +715,112 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - remove duplicate scoped pill styles from Transactions
   - add a bUnit regression test for desktop search filtering
   ```
+
+## 2026-12-11 — Task 29: refresh /transactions after bulk upload and single add
+
+- **Files changed:** `FMC.Application/Transactions/RecentTransactionCache.cs` (new), `FMC.Application/Transactions/Queries/GetRecentTransactionsQueryHandler.cs`, `FMC.Application/Transactions/Commands/SubmitBulkTransactionCommandHandler.cs`, `FMC.Application/Transactions/Commands/AddTransactionCommandHandler.cs`, `FMC.Infrastructure/Services/OrganizationService.cs`, `FMC.Tests.Unit/SubmitBulkTransactionCommandHandlerTests.cs` (new), `FMC.Tests.Unit/AddTransactionCommandHandlerTests.cs` (new), `FMC.Tests.Unit/OrganizationServiceApprovalTests.cs`, `CODE_MAP.md` §3, `docs/DEVLOG.md`. No page, dialog or card changed; CODE_MAP §6 inventory needs no update — only the §3 caching description was corrected.
+- **Details:** the 2-minute `RecentTransactions_{count}` cache written by `GetRecentTransactionsQueryHandler` was never evicted by transaction writers, so a batch showed up in Audit Trail and Pending Requests but not on /transactions. Added `RecentTransactionCache` in FMC.Application as the single source of truth for the `RecentTransactions_*` prefix, `BuildKey(count)` and an `InvalidateAsync(this ICacheService)` extension backed by `RemoveByPrefixAsync`. The query now builds its key from the helper. `SubmitBulkTransactionCommandHandler` injects `ICacheService` and invalidates immediately after `SaveChangesAsync` in the `submitted > 0` branch; `AddTransactionCommandHandler` does the same after its `SaveChangesAsync`. Both wrap eviction in try/catch + warning log so a cache outage cannot fail a committed write. `OrganizationService.ClearTransactionCacheAsync` now uses the same prefix helper instead of the hard-coded `{5,8,10,50,100,200}` exact-key loop, so future counts are covered automatically. Added unit tests: invalidation on successful bulk submit and single add, no invalidation on blocked or duplicate batches, and cache-failure resilience for both handlers; updated the existing approval test to assert prefix eviction.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 40 unit (up from 34, including 6 new) / 13 component / 12 API / 2 integration, all passed; `git diff --check` clean apart from the repo's pre-existing LF→CRLF warnings. No `impeccable detect` run — this change has no UI surface.
+- **Decisions/open items:** blocked and duplicate-batch paths return before `SaveChangesAsync` and intentionally do not invalidate, because no transaction was written. Prefix eviction supersedes the fixed count list. Not fixed (separate review): the `RecentTransactions_*` key is not tenant-scoped even though the query is tenant-filtered — possible cross-tenant leak. Also out of scope: there is no UI refresh control, so an already-open /transactions tab stays stale until navigation/reload. The configured API at `172.31.0.152:7027` is unreachable here, so the end-to-end confirmation is pending: re-upload a batch and reload /transactions. Two earlier confirmations also remain open: reload /admin/audit as CEO/Maker/Approver, and type in Transactions search with the sidebar open. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(transactions): invalidate recent cache after new writes
+
+  - share RecentTransactions_* key helper across query and writers
+  - evict cache after bulk submit and single transaction add
+  - switch org cache clear to prefix eviction
+  - add regression tests for success, blocked and duplicate paths
+  ```
+
+## 2026-12-11 — Task 30: Transactions layout and scroll fixes
+
+- **Files changed:** `FMC/FMC/Components/Pages/Transactions.razor`, `FMC/FMC/Components/Pages/Transactions.razor.css`, `FMC/FMC/wwwroot/css/pending-requests.css`, `FMC.Tests.Component/TransactionsTests.cs`, `CODE_MAP.md` §6, `docs/DEVLOG.md`. No dialog changed; only the Transactions inventory entry needed updating.
+- **Details:** three defects from the supplied screenshots. (1) The page rendered two end-of-activity messages — a decorative `END OF ACTIVITY` divider in `PagerContent` (desktop) and an inline divider in the phone card list — in addition to the shared `.fmc-page-hint` row. Removed both decorative markers and their now-unused CSS; the single `.fmc-page-hint` ("More results on the next page" / "End of activity — all N records shown") remains as the accessible status row. (2) The desktop `MudTable` used `FixedHeader="true" Height="auto"`, which turned `.mud-table-container` into a tall `overflow-y:auto` box: with only two rows it still showed a vertical scrollbar and a large empty area below the last row. Removed both parameters and pinned `.mud-table-container`/`.fmc-table-scroll` to content height, so the table grows with its rows and the page scrolls; the column header scrolls away with the page as requested. (3) The shared `.fmc-search-pill` uses `flex:1 1 240px`; below 768px `.fmc-toolbar-controls` becomes a column, so that 240px basis became the pill's height (the tall oval in screenshot 2). Reset it to `flex:0 0 auto` with an explicit 48px height in that breakpoint. Also replaced the viewport-capped (769–1280px) ledger toolbar wrap rule with wrapping on available width for all ≥769px: date tabs, date inputs, search and exports now stop overlapping "RECENT ACTIVITY" when the navigation drawer is open, and the custom-date box no longer shrinks. The "Transaction History" title now uses a fluid `clamp()` with `white-space:nowrap` from ≤768px (and a smaller clamp at ≤600px) so it stays on one line. Added a bUnit regression asserting only one end-of-activity message renders.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 40 unit / 14 component (up from 13, new `EndOfActivity_AppearsOnlyOnceInThePagerHint`) / 12 API / 2 integration, all passed; `git diff --check` clean apart from the repo's pre-existing LF→CRLF warnings; `impeccable context` once and `impeccable detect --json --changed` once after edits → `[]`. The configured API at `172.31.0.152:7027` is unreachable here, so the final render needs the user's visual confirmation.
+- **Decisions/open items:** kept the single pager hint for accessibility; chose to let the table header scroll away with the page rather than keep a sticky inner-scrolled table. Toolbar changes are scoped to `.fmc-ledger-root`, so Pending Requests keeps its own single-row toolbar. Live visual checks remain open at sidebar-open wide/mid widths and ~640/~375px in light and dark; the API at `172.31.0.152:7027` is unreachable here. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(transactions): repair ledger toolbar and table layout
+
+  - drop duplicate end-of-activity dividers and inner table scroll
+  - wrap filters by available width with the drawer open
+  - restore a normal search pill and one-line title on small screens
+  - add a bUnit regression for the single pager hint
+  ```
+
+## 2026-12-11 — Task 31: Audit Trail batch changes and bulk upload details
+
+- **Files changed:** `FMC.Application/Transactions/Commands/SubmitBulkTransactionCommandHandler.cs`, `FMC.Tests.Unit/SubmitBulkTransactionCommandHandlerTests.cs`, `FMC/FMC/Components/Shared/BulkAuditGrouper.cs`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor` + `.razor.css`, `FMC/FMC/Components/Pages/Admin/Dialogs/AuditDetailDialog.razor` + `.razor.css`, `FMC.Tests.Component/BulkAuditGrouperTests.cs` (new), `FMC.Tests.Component/AuditExplorerTests.cs`, `FMC.Tests.Component/AuditDetailDialogTests.cs` (new), `CODE_MAP.md` §6, `docs/DEVLOG.md`. No page route or dialog inventory changed — only the Audit Explorer / AuditDetailDialog / grouper descriptions.
+- **Details:** the `FMC_Bulk_Upload_Template.xlsx` row with "0 events / +₱0.00" came from `BulkAuditGrouper` storing `BULK_FILE_UPLOADED` in `group.Upload` rather than `Events`; with no row edits the group had zero events and zero magnitude, and `AuditExplorer` still emitted it as a standalone row. Removed standalone group rows from the desktop table and phone list entirely. `BATCH_SUBMITTED` now carries `UploadCorrelationId` in its details JSON (the command already had it), so the batch row can find its related bulk events; the chevron and expanded timeline (with FROM → TO diff lines) now live on the Batch Submitted row, and appear only when at least one row edit exists. Upload-only batches have no group row and no dropdown. Added a shared `BulkAuditGrouper.GetField` reader that is case-insensitive and tolerates the `Recorded: … | {json}` prefix on financial details; `GetCorrelation`, `GetRowSnapshots` and `AuditDetailDialog.BulkField` now use it. This fixes the bulk file section showing Password protected = "No", blank Rows (valid/total), "—" SHA-256 and an empty correlation ID, and makes "View related changes" find the related events (now listed with dates and diff lines). Exports still include the related bulk events.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 41 unit (new correlation-id assertion) / 20 component (up from 14: new grouper, audit-explorer and dialog tests) / 12 API / 2 integration, all passed; `git diff --check` clean apart from pre-existing LF→CRLF warnings; `impeccable detect --json --changed` once → only pre-existing warnings/advisories in `AuditExplorer.razor.css` (gradient text, radius/color drift), none on lines changed here. The configured API at `172.31.0.152:7027` is unreachable here, so live confirmation is pending.
+- **Decisions/open items:** bulk events are intentionally hidden as standalone rows on Audit Trail; they remain visible in Bulk Upload Manager's Upload History and in Audit Trail exports. The dropdown requires at least one `BULK_ROW_*` event. Adding `UploadCorrelationId` to `BATCH_SUBMITTED` details is additive and does not change the displayed batch breakdown. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(audit): attach batch changes to the batch row
+
+  - drop the empty bulk upload group row from Audit Trail
+  - expand related row edits under Batch Submitted
+  - correlate bulk events with the batch submission
+  - fix bulk metadata and related changes in the detail dialog
+  ```
+
+## 2026-12-11 — Task 32: shared upload history and Audit Trail toolbar parity
+
+- **Files changed:** `FMC/FMC/Components/Shared/UploadHistoryPanel.razor` + `.razor.css` (new), `FMC/FMC/Components/Pages/Admin/BulkUploadManager.razor`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor` + `.razor.css`, `FMC.Tests.Component/UploadHistoryPanelTests.cs` (new), `FMC.Tests.Component/AuditExplorerTests.cs`, `CODE_MAP.md` §6, `docs/DEVLOG.md`. No dialog changed.
+- **Details:** the UPLOADS filter showed no rows because bulk events no longer have standalone audit rows. Extracted the Bulk Upload Manager's grouped, paged, expandable Upload History into a shared `UploadHistoryPanel` component (parent owns date/search toolbar; component owns grouping, paging, expansion and FROM → TO diffs), and wired it into both surfaces. In Audit Trail, selecting UPLOADS now swaps only the table body for the shared panel; other categories keep the normal audit table. Rebuilt Audit Trail's inner "Recent activity" header with the exact Transactions `.fmc-toolbar` composition (icon + RECENT ACTIVITY + subtitle, category pills, quick dates, custom dates, search pill, export icon buttons) and removed the old scoped header/date/export overrides so the shared tokenized styles apply. Export buttons use plain buttons with `MudIcon` to stay prerender-safe. Answered the 4-row question: /transactions requests `recent?count=50`, then collapses every batch (`BatchId + Date`) into one summary row, so a 24-row upload renders as one row; there is no hardcoded test data in the page and the default date range is "all".
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 41 unit / 22 component (up from 20: new panel grouping test and UPLOADS-filter test) / 12 API / 2 integration, all passed; prerender-safety test still passes; `git diff --check` clean apart from the repo's pre-existing LF→CRLF warnings; `impeccable detect --json --changed` once → only pre-existing warnings/advisories in `AuditExplorer.razor.css` (gradient text, radius/color drift), none on the new shared panel or lines changed here.
+- **Decisions/open items:** the shared panel is a list (not a MudTable), so the UPLOADS view has its own pager and the audit table/pager is skipped in that mode; the Audit Trail toolbar keeps the category pills in addition to Transactions' controls. Changing the 50-row fetch or batch collapsing was not requested and remains open. The API at `172.31.0.152:7027` is unreachable here, so live confirmation is pending. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(audit): share upload history and align the toolbar
+
+  - extract the grouped upload history into a shared panel
+  - show it under the Audit Trail UPLOADS filter
+  - align the recent-activity toolbar with Transactions
+  - add panel and uploads-filter regression tests
+  ```
+
+## 2026-12-11 — Task 33: scale-ready ledger paging and tenant-scoped cache
+
+- **Files changed:** `FMC.Shared/DTOs/PagedTransactionResultDto.cs` (new), `FMC.Shared/DTOs/Admin/AuditLogQueryDto.cs`, `FMC.Application/Transactions/RecentTransactionCache.cs`, `FMC.Application/Transactions/Queries/GetRecentTransactionsQuery.cs` + handler, `FMC.Infrastructure/Services/AuditService.cs`, `FMC.Api/Controllers/TransactionsController.cs`, `FMC/FMC/Services/Api/ApiFinanceService.cs`, `FMC/FMC/Components/Pages/Transactions.razor`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor`, `FMC.Tests.Unit/GetRecentTransactionsQueryHandlerTests.cs`, `FMC.Tests.Component/TransactionsTests.cs`, `FMC.Tests.Component/AuditExplorerTests.cs`, `CODE_MAP.md` §3/§6, `docs/DEVLOG.md`.
+- **Details:** the default /transactions load still calls `recent?count=50` (cheap), while date pills, search and paging now call a new `recent-paged` endpoint. The query handler applies date/search before ordering, groups batches by `BatchId + Date` on the server (so a batch is never split across pages and its `SubTransactions` breakdown still opens in `PendingDetailDialog`), and returns `TotalCount` with each page. Audit Trail gained server-side `Search` and real server paging for both desktop and phone; both pages show their existing skeletons during any fetch and debounce/cancel superseded search requests. The `RecentTransactions_*` cache key is now tenant/org-scoped (`BuildKey(count, scope)`, superadmins `all`) with a defence-in-depth check that refuses cached rows outside the caller's scope. Prefix invalidation from Task 29 still clears every scope.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 42 unit (up from 41), 24 component (up from 22), 12 API, 2 integration; new regressions cover tenant-scoped keys, server date/search requests and paged responses; `git diff --check` clean apart from pre-existing LF→CRLF warnings; `impeccable detect --json --changed` once → only pre-existing warning/advisories in `AuditExplorer.razor.css` (gradient text, radius/color drift). DB review: 462 transactions (Apr–Dec 2026), none on Dec 11, top 50 all Dec 10 collapsing to 4 summaries — confirming the earlier diagnosis.
+- **Decisions/open items:** both sides of the seed `Concat` now assign every `SummarySeed` property (`SingleId = null` on the batch side), which fixes EF Core's relational set-operation translation error on SQL Server; verified with a temporary SQL Server smoke test that was removed afterwards. Filtered requests return all rows in scope via paging rather than one huge payload; batch summaries are preserved server-side; no computed-column index on `COALESCE(ActionDate, Date)` yet (follow-up when data grows). API at `172.31.0.152:7027` unreachable here; live verification remains with the user. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(ledger): page and search transactions server-side
+
+  - add paged recent-transactions query with server-side batch grouping
+  - wire date, search and paging on both ledger pages
+  - scope the recent-transactions cache by tenant
+  - add regression tests for paging, search and cache isolation
+  ```
+
+## 2026-12-11 — Task 34: Audit Trail date filters share the header row
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor`, `AuditExplorer.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** with the navigation drawer open the Audit Trail toolbar stacked the quick-date pills and START/END DATE inputs on a second row under the "RECENT ACTIVITY" heading. Moved those date filters into a `.fmc-toolbar-primary` group beside the heading; category pills, search pill and exports remain in `.fmc-toolbar-controls` and wrap as needed. At ≤768px the primary group stacks like the rest of the toolbar.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 42 unit / 24 component / 12 API / 2 integration, all passed; `git diff --check` clean apart from pre-existing LF→CRLF warnings; `impeccable detect --json --changed` once → only pre-existing `AuditExplorer.razor.css` findings. Live visual confirmation remains with the user (API unreachable here).
+- **Decisions/open items:** no filter behaviour changed — only layout. No commit or push was made.
+- **Commit message:**
+  ```
+  style(audit): align date filters with the recent-activity header
+
+  - place quick dates and custom dates beside RECENT ACTIVITY
+  - keep category, search and export controls on a wrapping row
+  ```
+
+## 2026-12-11 — Task 35: width-aware Audit Trail filter layout
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor`, `AuditExplorer.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** flattened the recent-activity toolbar into a grid inside a container-query wrapper. With the drawer closed (wide container) category pills come before the ALL date filter; quick dates, START/END DATE inputs and the Excel/PDF buttons all share the heading row, leaving only the search pill on the second row. With the drawer open (narrower container) row 1 is heading + category pills (before the ALL date filter) + quick date pills + Excel/PDF buttons, while row 2 holds the START/END DATE inputs followed by the search pill. At ≤768px the toolbar stacks. No filter behaviour changed.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 42 unit / 24 component / 12 API / 2 integration, all passed; `git diff --check` clean apart from pre-existing LF→CRLF warnings; `impeccable detect --json --changed` once → only pre-existing `AuditExplorer.razor.css` findings. Live visual confirmation remains with the user.
+- **Decisions/open items:** layout driven by the toolbar's real width rather than a viewport breakpoint, so the drawer state is handled without JS. No commit or push was made.
+- **Commit message:**
+  ```
+  style(audit): reflow filters by available toolbar width
+
+  - align categories with the date filters when the drawer is closed
+  - move exports after the date inputs and leave search on its own row
+  - keep the drawer-open layout wrapping cleanly
+  ```

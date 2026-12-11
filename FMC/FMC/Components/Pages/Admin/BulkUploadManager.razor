@@ -4,7 +4,6 @@
 @using FMC.Services.Api
 @using FMC.Shared.Utils
 @using FMC.Components.Shared
-@using UploadGroup = FMC.Components.Shared.BulkAuditGroup
 @using System.Text.Json
 @attribute [Authorize(Roles = Roles.Maker + "," + Roles.SuperAdmin + "," + Roles.SuperAdminApprover)]
 @inject BulkUploadStateService StateService
@@ -315,13 +314,6 @@
 
     @* ── UPLOAD HISTORY WITH FILTERS AND GROUPED CHANGES ── *@
     <section class="fmc-upload-history mt-6" aria-label="Upload history">
-        <div class="fmc-history-head">
-            <div>
-                <MudText Typo="Typo.h6" Class="fmc-upload-history-title">Upload History</MudText>
-                <MudText Typo="Typo.caption" Class="mud-text-secondary">File metadata and audit events, grouped by upload</MudText>
-            </div>
-        </div>
-
         <div class="fmc-history-toolbar">
             <div class="fmc-date-group" role="group" aria-label="Quick date range">
                 @foreach (var range in new[] { ("all", "ALL"), ("7d", "7D"), ("1m", "1M"), ("3m", "3M"), ("1y", "1Y") })
@@ -353,100 +345,14 @@
                 <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
                 <input type="text" class="fmc-search-pill-input" aria-label="Search upload history"
                        placeholder="Search file, event, uploader or change..." value="@_historySearch"
-                       @oninput="@(e => { _historySearch = e.Value?.ToString() ?? ""; _historyPage = 0; StateHasChanged(); })" />
+                       @oninput="@(e => { _historySearch = e.Value?.ToString() ?? ""; StateHasChanged(); })" />
             </div>
         </div>
 
-        @if (_uploadHistory == null)
-        {
-            <MudText Typo="Typo.caption" Class="ma-4">Loading upload history…</MudText>
-        }
-        else if (!HistoryGroups.Any())
-        {
-            <div class="fmc-table-empty">
-                <div class="fmc-empty-icon-wrap"><MudIcon Icon="@Icons.Material.Filled.History" /></div>
-                <MudText Typo="Typo.subtitle1" Class="fmc-empty-title">@(_uploadHistory.Any() ? "No uploads match these filters" : "No uploads recorded yet")</MudText>
-                <MudText Typo="Typo.body2" Class="mud-text-secondary">Adjust the date range or search terms to see earlier activity.</MudText>
-            </div>
-        }
-        else
-        {
-            <div class="fmc-history-list">
-                @foreach (var group in PagedHistoryGroups)
-                {
-                    <article class="fmc-history-group">
-                        <button type="button" class="fmc-history-parent" aria-expanded="@IsExpanded(group.Key)" @onclick="@(() => ToggleGroup(group.Key))">
-                            <MudIcon Icon="@(IsExpanded(group.Key) ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
-                            <span class="fmc-hist-file">@group.FileName</span>
-                            <span class="fmc-hist-meta">@group.CreatedAt.ToLocalTime().ToString("MMM dd HH:mm")</span>
-                            <span class="fmc-hist-meta">@(group.Uploader ?? "System")</span>
-                            <span class="fmc-hist-count">@group.ChangeCount change(s)</span>
-                        </button>
-                        <div class="fmc-hist-sub">@(group.Upload?.IpAddress ?? "—") · @(group.Upload?.Device ?? "") · @(group.Upload?.Label ?? "FILE_UPLOADED")</div>
-                        @if (IsExpanded(group.Key))
-                        {
-                            <div class="fmc-history-children">
-                                @if (!group.Events.Any())
-                                {
-                                    <div class="fmc-hist-child fmc-hist-none">No row changes recorded for this upload.</div>
-                                }
-                                @foreach (var log in group.Events)
-                                {
-                                    var lines = DiffLines(log);
-                                    <div class="fmc-hist-child">
-                                        <div class="fmc-hist-child-head">
-                                            <span class="fmc-hist-time">@log.CreatedAt.ToLocalTime().ToString("HH:mm:ss")</span>
-                                            <span class="fmc-hist-badge">@log.Action.Replace("BULK_", "")</span>
-                                            @if (log.Amount.HasValue)
-                                            {
-                                                <span class="fmc-hist-delta @(log.Amount.Value >= 0 ? "credit" : "debit")">@(log.Amount.Value >= 0 ? "+" : "-")₱@Math.Abs(log.Amount.Value).ToString("N2")</span>
-                                            }
-                                            <span class="fmc-hist-meta">@(log.PerformedBy ?? "System") · @(log.IpAddress ?? "—")</span>
-                                        </div>
-                                        @if (lines.Any())
-                                        {
-                                            <div class="fmc-hist-diff">
-                                                @foreach (var line in lines)
-                                                {
-                                                    <div class="fmc-hist-diff-line">
-                                                        <span class="fmc-hist-diff-label">@line.Label</span>
-                                                        <span class="fmc-hist-diff-old">@line.Before</span>
-                                                        <span class="fmc-hist-diff-arrow">→</span>
-                                                        <span class="fmc-hist-diff-new">@line.After</span>
-                                                    </div>
-                                                }
-                                            </div>
-                                        }
-                                        else
-                                        {
-                                            <div class="fmc-hist-detail">@(string.IsNullOrWhiteSpace(log.Label) ? (log.Details ?? "—") : log.Label)</div>
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        }
-                    </article>
-                }
-            </div>
-            <div class="fmc-history-hint">@HistoryHint</div>
-            <div class="fmc-table-pager fmc-history-pager">
-                <div class="fmc-pager-options" role="group" aria-label="History rows per page">
-                    <span class="fmc-pager-label">Rows per page:</span>
-                    @foreach (var size in new[] { 10, 25, 50 })
-                    {
-                        <button type="button" aria-label="@($"{size} history rows per page")" aria-pressed="@(_historyPageSize == size ? "true" : "false")"
-                                class="fmc-pager-opt @(_historyPageSize == size ? "active" : "")" @onclick="@(() => { _historyPageSize = size; _historyPage = 0; })">@size</button>
-                    }
-                </div>
-                <div class="fmc-pager-nav" role="group" aria-label="History pages">
-                    <button type="button" class="fmc-pager-btn" aria-label="First history page" disabled="@(_historyPage == 0)" @onclick="@(() => _historyPage = 0)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
-                    <button type="button" class="fmc-pager-btn" aria-label="Previous history page" disabled="@(_historyPage == 0)" @onclick="@(() => _historyPage--)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
-                    <span class="fmc-pager-current" aria-live="polite">@(_historyPage + 1) of @HistoryPages</span>
-                    <button type="button" class="fmc-pager-btn" aria-label="Next history page" disabled="@(_historyPage >= HistoryPages - 1)" @onclick="@(() => _historyPage++)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
-                    <button type="button" class="fmc-pager-btn" aria-label="Last history page" disabled="@(_historyPage >= HistoryPages - 1)" @onclick="@(() => _historyPage = HistoryPages - 1)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
-                </div>
-            </div>
-        }
+        <UploadHistoryPanel Logs="_uploadHistory ?? new()"
+                            Search="_historySearch"
+                            FromDate="_historyStart"
+                            ToDate="_historyEnd" />
     </section>
 
     @* Whole-page busy state for commit/save; the inline button spinners stay visible underneath. *@
@@ -624,8 +530,6 @@
 
     /* Upload history: filters + grouped tree */
     .fmc-upload-history { --fmc-accent: var(--mud-palette-primary); --fmc-font-premium: 'Outfit', 'Inter', system-ui, sans-serif; border: 1px solid var(--mud-palette-divider); border-radius: var(--fmc-radius-md); padding: 20px; }
-    .fmc-upload-history-title { font-family: 'Outfit', 'Inter', system-ui, sans-serif !important; font-weight: 900 !important; }
-    .fmc-history-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .fmc-history-refresh {
         width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center;
         border: 1px solid var(--mud-palette-divider); border-radius: var(--fmc-radius-sm);
@@ -636,32 +540,6 @@
     .fmc-history-refresh:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
     .fmc-history-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--mud-palette-divider); }
     .fmc-history-search { flex: 1 1 0 !important; width: 100% !important; max-width: none !important; min-width: 0 !important; }
-    .fmc-history-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-    .fmc-history-group { border: 1px solid var(--mud-palette-divider); border-radius: var(--fmc-radius-md); overflow: hidden; }
-    .fmc-history-parent { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: color-mix(in srgb, var(--mud-palette-surface) 80%, transparent); color: var(--mud-palette-text-primary); cursor: pointer; text-align: left; flex-wrap: wrap; }
-    .fmc-history-parent:hover { background: var(--fmc-soft); }
-    .fmc-history-parent:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
-    .fmc-hist-file { font-family: 'Roboto Mono', monospace; font-weight: 900; word-break: break-all; }
-    .fmc-hist-meta { font-size: 0.7rem; color: var(--mud-palette-text-secondary); }
-    .fmc-hist-count { margin-left: auto; min-height: 24px; padding: 2px 10px; border-radius: var(--fmc-radius-sm); background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent); color: var(--mud-palette-primary); font-size: 0.65rem; font-weight: 900; white-space: nowrap; }
-    .fmc-hist-sub { padding: 0 16px 10px 46px; font-size: 0.68rem; color: var(--mud-palette-text-secondary); }
-    .fmc-history-children { border-top: 1px solid var(--mud-palette-divider); padding: 8px 16px; background: color-mix(in srgb, var(--mud-palette-background-grey) 40%, transparent); }
-    .fmc-hist-child { padding: 8px 0; border-bottom: 1px solid var(--mud-palette-divider); }
-    .fmc-hist-child:last-child { border-bottom: 0; }
-    .fmc-hist-child-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .fmc-hist-time { font-family: 'Roboto Mono', monospace; font-size: 0.72rem; font-weight: 900; }
-    .fmc-hist-badge { font-family: 'Roboto Mono', monospace; font-size: 0.65rem; font-weight: 800; color: var(--mud-palette-primary); }
-    .fmc-hist-delta { font-family: 'Roboto Mono', monospace; font-size: 0.7rem; font-weight: 900; }
-    .fmc-hist-delta.credit { color: var(--mud-palette-success); }
-    .fmc-hist-delta.debit { color: var(--mud-palette-error); }
-    .fmc-hist-diff { margin: 6px 0 0 0; display: flex; flex-direction: column; gap: 4px; }
-    .fmc-hist-diff-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; font-family: 'Roboto Mono', monospace; font-size: 0.72rem; }
-    .fmc-hist-diff-label { font-family: Roboto, sans-serif; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mud-palette-text-secondary); min-width: 90px; }
-    .fmc-hist-diff-old { color: var(--fmc-bad); }
-    .fmc-hist-diff-arrow { color: var(--fmc-ink-muted); }
-    .fmc-hist-diff-new { color: var(--fmc-ok); }
-    .fmc-hist-detail, .fmc-hist-none { margin-top: 4px; font-size: 0.72rem; color: var(--mud-palette-text-secondary); overflow-wrap: anywhere; }
-    .fmc-history-hint { padding: 12px 16px; margin-top: 12px; border: 1px solid color-mix(in srgb, var(--fmc-accent) 22%, var(--fmc-line)); border-radius: var(--fmc-radius-sm); background: var(--fmc-soft); color: var(--fmc-accent); font-size: 0.72rem; font-weight: 700; text-align: center; }
 
     /* Whole-page busy state */
     .fmc-manager-busy-overlay { position: fixed; inset: 0; z-index: 1500; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--mud-palette-background) 72%, transparent); backdrop-filter: blur(10px); }
@@ -680,7 +558,6 @@
         .fmc-validation-top-alert { border-radius: var(--fmc-radius-md); padding: 12px 16px; }
         .fmc-pill-metrics { width: 100%; justify-content: space-between; gap: 8px; }
         .fmc-table-search { width: 100%; max-width: none; min-width: 0; }
-        .fmc-hist-sub { padding-left: 16px; }
     }
 </style>
 
@@ -704,17 +581,11 @@
     private Dictionary<BulkTransactionRowDto, BulkTransactionRowDto> _editOriginals = new();
     private HashSet<BulkTransactionRowDto> _editRemoved = new();
 
-    // Upload history filters and expanded groups
+    // Upload history filters (the shared panel owns paging and expansion)
     private string _historySearch = "";
-    private int _historyPage;
-    private int _historyPageSize = 10;
     private string _activeDateRange = "all";
     private DateTime? _historyStart;
     private DateTime? _historyEnd;
-    private readonly HashSet<string> _expandedGroups = new(StringComparer.Ordinal);
-    private bool _groupSeeded;
-
-    private sealed record DiffLine(string Label, string Before, string After);
 
     private sealed class RowSnapshot
     {
@@ -755,10 +626,6 @@
         ? $"Showing {_tablePage * _tablePageSize + 1}–{Math.Min((_tablePage + 1) * _tablePageSize, FilteredRows.Count)} of {FilteredRows.Count} — more rows on the next page"
         : $"End of batch — all {FilteredRows.Count} row(s) shown";
 
-    private string HistoryHint => _historyPage < HistoryPages - 1
-        ? $"Showing {_historyPage * _historyPageSize + 1}–{Math.Min((_historyPage + 1) * _historyPageSize, HistoryGroups.Count)} of {HistoryGroups.Count} uploads — more on the next page"
-        : $"End of history — all {HistoryGroups.Count} upload(s) shown";
-
     private List<BulkTransactionRowDto> PagedRows
     {
         get
@@ -781,15 +648,8 @@
 
     private async Task LoadUploadHistory()
     {
-        _historyPage = 0;
         try { _uploadHistory = await OrgService.GetBulkUploadHistoryAsync(StateService.OrgId); }
         catch { _uploadHistory = new(); }
-        if (!_groupSeeded && _uploadHistory?.Any() == true)
-        {
-            var first = GroupLogs(_uploadHistory).FirstOrDefault();
-            if (first != null) _expandedGroups.Add(first.Key);
-            _groupSeeded = true;
-        }
     }
 
     private string AriaSort(string column) => _sortColumn == column ? (_sortDesc ? "descending" : "ascending") : "none";
@@ -955,7 +815,6 @@
     // ── Upload history filters ──
     private void SetQuickDate(string range)
     {
-        _historyPage = 0;
         _activeDateRange = range;
         _historyStart = null;
         _historyEnd = null;
@@ -971,7 +830,6 @@
 
     private void SetCustomDate(string? value, bool isStart)
     {
-        _historyPage = 0;
         if (DateTime.TryParse(value, out var parsed))
         {
             if (isStart) _historyStart = parsed.Date; else _historyEnd = parsed.Date;
@@ -979,61 +837,8 @@
         }
     }
 
-    private List<AuditLogDto> FilteredHistory
-    {
-        get
-        {
-            var search = _historySearch.Trim();
-            return (_uploadHistory ?? new())
-                .Where(log =>
-                {
-                    var day = log.CreatedAt.ToLocalTime().Date;
-                    if (_historyStart.HasValue && day < _historyStart.Value.Date) return false;
-                    if (_historyEnd.HasValue && day > _historyEnd.Value.Date) return false;
-                    if (string.IsNullOrEmpty(search)) return true;
-                    var (before, after) = GetRowSnapshots(log.Details);
-                    var haystack = string.Join(" ", log.EntityName, log.Action, log.PerformedBy, log.Label, log.Details, before, after, log.IpAddress, log.Device);
-                    return haystack.Contains(search, StringComparison.OrdinalIgnoreCase);
-                })
-                .OrderByDescending(log => log.CreatedAt)
-                .ToList();
-        }
-    }
-
-    private static List<UploadGroup> GroupLogs(IEnumerable<AuditLogDto> logs) => BulkAuditGrouper.GroupLogs(logs);
-
-
-    private List<UploadGroup> HistoryGroups => GroupLogs(FilteredHistory);
-
-    private int HistoryPages => Math.Max(1, (int)Math.Ceiling(HistoryGroups.Count / (double)_historyPageSize));
-
-    private List<UploadGroup> PagedHistoryGroups
-    {
-        get
-        {
-            if (_historyPage >= HistoryPages) _historyPage = HistoryPages - 1;
-            if (_historyPage < 0) _historyPage = 0;
-            return HistoryGroups.Skip(_historyPage * _historyPageSize).Take(_historyPageSize).ToList();
-        }
-    }
-
-    private bool IsExpanded(string key) => _expandedGroups.Contains(key);
-
-    private void ToggleGroup(string key)
-    {
-        if (!_expandedGroups.Add(key)) _expandedGroups.Remove(key);
-    }
-
-    // ── FROM → TO diff rendering ──
-    private static string? GetCorrelation(string? details) => BulkAuditGrouper.GetCorrelation(details);
-
-
+    // ── Row snapshots (also used by inline edit) ──
     private static (string? Before, string? After) GetRowSnapshots(string? details) => BulkAuditGrouper.GetRowSnapshots(details);
-
-
-
-    private static List<DiffLine> DiffLines(AuditLogDto log) => BulkAuditGrouper.DiffLines(log)
-        .Select(d => new DiffLine(d.Label, d.Before, d.After)).ToList();
 
 
     private static BulkTransactionRowDto Copy(BulkTransactionRowDto r) => new()

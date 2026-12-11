@@ -211,69 +211,67 @@
 
     @* UNIFIED FORENSIC SURFACE *@
     <MudPaper Elevation="0" Class="fmc-main-surface">
-        <div class="fmc-header-area">
-            @* TOP TIER: SEARCH *@
-            <div class="fmc-identity-row mb-3">
-                 <div class="d-flex align-center">
-                    <div class="fmc-header-icon mr-4"><MudIcon Icon="@Icons.Material.Filled.Search" Color="Color.Primary" /></div>
-                    <div class="mr-6">
-                        <MudText Typo="Typo.h6" Style="font-weight: 800; letter-spacing: -0.01em;">Recent activity</MudText>
-                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Filter activity</MudText>
+        @* One toolbar, reflowed on available width: with the drawer closed the filters and
+           exports sit beside the heading and only the search pill takes the second row;
+           with the drawer open the date filters stay beside the heading and the rest wraps. *@
+        <div class="fmc-audit-toolbar-container">
+            <div class="fmc-toolbar fmc-audit-toolbar">
+                <div class="fmc-audit-brand d-flex align-center gap-2" style="min-width:0;">
+                    <div class="fmc-header-icon mr-2"><MudIcon Icon="@Icons.Material.Filled.HistoryEdu" Color="Color.Primary" /></div>
+                    <div class="d-flex flex-column" style="min-width:0;">
+                        <MudText Typo="Typo.h6" Class="fmc-toolbar-label">RECENT ACTIVITY</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">Authorized audit stream of financial adjustments</MudText>
                     </div>
                 </div>
-
-                <div class="fmc-identity-search ml-auto" style="min-width: 320px; max-width: 400px;">
-                    <div class="fmc-search-pill">
-                        <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
-                        <input type="text" class="fmc-search-pill-input" placeholder="Filter by Action, Context, or Label..."
-                               value="@_searchString" @oninput="OnSearchChanged" />
+                <div class="fmc-date-group fmc-audit-categories" role="group" aria-label="Event category">
+                    <button class="fmc-date-btn @(_query.Category == null && !IsUploadsFilter ? "active" : "")" @onclick='() => SetCategory(null)'>ALL CAT</button>
+                    <button class="fmc-date-btn @(_query.Category == "financial" ? "active" : "")" @onclick='() => SetCategory("financial")'>FINANCIAL</button>
+                    <button class="fmc-date-btn @(_query.Category == "auth" ? "active" : "")" @onclick='() => SetCategory("auth")'>SECURITY</button>
+                    <button class="fmc-date-btn @(_query.Category == "error" ? "active" : "")" @onclick='() => SetCategory("error")'>ERRORS</button>
+                    <button class="fmc-date-btn @(IsUploadsFilter ? "active" : "")" @onclick="SetUploadsFilter">UPLOADS</button>
+                </div>
+                <div class="fmc-date-group fmc-audit-quickdates" role="group" aria-label="Quick date range">
+                    <button class="fmc-date-btn @(_activeDateRange == "all" ? "active" : "")" @onclick='() => SetQuickDate("all")'>ALL</button>
+                    <button class="fmc-date-btn @(_activeDateRange == "today" ? "active" : "")" @onclick='() => SetQuickDate("today")'>TODAY</button>
+                    <button class="fmc-date-btn @(_activeDateRange == "7d" ? "active" : "")" @onclick='() => SetQuickDate("7d")'>7D</button>
+                    <button class="fmc-date-btn @(_activeDateRange == "30d" ? "active" : "")" @onclick='() => SetQuickDate("30d")'>30D</button>
+                    <button class="fmc-date-btn @(_activeDateRange == "1y" ? "active" : "")" @onclick='() => SetQuickDate("1y")'>1Y</button>
+                </div>
+                <div class="fmc-custom-date-wrap fmc-audit-customdates">
+                    <div class="fmc-date-input-box">
+                        <label class="fmc-date-label" for="fmc-audit-start-date">START DATE</label>
+                        <input id="fmc-audit-start-date" type="date" value="@(_dateRange.Start?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, true)' class="fmc-raw-date" />
+                    </div>
+                    <div class="fmc-date-sep"></div>
+                    <div class="fmc-date-input-box">
+                        <label class="fmc-date-label" for="fmc-audit-end-date">END DATE</label>
+                        <input id="fmc-audit-end-date" type="date" value="@(_dateRange.End?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, false)' class="fmc-raw-date" />
                     </div>
                 </div>
-            </div>
-
-            @* BOTTOM TIER: ORCHESTRATION (DATES, CATEGORIES, EXPORTS) *@
-            <div class="fmc-orchestration-row">
-                <div class="fmc-temporal-filter">
-                    <div class="fmc-date-group mr-3">
-                        <button class="fmc-date-btn @(_query.Category == null ? "active" : "")" @onclick='() => SetCategory(null)'>ALL CAT</button>
-                        <button class="fmc-date-btn @(_query.Category == "financial" ? "active" : "")" @onclick='() => SetCategory("financial")'>FINANCIAL</button>
-                        <button class="fmc-date-btn @(_query.Category == "auth" ? "active" : "")" @onclick='() => SetCategory("auth")'>SECURITY</button>
-                        <button class="fmc-date-btn @(_query.Category == "error" ? "active" : "")" @onclick='() => SetCategory("error")'>ERRORS</button>
-                        <button class="fmc-date-btn @(_query.Action == "BULK_" ? "active" : "")" @onclick="SetUploadsFilter">UPLOADS</button>
-                    </div>
-                    <div class="fmc-date-group mr-3">
-                        <button class="fmc-date-btn @(_activeDateRange == "all" ? "active" : "")" @onclick='() => SetQuickDate("all")'>ALL</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "today" ? "active" : "")" @onclick='() => SetQuickDate("today")'>TODAY</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "7d" ? "active" : "")" @onclick='() => SetQuickDate("7d")'>7D</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "30d" ? "active" : "")" @onclick='() => SetQuickDate("30d")'>30D</button>
-                        <button class="fmc-date-btn @(_activeDateRange == "1y" ? "active" : "")" @onclick='() => SetQuickDate("1y")'>1Y</button>
-                    </div>
-                    <div class="fmc-custom-date-wrap">
-                        <div class="fmc-date-input-box">
-                            <span class="fmc-date-label">START DATE</span>
-                            <input type="date" value="@(_dateRange.Start?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, true)' class="fmc-raw-date" />
-                        </div>
-                        <div class="fmc-date-sep"></div>
-                        <div class="fmc-date-input-box">
-                            <span class="fmc-date-label">END DATE</span>
-                            <input type="date" value="@(_dateRange.End?.ToString("yyyy-MM-dd"))" @onchange='(e) => UpdateDate(e, false)' class="fmc-raw-date" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="fmc-action-toolbar ml-3">
-                    <button class="fmc-premium-action excel" @onclick="ExportExcel">
-                        <MudIcon Icon="@Icons.Custom.FileFormats.FileExcel" Size="Size.Small" Class="mr-2" />
-                        <span>XLS EXPORT</span>
+                <div class="d-flex gap-2 fmc-audit-exports">
+                    <button type="button" class="fmc-row-icon-btn fmc-export-xls" title="Export to Excel" aria-label="Export to Excel" @onclick="ExportExcel">
+                        <MudIcon Icon="@Icons.Custom.FileFormats.FileExcel" Size="Size.Small" />
                     </button>
-                    <button class="fmc-premium-action pdf" @onclick="ExportPdf">
-                        <MudIcon Icon="@Icons.Material.Filled.Analytics" Size="Size.Small" Class="mr-2" />
-                        <span>PDF AUDIT</span>
+                    <button type="button" class="fmc-row-icon-btn fmc-export-pdf" title="Export audit to PDF" aria-label="Export audit to PDF" @onclick="ExportPdf">
+                        <MudIcon Icon="@Icons.Material.Filled.PictureAsPdf" Size="Size.Small" />
                     </button>
+                </div>
+                <div class="fmc-search-pill fmc-audit-search">
+                    <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
+                    <input type="text" class="fmc-search-pill-input" placeholder="Filter by Action, Context, or Label..."
+                           value="@_searchString" @oninput="OnSearchChanged" />
                 </div>
             </div>
         </div>
 
+    @if (IsUploadsFilter)
+    {
+        <UploadHistoryPanel Logs="_searchResult.Items"
+                            Search="@_searchString"
+                            ShowHeader="false" />
+    }
+    else
+    {
     @if (_loading)
     {
         @if (!_isMobile)
@@ -375,45 +373,8 @@
                         <MudTh>IP / DEVICE</MudTh>
                     </HeaderContent>
                     <RowTemplate>
-                        @if (context.IsGroup)
-                        {
-                            var g = context.Group!;
-                            var expanded = _expandedAuditGroups.Contains(g.Key);
-                            <MudTd colspan="5" Style="padding:0;">
-                                <div class="fmc-audit-group-row">
-                                    <button type="button" class="fmc-audit-group-toggle" aria-expanded="@expanded"
-                                            aria-label="@(expanded ? "Collapse related events" : "Expand related events")"
-                                            @onclick="() => ToggleAuditGroup(g.Key)">
-                                        <MudIcon Icon="@(expanded ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small" />
-                                    </button>
-                                    <button type="button" class="fmc-audit-group-name" @onclick="() => ShowDetail(g.Upload ?? g.Events.First())">@g.FileName</button>
-                                    <span class="fmc-audit-group-count">@g.ChangeCount events</span>
-                                    <span class="fmc-audit-group-amount">@((g.Upload?.Amount ?? g.Magnitude) >= 0 ? "+" : "")₱@((g.Upload?.Amount ?? g.Magnitude).ToString("N2"))</span>
-                                    <span class="fmc-audit-group-time">@g.CreatedAt.ToDisplayString("MMM dd, yyyy HH:mm:ss")</span>
-                                </div>
-                                @if (expanded)
-                                {
-                                    <div class="fmc-audit-group-children" role="list">
-                                        @foreach (var ev in g.Timeline)
-                                        {
-                                            <div class="fmc-audit-child-row" role="listitem" @onclick="() => ShowDetail(ev)">
-                                                <span class="fmc-audit-child-time">@ev.CreatedAt.ToDisplayString("HH:mm:ss")</span>
-                                                <span class="fmc-audit-child-action">@FormatAction(ev.Action)</span>
-                                                <span class="fmc-audit-child-label">@ev.Label</span>
-                                                <span class="fmc-audit-child-amount">@(ev.Amount.HasValue ? $"₱{ev.Amount.Value:N2}" : "—")</span>
-                                            </div>
-                                            @foreach (var diff in BulkAuditGrouper.DiffLines(ev))
-                                            {
-                                                <div class="fmc-audit-child-diff"><span>@diff.Label</span><span class="mono">@diff.Before</span><span>→</span><span class="mono">@diff.After</span></div>
-                                            }
-                                        }
-                                    </div>
-                                }
-                            </MudTd>
-                        }
-                        else
-                        {
-                            var log = context.Log!;
+                        @{
+                            var log = context.Log;
                             var actUpper = log.Action?.ToUpper() ?? "";
                             var isApproved = actUpper == "TRANSACTION_APPROVED" || actUpper == "BATCH_APPROVED" || actUpper == "APPROVE" || actUpper == "APPROVAL_SUCCESS";
                             var isBatchSubmit = actUpper == "BATCH_SUBMITTED";
@@ -492,6 +453,16 @@
                         </MudTd>
                         <MudTd>
                             <div class="d-flex align-center gap-2">
+                                @if (context.HasRelatedChanges)
+                                {
+                                    var g = context.RelatedGroup!;
+                                    var expanded = _expandedAuditGroups.Contains(g.Key);
+                                    <button type="button" class="fmc-audit-group-toggle" aria-expanded="@expanded"
+                                            aria-label="@(expanded ? "Collapse related changes" : "Expand related changes")"
+                                            @onclick="() => ToggleAuditGroup(g.Key)">
+                                        <MudIcon Icon="@(expanded ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small" />
+                                    </button>
+                                }
                                 <MudIcon Icon="@icon" Color="@color" Size="Size.Small" />
                                 <MudText Color="@color" Style="font-weight:900; letter-spacing:0.04em; font-size:0.7rem;">@FormatAction(log.Action)</MudText>
                             </div>
@@ -524,7 +495,28 @@
                                 <MudText Typo="Typo.caption" Style="font-size:0.55rem; opacity:0.6; font-weight:800;" Class="text-truncate">@log.Device</MudText>
                             </div>
                         </MudTd>
-
+                        @if (context.HasRelatedChanges && _expandedAuditGroups.Contains(context.RelatedGroup!.Key))
+                        {
+                            var g = context.RelatedGroup!;
+                            <MudTd colspan="5" Style="padding:0;">
+                                <div class="fmc-audit-group-children" role="list">
+                                    <div class="fmc-audit-related-summary">Related changes (@g.Events.Count)</div>
+                                    @foreach (var ev in g.Timeline)
+                                    {
+                                        <div class="fmc-audit-child-row" role="listitem" @onclick="() => ShowDetail(ev)">
+                                            <span class="fmc-audit-child-time">@ev.CreatedAt.ToDisplayString("HH:mm:ss")</span>
+                                            <span class="fmc-audit-child-action">@FormatAction(ev.Action)</span>
+                                            <span class="fmc-audit-child-label">@ev.Label</span>
+                                            <span class="fmc-audit-child-amount">@(ev.Amount.HasValue ? $"₱{ev.Amount.Value:N2}" : "—")</span>
+                                        </div>
+                                        @foreach (var diff in BulkAuditGrouper.DiffLines(ev))
+                                        {
+                                            <div class="fmc-audit-child-diff"><span>@diff.Label</span><span class="mono">@diff.Before</span><span>→</span><span class="mono">@diff.After</span></div>
+                                        }
+                                    }
+                                </div>
+                            </MudTd>
+                        }
                         }
                     </RowTemplate>
                     <NoRecordsContent>
@@ -565,15 +557,15 @@
                     </NoRecordsContent>
                     <PagerContent>
                         @{
-                            var pagerTotal = _table?.GetFilteredItemsCount() ?? DisplayRows.Count;
-                            var pagerSize = _table?.RowsPerPage ?? 10;
-                            var pagerPages = pagerSize <= 0 ? 1 : (int)Math.Ceiling((double)pagerTotal / pagerSize);
-                            var pagerCur = _table?.CurrentPage ?? 0;
+                            var pagerTotal = _searchResult.TotalCount;
+                            var pagerSize = _query.PageSize;
+                            var pagerPages = Math.Max(1, (int)Math.Ceiling(pagerTotal / (double)pagerSize));
+                            var pagerCur = _query.Page - 1;
                             var isFirst = pagerCur <= 0;
                             var isLast = pagerCur >= pagerPages - 1;
                         }
                         <div class="fmc-page-hint" aria-live="polite">
-                            @if (pagerSize > 0 && (pagerCur + 1) * pagerSize < pagerTotal)
+                            @if (!isLast)
                             {
                                 <span>More results on the next page</span>
                             }
@@ -588,16 +580,16 @@
                                 <div class="fmc-pager-options" role="group" aria-label="Rows per page">
                                     @foreach (var ps in new[] { 10, 25, 50, 100 })
                                     {
-                                        <button type="button" aria-label="@($"{ps} rows per page")" aria-pressed="@(pagerSize == ps ? "true" : "false")" class="fmc-pager-opt @(pagerSize == ps ? "active" : "")" @onclick="@(() => { if (_table != null) _table.RowsPerPage = ps; })">@ps</button>
+                                        <button type="button" aria-label="@($"{ps} rows per page")" aria-pressed="@(pagerSize == ps ? "true" : "false")" class="fmc-pager-opt @(pagerSize == ps ? "active" : "")" @onclick="@(() => ChangeAuditPageSizeAsync(ps))">@ps</button>
                                     }
                                 </div>
                             </div>
                             <div class="fmc-pager-nav" role="group" aria-label="Table pages">
-                                <button type="button" class="fmc-pager-btn" aria-label="First page" @onclick="@(() => { if (_table != null) _table.CurrentPage = 0; })" disabled="@isFirst" title="First page"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
-                                <button type="button" class="fmc-pager-btn" aria-label="Previous page" @onclick="@(() => { if (_table != null) _table.CurrentPage--; })" disabled="@isFirst" title="Previous page"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
-                                <span class="fmc-pager-current" aria-live="polite">@(pagerCur + 1) of @pagerPages</span>
-                                <button type="button" class="fmc-pager-btn" aria-label="Next page" @onclick="@(() => { if (_table != null) _table.CurrentPage++; })" disabled="@isLast" title="Next page"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
-                                <button type="button" class="fmc-pager-btn" aria-label="Last page" @onclick="@(() => { if (_table != null) _table.CurrentPage = pagerPages - 1; })" disabled="@isLast" title="Last page"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-pager-btn" aria-label="First page" @onclick="@(() => GoToAuditPageAsync(1))" disabled="@isFirst" title="First page"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-pager-btn" aria-label="Previous page" @onclick="@(() => GoToAuditPageAsync(_query.Page - 1))" disabled="@isFirst" title="Previous page"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
+                                <span class="fmc-pager-current" aria-live="polite">@(_query.Page) of @pagerPages</span>
+                                <button type="button" class="fmc-pager-btn" aria-label="Next page" @onclick="@(() => GoToAuditPageAsync(_query.Page + 1))" disabled="@isLast" title="Next page"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
+                                <button type="button" class="fmc-pager-btn" aria-label="Last page" @onclick="@(() => GoToAuditPageAsync(pagerPages))" disabled="@isLast" title="Last page"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
                             </div>
                         </div>
                     </PagerContent>
@@ -646,47 +638,13 @@
             {
                 @* MOBILE FORENSIC DOSSIER LIST *@
                 var mobileFiltered = DisplayRows;
-                var mTotal = mobileFiltered.Count;
-                var mPages = _mobilePageSize >= mTotal ? 1 : (int)Math.Ceiling((double)mTotal / _mobilePageSize);
-                if (_mobileCurrentPage >= mPages) _mobileCurrentPage = Math.Max(0, mPages - 1);
-                var mItems = mobileFiltered.Skip(_mobileCurrentPage * _mobilePageSize).Take(_mobilePageSize).ToList();
+                var mTotal = _searchResult.TotalCount;
+                var mPages = Math.Max(1, (int)Math.Ceiling(mTotal / (double)_query.PageSize));
+                var mItems = mobileFiltered;
                 <div class="d-flex flex-column gap-2 mb-2">
                     @foreach (var row in mItems)
                     {
-                        @if (row.IsGroup)
-                        {
-                            var g = row.Group!;
-                            var expanded = _expandedAuditGroups.Contains(g.Key);
-                            <div class="fmc-audit-mobile-card fmc-audit-mobile-group">
-                                <div class="d-flex align-center justify-space-between gap-2">
-                                    <button type="button" class="fmc-audit-group-name" @onclick="() => ShowDetail(g.Upload ?? g.Events.First())">@g.FileName</button>
-                                    <button type="button" class="fmc-audit-group-toggle" aria-expanded="@expanded" aria-label="Toggle related events" @onclick="() => ToggleAuditGroup(g.Key)">
-                                        <MudIcon Icon="@(expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
-                                    </button>
-                                </div>
-                                <div class="fmc-audit-group-meta">@g.ChangeCount related events · ₱@((g.Upload?.Amount ?? g.Magnitude).ToString("N2"))</div>
-                                @if (expanded)
-                                {
-                                    <div class="fmc-audit-group-children" role="list">
-                                        @foreach (var ev in g.Timeline)
-                                        {
-                                            <div class="fmc-audit-child-row" role="listitem" @onclick="() => ShowDetail(ev)">
-                                                <span class="fmc-audit-child-time">@ev.CreatedAt.ToDisplayString("HH:mm:ss")</span>
-                                                <span class="fmc-audit-child-action">@FormatAction(ev.Action)</span>
-                                                <span class="fmc-audit-child-amount">@(ev.Amount.HasValue ? $"₱{ev.Amount.Value:N2}" : "—")</span>
-                                            </div>
-                                            @foreach (var diff in BulkAuditGrouper.DiffLines(ev))
-                                            {
-                                                <div class="fmc-audit-child-diff"><span>@diff.Label</span><span class="mono">@diff.Before</span><span>→</span><span class="mono">@diff.After</span></div>
-                                            }
-                                        }
-                                    </div>
-                                }
-                            </div>
-                        }
-                        else
-                        {
-                            var log = row.Log!;
+                            var log = row.Log;
                                         var actUpper = log.Action?.ToUpper() ?? "";
                                         var isApproved = actUpper == "TRANSACTION_APPROVED" || actUpper == "BATCH_APPROVED" || actUpper == "APPROVE" || actUpper == "APPROVAL_SUCCESS";
                                         var isBatchSubmit = actUpper == "BATCH_SUBMITTED";
@@ -698,6 +656,16 @@
                             <div class="fmc-audit-mobile-card" @onclick="@(() => ShowDetail(log))">
                             <div class="fmc-mobile-top pa-3 d-flex justify-space-between align-center">
                                 <div class="d-flex align-center gap-2">
+                                    @if (row.HasRelatedChanges)
+                                    {
+                                        var g = row.RelatedGroup!;
+                                        var expanded = _expandedAuditGroups.Contains(g.Key);
+                                        <button type="button" class="fmc-audit-group-toggle" aria-expanded="@expanded"
+                                                aria-label="@(expanded ? "Collapse related changes" : "Expand related changes")"
+                                                @onclick="() => ToggleAuditGroup(g.Key)" @onclick:stopPropagation="true">
+                                            <MudIcon Icon="@(expanded ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                                        </button>
+                                    }
                                     <div class="fmc-audit-pulse @colorClass"></div>
                                     <MudText Style="font-weight:950; font-size:0.75rem;">@FormatAction(log.Action)</MudText>
                                 </div>
@@ -727,13 +695,31 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                            @if (row.HasRelatedChanges && _expandedAuditGroups.Contains(row.RelatedGroup!.Key))
+                            {
+                                var g = row.RelatedGroup!;
+                                <div class="fmc-audit-group-children" role="list">
+                                    <div class="fmc-audit-related-summary">Related changes (@g.Events.Count)</div>
+                                    @foreach (var ev in g.Timeline)
+                                    {
+                                        <div class="fmc-audit-child-row" role="listitem" @onclick="() => ShowDetail(ev)">
+                                            <span class="fmc-audit-child-time">@ev.CreatedAt.ToDisplayString("HH:mm:ss")</span>
+                                            <span class="fmc-audit-child-action">@FormatAction(ev.Action)</span>
+                                            <span class="fmc-audit-child-amount">@(ev.Amount.HasValue ? $"₱{ev.Amount.Value:N2}" : "—")</span>
+                                        </div>
+                                        @foreach (var diff in BulkAuditGrouper.DiffLines(ev))
+                                        {
+                                            <div class="fmc-audit-child-diff"><span>@diff.Label</span><span class="mono">@diff.Before</span><span>→</span><span class="mono">@diff.After</span></div>
+                                        }
+                                    }
+                                </div>
                             }
+                        </div>
                     }
                 </div>
 
                 <div class="fmc-page-hint" aria-live="polite">
-                    @if (_mobilePageSize > 0 && (_mobileCurrentPage + 1) * _mobilePageSize < mTotal)
+                    @if (_query.Page < mPages)
                     {
                         <span>More results on the next page</span>
                     }
@@ -747,23 +733,23 @@
                     <div class="fmc-mobile-pager-row">
                         <span class="fmc-mobile-pager-label">Rows per page:</span>
                         <div class="fmc-mobile-pager-options" role="group" aria-label="Rows per page">
-                            @foreach (var size in new[] { 10, 25, 50 })
+                            @foreach (var size in new[] { 10, 25, 50, 100 })
                             {
-                                <button type="button" aria-label="@($"{size} rows per page")" aria-pressed="@(_mobilePageSize == size ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobilePageSize == size ? "active" : "")" @onclick="@(() => { _mobilePageSize = size; _mobileCurrentPage = 0; StateHasChanged(); })">@size</button>
+                                <button type="button" aria-label="@($"{size} rows per page")" aria-pressed="@(_query.PageSize == size ? "true" : "false")" class="fmc-mobile-pager-btn @(_query.PageSize == size ? "active" : "")" @onclick="@(() => ChangeAuditPageSizeAsync(size))">@size</button>
                             }
-                            <button type="button" aria-label="Show all rows" aria-pressed="@(_mobilePageSize >= mTotal ? "true" : "false")" class="fmc-mobile-pager-btn @(_mobilePageSize >= mTotal ? "active" : "")" @onclick="@(() => { _mobilePageSize = mTotal; _mobileCurrentPage = 0; StateHasChanged(); })">All</button>
                         </div>
                     </div>
                     <div class="fmc-mobile-pager-nav" role="group" aria-label="Table pages">
-                        <button type="button" class="fmc-mobile-nav-btn" aria-label="First page" @onclick="@(() => { _mobileCurrentPage = 0; StateHasChanged(); })" disabled="@(_mobileCurrentPage == 0)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
-                        <button type="button" class="fmc-mobile-nav-btn" aria-label="Previous page" @onclick="@(() => { if (_mobileCurrentPage > 0) { _mobileCurrentPage--; } StateHasChanged(); })" disabled="@(_mobileCurrentPage == 0)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
-                        <span class="fmc-mobile-pager-count" aria-live="polite">@(_mobileCurrentPage + 1) of @mPages</span>
-                        <button type="button" class="fmc-mobile-nav-btn" aria-label="Next page" @onclick="@(() => { if (_mobileCurrentPage < mPages - 1) { _mobileCurrentPage++; } StateHasChanged(); })" disabled="@(_mobileCurrentPage >= mPages - 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
-                        <button type="button" class="fmc-mobile-nav-btn" aria-label="Last page" @onclick="@(() => { _mobileCurrentPage = mPages - 1; StateHasChanged(); })" disabled="@(_mobileCurrentPage >= mPages - 1)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
+                        <button type="button" class="fmc-mobile-nav-btn" aria-label="First page" @onclick="@(() => GoToAuditPageAsync(1))" disabled="@(_query.Page <= 1)"><MudIcon Icon="@Icons.Material.Filled.FirstPage" Size="Size.Small" /></button>
+                        <button type="button" class="fmc-mobile-nav-btn" aria-label="Previous page" @onclick="@(() => GoToAuditPageAsync(_query.Page - 1))" disabled="@(_query.Page <= 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
+                        <span class="fmc-mobile-pager-count" aria-live="polite">@_query.Page of @mPages</span>
+                        <button type="button" class="fmc-mobile-nav-btn" aria-label="Next page" @onclick="@(() => GoToAuditPageAsync(_query.Page + 1))" disabled="@(_query.Page >= mPages)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
+                        <button type="button" class="fmc-mobile-nav-btn" aria-label="Last page" @onclick="@(() => GoToAuditPageAsync(mPages))" disabled="@(_query.Page >= mPages)"><MudIcon Icon="@Icons.Material.Filled.LastPage" Size="Size.Small" /></button>
                     </div>
                 </div>
             }
         }
+    }
     }
     </MudPaper>
 </MudContainer>
@@ -779,42 +765,53 @@
     private DateRange _dateRange = new(DateTime.Today.AddDays(-7), DateTime.Today);
     private string _activeDateRange = "7d";
     private string _searchString = "";
-    private int _mobilePageSize = 10;
-    private int _mobileCurrentPage = 0;
 
-    /* Related bulk events are shown as one expandable row, shared with Upload History. */
+    /* Row edits related to a submitted batch are expanded beneath that batch's own row. */
     private readonly HashSet<string> _expandedAuditGroups = new(StringComparer.Ordinal);
+
+    private bool IsUploadsFilter => _query.Action == "BULK_";
 
     private List<AuditLogDto> FilteredLogs => _searchResult.Items.Where(FilterFunc).ToList();
 
     private List<BulkAuditGroup> BulkGroups => BulkAuditGrouper.GroupLogs(
         FilteredLogs.Where(l => l.Action?.StartsWith("BULK_", StringComparison.OrdinalIgnoreCase) == true));
 
-    /// <summary>Non-bulk events; bulk events are represented by their group row.</summary>
+    /// <summary>Bulk events have no standalone row; their changes hang off the batch row.</summary>
     private List<AuditLogDto> FlatLogs => FilteredLogs
         .Where(l => !(l.Action?.StartsWith("BULK_", StringComparison.OrdinalIgnoreCase) == true))
         .ToList();
 
-    /// <summary>One row per upload group plus one row per ordinary event, in the same table.</summary>
-    private List<AuditDisplayRow> DisplayRows => BulkGroups
-        .Select(g => new AuditDisplayRow { Group = g })
-        .Concat(FlatLogs.Select(l => new AuditDisplayRow { Log = l }))
-        .OrderByDescending(r => r.CreatedAt)
-        .ToList();
+    /// <summary>One row per ordinary event; batch submissions carry their related row edits.</summary>
+    private List<AuditDisplayRow> DisplayRows
+    {
+        get
+        {
+            var groups = BulkGroups;
+            return FlatLogs.Select(log =>
+            {
+                var correlation = log.Action == "BATCH_SUBMITTED"
+                    ? BulkAuditGrouper.GetCorrelation(log.Details)
+                    : null;
+                var group = !string.IsNullOrWhiteSpace(correlation)
+                    ? groups.FirstOrDefault(g => string.Equals(g.Key, correlation, StringComparison.OrdinalIgnoreCase) && g.Events.Count > 0)
+                    : null;
+                return new AuditDisplayRow { Log = log, RelatedGroup = group };
+            })
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+        }
+    }
 
     public sealed class AuditDisplayRow
     {
-        public BulkAuditGroup? Group { get; init; }
-        public AuditLogDto? Log { get; init; }
-        public bool IsGroup => Group != null;
-        public DateTime CreatedAt => Group?.CreatedAt ?? Log?.CreatedAt ?? DateTime.MinValue;
-        public string Action => Group != null ? "BULK_UPLOAD" : Log?.Action ?? "";
-        public string ContextText => Group?.FileName
-            ?? (string.IsNullOrWhiteSpace(Log?.EntityName) || Log?.EntityName == "N/A"
-                ? Log?.Organization ?? "System" : Log!.EntityName!);
-        public decimal? Amount => Group?.Upload?.Amount ?? Log?.Amount;
-        public string? IpAddress => Group?.Upload?.IpAddress ?? Log?.IpAddress;
-        public string? Device => Group?.Upload?.Device ?? Log?.Device;
+        public AuditLogDto Log { get; init; } = new();
+        public BulkAuditGroup? RelatedGroup { get; init; }
+        public bool HasRelatedChanges => RelatedGroup != null && RelatedGroup.Events.Count > 0;
+        public DateTime CreatedAt => Log.CreatedAt;
+        public string Action => Log.Action ?? "";
+        public string ContextText => string.IsNullOrWhiteSpace(Log.EntityName) || Log.EntityName == "N/A"
+            ? Log.Organization ?? "System" : Log.EntityName!;
+        public decimal? Amount => Log.Amount;
     }
 
     private void ToggleAuditGroup(string key)
@@ -869,25 +866,39 @@
         return Task.CompletedTask;
     }
 
-    private void OnSearchChanged(ChangeEventArgs e)
+    private CancellationTokenSource? _searchCts;
+
+    private async Task OnSearchChanged(ChangeEventArgs e)
     {
         _searchString = e.Value?.ToString() ?? "";
+        _query.Search = _searchString;
+        _query.Page = 1;
+        _searchCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+        try
+        {
+            await Task.Delay(200, cts.Token);
+            await PerformSearch();
+        }
+        catch (OperationCanceledException) { /* superseded by newer input */ }
     }
 
-    private bool FilterFunc(AuditLogDto log)
+    private async Task GoToAuditPageAsync(int page)
     {
-        if (string.IsNullOrWhiteSpace(_searchString)) return true;
-
-        var query = _searchString.Trim().ToLowerInvariant();
-        if (log.Action?.ToLowerInvariant().Contains(query) == true) return true;
-        if (log.EntityName?.ToLowerInvariant().Contains(query) == true) return true;
-        if (log.Organization?.ToLowerInvariant().Contains(query) == true) return true;
-        if (log.Label?.ToLowerInvariant().Contains(query) == true) return true;
-        if (log.Details?.ToLowerInvariant().Contains(query) == true) return true;
-        if (log.IpAddress?.ToLowerInvariant().Contains(query) == true) return true;
-
-        return false;
+        _query.Page = Math.Max(1, page);
+        await PerformSearch();
     }
+
+    private async Task ChangeAuditPageSizeAsync(int size)
+    {
+        _query.PageSize = Math.Max(1, size);
+        _query.Page = 1;
+        await PerformSearch();
+    }
+
+    /// <summary>Search is applied server-side before paging; the current page is shown as-is.</summary>
+    private bool FilterFunc(AuditLogDto log) => true;
 
     private void ShowDetail(AuditLogDto log)
     {
@@ -901,7 +912,6 @@
         try
         {
             _loading = true;
-            _mobileCurrentPage = 0;
             _query.FromDate = _dateRange.Start;
             _query.ToDate = _dateRange.End?.AddDays(1).AddTicks(-1); // End of the day
 
@@ -921,6 +931,7 @@
     {
         _query.Category = category;
         _query.Action = null;
+        _query.Page = 1;
         await PerformSearch();
     }
 
@@ -928,12 +939,14 @@
     {
         _query.Category = null;
         _query.Action = _query.Action == "BULK_" ? null : "BULK_";
+        _query.Page = 1;
         await PerformSearch();
     }
 
     private async Task SetQuickDate(string range)
     {
         _activeDateRange = range;
+        _query.Page = 1;
         var today = DateTime.Today;
 
         switch (range)
@@ -964,6 +977,7 @@
             if (isStart) _dateRange = new DateRange(dt, _dateRange.End);
             else _dateRange = new DateRange(_dateRange.Start, dt);
             _activeDateRange = "custom";
+            _query.Page = 1;
             await PerformSearch();
         }
     }
@@ -977,10 +991,12 @@
         return string.Join(" | ", parts);
     }
 
-    /// <summary>Flat rows plus the child events of every grouped bulk upload.</summary>
+    /// <summary>Visible rows plus the related bulk events of each submitted batch.</summary>
     private List<AuditLogDto> ExportRows =>
         (_table?.FilteredItems?.ToList() ?? DisplayRows)
-        .SelectMany(r => r.IsGroup ? r.Group!.Timeline : new[] { r.Log! })
+        .SelectMany(r => r.RelatedGroup != null
+            ? new[] { r.Log }.Concat(r.RelatedGroup.Timeline)
+            : new[] { r.Log })
         .OrderByDescending(l => l.CreatedAt)
         .ToList();
 

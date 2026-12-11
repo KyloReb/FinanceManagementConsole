@@ -12,17 +12,20 @@ public class SubmitBulkTransactionCommandHandler : IRequestHandler<SubmitBulkTra
     private readonly IOrganizationRepository _repository;
     private readonly IPublisher _publisher;
     private readonly IAuditService _auditService;
+    private readonly ICacheService _cache;
     private readonly ILogger<SubmitBulkTransactionCommandHandler> _logger;
 
     public SubmitBulkTransactionCommandHandler(
         IOrganizationRepository repository, 
         IPublisher publisher,
         IAuditService auditService,
+        ICacheService cache,
         ILogger<SubmitBulkTransactionCommandHandler> logger)
     {
         _repository = repository;
         _publisher = publisher;
         _auditService = auditService;
+        _cache = cache;
         _logger = logger;
     }
 
@@ -137,6 +140,18 @@ public class SubmitBulkTransactionCommandHandler : IRequestHandler<SubmitBulkTra
         if (submitted > 0)
         {
             await _repository.SaveChangesAsync(cancellationToken);
+
+            // The /transactions list caches up to 200 rows for 2 minutes. Evict it now
+            // so the newly created pending rows appear immediately, like Audit Trail and
+            // Pending Requests do. A cache failure must not fail an already-committed batch.
+            try
+            {
+                await _cache.InvalidateAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Bulk Transaction: failed to invalidate recent transactions cache after submitting {Count} row(s)", submitted);
+            }
             
             // 5. Notify Approvers about the new Batch (Include up to 20 samples)
             var totalAmount = resultRows.Where(r => string.IsNullOrEmpty(r.ValidationError)).Sum(r => r.Amount);
@@ -153,6 +168,7 @@ public class SubmitBulkTransactionCommandHandler : IRequestHandler<SubmitBulkTra
                 
             // 6. Record consolidated audit trail for batch initiation with structured JSON breakdown
             var batchDetails = new {
+                UploadCorrelationId = correlationId,
                 OrganizationId = request.OrganizationId,
                 MakerName = request.MakerName,
                 TotalAmount = totalAmount,

@@ -1,5 +1,6 @@
 using FMC.Application.Interfaces;
 using FMC.Application.Organizations.Events;
+using FMC.Application.Transactions;
 using FMC.Domain.Entities;
 using FMC.Infrastructure.Services;
 using FMC.Shared.DTOs.User;
@@ -94,7 +95,7 @@ public class OrganizationServiceApprovalTests
         h.Publisher.Verify(p => p.Publish(
             It.Is<TransactionApprovedEvent>(e => e.OrganizationId == h.OrgId && e.TransactionId == tx.Id),
             It.IsAny<CancellationToken>()), Times.Once);
-        h.Cache.Verify(c => c.RemoveAsync("RecentTransactions_50"), Times.Once);
+        h.Cache.Verify(c => c.RemoveByPrefixAsync(RecentTransactionCache.KeyPrefix), Times.Once);
     }
 
     [Fact]

@@ -47,6 +47,16 @@
     font-size: 0.7rem;
     font-weight: 600;
 }
+.fmc-related-diff {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0 4px;
+    font-size: 0.68rem;
+    color: var(--mud-palette-text-secondary);
+}
+.fmc-related-diff .mono { font-family: 'Roboto Mono', monospace; color: var(--mud-palette-text-primary); }
 
 .opacity-50 { opacity: 0.5; }
 .opacity-20 { opacity: 0.2; }

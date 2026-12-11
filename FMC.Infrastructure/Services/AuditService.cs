@@ -394,6 +394,19 @@ public class AuditService : IAuditService
         if (!string.IsNullOrEmpty(queryDto.Action))
             dbQuery = dbQuery.Where(a => a.Action.Contains(queryDto.Action));
 
+        if (!string.IsNullOrWhiteSpace(queryDto.Search))
+        {
+            var term = queryDto.Search.Trim();
+            dbQuery = dbQuery.Where(a =>
+                (a.Action != null && a.Action.Contains(term)) ||
+                (a.EntityName != null && a.EntityName.Contains(term)) ||
+                (a.Label != null && a.Label.Contains(term)) ||
+                (a.Details != null && a.Details.Contains(term)) ||
+                (a.IpAddress != null && a.IpAddress.Contains(term)) ||
+                (a.Device != null && a.Device.Contains(term)) ||
+                (a.PerformedBy != null && a.PerformedBy.Contains(term)));
+        }
+
         if (!string.IsNullOrEmpty(queryDto.PerformedBy))
             dbQuery = dbQuery.Where(a => a.PerformedBy != null && a.PerformedBy.Contains(queryDto.PerformedBy));
 

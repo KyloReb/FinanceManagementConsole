@@ -23,37 +23,36 @@
 }
 
 /* ── Header Construction ──
-   The shared controls stay visually identical to Transactions. The layout is
-   driven by the toolbar's own width: with the drawer closed everything fits on
-   the heading row and only the search pill drops to the second row; with the
-   drawer open the date filters stay beside the heading and the rest wraps. */
-.fmc-audit-toolbar-container { container-type: inline-size; width: 100%; }
+   Layout follows the real drawer state (`.mud-drawer--open`) rather than a
+   viewport guess. Filter groups size to their content; the search pill takes
+   all remaining space so it never looks cramped next to a stretched group. */
+.fmc-audit-toolbar-container { width: 100%; }
 .fmc-header-icon { width: 42px; height: 42px; background: rgba(var(--mud-palette-primary-rgb), 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
 
 .fmc-audit-toolbar.fmc-toolbar {
     display: grid;
     align-items: center;
     gap: 12px;
-    grid-template-columns: minmax(220px, auto) auto auto minmax(300px, 1fr) auto;
+    grid-template-columns: minmax(220px, auto) auto auto minmax(0, 1fr) auto;
+    /* Drawer closed: everything except search and exports fits on row 1. */
     grid-template-areas:
-        "brand categories quickdates customdates exports"
-        "search search search search search";
+        "brand categories quickdates customdates ."
+        "search search search search exports";
 }
-.fmc-audit-brand { grid-area: brand; }
-.fmc-audit-categories { grid-area: categories; }
-.fmc-audit-quickdates { grid-area: quickdates; }
-.fmc-audit-customdates { grid-area: customdates; }
-.fmc-audit-exports { grid-area: exports; justify-content: flex-end; }
-.fmc-audit-search { grid-area: search; width: 100%; }
+.fmc-audit-brand { grid-area: brand; justify-self: start; }
+.fmc-audit-categories { grid-area: categories; justify-self: start; }
+.fmc-audit-quickdates { grid-area: quickdates; justify-self: start; }
+.fmc-audit-customdates { grid-area: customdates; justify-self: start; }
+.fmc-audit-exports { grid-area: exports; justify-self: end; justify-content: flex-end; }
+.fmc-audit-search { grid-area: search; justify-self: stretch; width: 100%; }
 
-@container (max-width: 1649px) {
-    .fmc-audit-toolbar.fmc-toolbar {
-        gap: 8px;
-        grid-template-columns: minmax(190px, auto) auto auto auto;
-        grid-template-areas:
-            "brand categories quickdates exports"
-            "customdates search search search";
-    }
+/* Drawer open: keep the heading row compact and put dates before search. */
+html:has(.mud-drawer--open) .fmc-audit-toolbar.fmc-toolbar {
+    gap: 8px;
+    grid-template-columns: minmax(190px, auto) auto auto auto;
+    grid-template-areas:
+        "brand categories quickdates exports"
+        "customdates search search search";
 }
 
 @media (max-width: 768px) {

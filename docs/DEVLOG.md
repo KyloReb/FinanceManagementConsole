@@ -813,7 +813,7 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
 ## 2026-12-11 — Task 35: width-aware Audit Trail filter layout
 
 - **Files changed:** `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor`, `AuditExplorer.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
-- **Details:** flattened the recent-activity toolbar into a grid inside a container-query wrapper. With the drawer closed (wide container) category pills come before the ALL date filter; quick dates, START/END DATE inputs and the Excel/PDF buttons all share the heading row, leaving only the search pill on the second row. With the drawer open (narrower container) row 1 is heading + category pills (before the ALL date filter) + quick date pills + Excel/PDF buttons, while row 2 holds the START/END DATE inputs followed by the search pill. At ≤768px the toolbar stacks. No filter behaviour changed.
+- **Details:** flattened the recent-activity toolbar into a grid inside a container-query wrapper. With the drawer closed (wide container) category pills come before the ALL date filter; quick dates, START/END DATE inputs and the Excel/PDF buttons all share the heading row, leaving only the search pill on the second row. With the drawer open (narrower container) row 1 is heading + category pills (before the ALL date filter) + quick date pills + Excel/PDF buttons, while row 2 holds the START/END DATE inputs followed by the search pill. With the drawer closed, row 1 instead holds heading + category pills + quick dates + START/END DATE inputs and row 2 holds the search pill (stretched) followed by Excel/PDF. Filter groups now size to their content via `justify-self:start` instead of stretching to fill grid cells. At ≤768px the toolbar stacks. No filter behaviour changed.
 - **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 42 unit / 24 component / 12 API / 2 integration, all passed; `git diff --check` clean apart from pre-existing LF→CRLF warnings; `impeccable detect --json --changed` once → only pre-existing `AuditExplorer.razor.css` findings. Live visual confirmation remains with the user.
 - **Decisions/open items:** layout driven by the toolbar's real width rather than a viewport breakpoint, so the drawer state is handled without JS. No commit or push was made.
 - **Commit message:**
@@ -823,4 +823,20 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - align categories with the date filters when the drawer is closed
   - move exports after the date inputs and leave search on its own row
   - keep the drawer-open layout wrapping cleanly
+  ```
+
+## 2026-12-14 — Task 36: content-width audit filters and drawer-aware rows
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor.css`, `CODE_MAP.md` §6, `docs/DEVLOG.md`.
+- **Details:** the audit toolbar's filter groups stretched because grid items default to `justify-self: stretch`; set `justify-self: start` on the heading and all filter groups, `justify-self: end` on exports and `justify-self: stretch` on the search pill so it absorbs the remaining width. Replaced the fragile container-width breakpoint with the real drawer state via `html:has(.mud-drawer--open)`. Drawer closed: row 1 heading + categories + quick dates + START/END DATE inputs, row 2 stretched search + Excel/PDF. Drawer open: row 1 heading + categories + quick dates + Excel/PDF, row 2 START/END DATE inputs + search.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` → 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` → 42 unit / 24 component / 12 API / 2 integration, all passed; `git diff --check` clean apart from pre-existing LF→CRLF warnings; `impeccable detect --json --changed` once → only pre-existing `AuditExplorer.razor.css` findings. Live visual confirmation remains with the user.
+- **Decisions/open items:** drawer state is detected from MudBlazor's `.mud-drawer--open` class rather than viewport width, so browser zoom/scaling no longer changes the layout. No commit or push was made.
+- **Commit message:**
+  ```
+  style(audit): size filters to content and stretch the search bar
+
+  - stop grid filter groups from stretching
+  - drive toolbar rows from the real drawer state
+  - put custom dates with the date pills when the drawer is closed
+  - move exports after the search pill on that layout
   ```

@@ -48,6 +48,13 @@ public class ApiFinanceService
             $"api/transactions/recent-paged?{string.Join("&", query)}") ?? new();
     }
 
+    /// <summary>Fetches one server-filtered page of a batch and its whole-batch summary.</summary>
+    public async Task<BatchDetailsResultDto> GetBatchDetailsAsync(Guid batchId, int page = 1, int pageSize = 50)
+    {
+        return await _httpClient.GetFromJsonAsync<BatchDetailsResultDto>(
+            $"api/transactions/batch/{batchId:D}?page={page}&pageSize={pageSize}") ?? new();
+    }
+
     public async Task<List<AccountDto>> GetAccountsAsync()
     {
         return await _httpClient.GetFromJsonAsync<List<AccountDto>>("api/accounts") ?? new();

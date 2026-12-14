@@ -1,0 +1,187 @@
+/* Full-batch forensic view — Glass Vault tokens, flat surfaces, mono financial data. */
+.fmc-batch-root {
+    padding: 16px;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.fmc-batch-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.fmc-batch-hero-text {
+    font-family: Outfit, sans-serif;
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+}
+
+.fmc-batch-id {
+    display: block;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.fmc-batch-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent);
+    color: var(--mud-palette-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.fmc-batch-back:hover {
+    background: color-mix(in srgb, var(--mud-palette-primary) 8%, transparent);
+}
+
+.fmc-batch-back:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+.fmc-batch-summary {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) minmax(180px, 1fr) minmax(200px, 1.4fr);
+    gap: 0;
+    margin-bottom: 16px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--mud-palette-primary) 3%, var(--mud-palette-surface));
+    overflow: hidden;
+}
+
+.fmc-batch-summary-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    min-width: 0;
+}
+
+.fmc-batch-summary-cell + .fmc-batch-summary-cell {
+    border-left: 1px solid var(--mud-palette-divider);
+}
+
+.fmc-batch-summary-label {
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--mud-palette-text-secondary);
+}
+
+.fmc-batch-summary-value {
+    font-family: 'Roboto Mono', monospace;
+    font-size: clamp(1rem, 3vw, 1.35rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+}
+
+.fmc-batch-summary-value.credit { color: var(--fmc-ink-success); }
+.fmc-batch-summary-value.debit { color: var(--fmc-ink-error); }
+
+.fmc-batch-statuses {
+    gap: 8px;
+}
+
+.fmc-batch-cell-strong {
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.fmc-batch-mono {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.65rem;
+}
+
+.fmc-batch-amount {
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 800;
+    font-size: 0.9rem;
+    letter-spacing: -0.02em;
+}
+
+.fmc-batch-amount.credit { color: var(--fmc-ink-success); }
+.fmc-batch-amount.debit { color: var(--fmc-ink-error); }
+
+.fmc-batch-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+}
+
+.fmc-batch-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 12px;
+    background: var(--mud-palette-surface);
+}
+
+.fmc-batch-loading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+}
+
+.fmc-batch-skel-row {
+    height: 44px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--mud-palette-text-primary) 6%, transparent);
+    animation: fmc-batch-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes fmc-batch-pulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.9; }
+}
+
+.fmc-batch-empty,
+.fmc-batch-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    padding: 40px 16px;
+    text-align: center;
+}
+
+.fmc-batch-error {
+    flex-direction: row;
+    text-align: left;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 599px) {
+    .fmc-batch-root { padding: 12px; }
+    .fmc-batch-summary { grid-template-columns: 1fr 1fr; }
+    .fmc-batch-summary-cell:last-child {
+        grid-column: 1 / -1;
+        border-left: 0;
+        border-top: 1px solid var(--mud-palette-divider);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fmc-batch-skel-row { animation: none; }
+}

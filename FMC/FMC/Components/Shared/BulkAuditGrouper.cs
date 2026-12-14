@@ -47,18 +47,29 @@ public static class BulkAuditGrouper
     }
 
     /// <summary>
+    /// Returns the JSON portion of audit Details, skipping any "Recorded: … | "
+    /// prefix added by the financial audit formatter. Returns null when the
+    /// details contain no JSON object.
+    /// </summary>
+    public static string? ExtractJson(string? details)
+    {
+        if (string.IsNullOrWhiteSpace(details)) return null;
+        var jsonStart = details.IndexOf('{');
+        return jsonStart < 0 ? null : details[jsonStart..];
+    }
+
+    /// <summary>
     /// Reads a field from audit Details JSON. Bulk events serialize PascalCase keys while
     /// callers use camelCase names, and financial events prefix the JSON with
     /// "Recorded: … | ". Lookup is case-insensitive and starts at the first brace.
     /// </summary>
     public static string? GetField(string? details, string name)
     {
-        if (string.IsNullOrWhiteSpace(details)) return null;
-        var jsonStart = details.IndexOf('{');
-        if (jsonStart < 0) return null;
+        var json = ExtractJson(details);
+        if (json == null) return null;
         try
         {
-            using var doc = JsonDocument.Parse(details[jsonStart..]);
+            using var doc = JsonDocument.Parse(json);
             foreach (var property in doc.RootElement.EnumerateObject())
             {
                 if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))

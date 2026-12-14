@@ -166,8 +166,10 @@ public class SubmitBulkTransactionCommandHandler : IRequestHandler<SubmitBulkTra
                 request.IsCredit,
                 sampleRows), cancellationToken);
                 
-            // 6. Record consolidated audit trail for batch initiation with structured JSON breakdown
+            // 6. Record consolidated audit trail for batch initiation with structured JSON breakdown.
+            // Only the first 20 sample rows are persisted; the full batch lives in Transactions.
             var batchDetails = new {
+                BatchId = batchId,
                 UploadCorrelationId = correlationId,
                 OrganizationId = request.OrganizationId,
                 MakerName = request.MakerName,

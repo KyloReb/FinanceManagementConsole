@@ -39,6 +39,20 @@ public class TransactionsController : ControllerBase
         return await _mediator.Send(new GetRecentTransactionsQuery(count, fromDate, toDate, search, page, pageSize));
     }
 
+    /// <summary>
+    /// One page of the transactions persisted for a batch, plus the whole-batch
+    /// summary. Rows are tenant-scoped by the EF query filters; no workbook file
+    /// is involved.
+    /// </summary>
+    [HttpGet("batch/{batchId:guid}")]
+    public async Task<ActionResult<BatchDetailsResultDto>> GetBatch(
+        Guid batchId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50)
+    {
+        return await _mediator.Send(new GetBatchTransactionsQuery(batchId, page, pageSize));
+    }
+
     [HttpGet("expenses/monthly")]
     public async Task<ActionResult<decimal>> GetMonthlyExpenses()
     {

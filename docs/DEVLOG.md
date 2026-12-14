@@ -840,3 +840,33 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - put custom dates with the date pills when the drawer is closed
   - move exports after the search pill on that layout
   ```
+
+## 2026-12-14 - Task 37: full-batch view from Audit Trail details
+
+- **Files changed:** `FMC/FMC/Components/Shared/BulkAuditGrouper.cs`, `FMC/FMC/Components/Pages/Admin/Dialogs/AuditDetailDialog.razor`, `FMC.Application/Transactions/Commands/SubmitBulkTransactionCommandHandler.cs`, `FMC.Shared/DTOs/BatchDetailsResultDto.cs` (new), `FMC.Application/Transactions/Queries/GetBatchTransactionsQuery.cs` + handler (new), `FMC.Api/Controllers/TransactionsController.cs`, `FMC/FMC/Services/Api/ApiFinanceService.cs`, `FMC/FMC/Components/Pages/Admin/BatchDetails.razor` + `.razor.css` (new), `FMC.Tests.Component/AuditDetailDialogTests.cs`, `FMC.Tests.Component/BatchDetailsTests.cs` (new), `FMC.Tests.Unit/GetBatchTransactionsQueryHandlerTests.cs` (new), `FMC.Tests.Api/BatchEndpointTests.cs` (new), `CODE_MAP.md` sections 3/6, `docs/DEVLOG.md`.
+- **Details:** BATCH_SUBMITTED audit details are stored as `Recorded: <PHT> | {json}`; the dialog's `StartsWith("{")` checks failed, so raw JSON (including all sample rows) leaked into the Details section and BATCH BREAKDOWN fell back to a note. Added `BulkAuditGrouper.ExtractJson` (substring from the first brace) and reused it in `GetField`, `TryGetBatchData`, `GetMemo`, `GetCardNumber` and `GetOrgIdentity`. The Details section now shows only the label plus the clean `Recorded: ... PHT` prefix. BATCH BREAKDOWN renders the 20 persisted sample rows (desktop table and phone cards, masked cards, mono tinted amounts) with `Showing the first 20 of N items in this batch.` and, when `ItemCount > 20`, a pinned `View full batch ->` link to `/admin/batch/{BatchId}` (falls back to `UploadCorrelationId`); smaller batches end with `End of batch - all N items shown`. The submit handler still serializes only `Take(20)` sample rows and now also writes the explicit `BatchId` into the audit JSON. Added a role-gated (`Roles.AuditTrail`) `/admin/batch/{BatchId:guid}` page with a whole-batch summary (count, total magnitude, statuses) and server-side paged rows from the new `GET api/transactions/batch/{batchId}?page=1&pageSize=50` endpoint; the query filters Transactions by BatchId under the global EF tenant filters and resolves display names in bulk. Workbook bytes are never stored, so nothing reads the uploaded file.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --filter "Category!=Integration"` -> 45 unit / 27 component / 13 API / 2 integration, all passed (87 total); `git diff --check` -> only pre-existing LF-to-CRLF warnings; `impeccable detect --json --changed` once -> one advisory (10px radius in the new page CSS), fixed to the 12px design token; DB sanity check via sqlcmd found real batches (e.g. AEAB5DAA-8F47-4B9C-A6FB-7439560E3E31 with 40 rows totalling 60000.00); live visual confirmation remains with the user (API at 172.31.0.152:7027 is unreachable here).
+- **Decisions/open items:** the 20-row persisted sample is intentionally unchanged; full detail comes from the DB, not the workbook or audit JSON. Reference-data lookups use `IgnoreQueryFilters` as in the ledger query so counterparty names still resolve, while the batch rows themselves stay tenant-scoped. No index was added for `BatchId` (follow-up if batch pages become slow). No commit or push was made.
+- **Commit message:**
+  ```
+  fix(audit): clean batch details and add full-batch view
+
+  - read prefixed audit JSON through one shared extractor
+  - show recorded text, 20 sample rows and a full-batch link
+  - add role-gated batch page with paged DB-backed endpoint
+  - cover dialog, handler, endpoint and page with tests
+  ```
+
+## 2026-12-14 - Impeccable skill update
+
+- **Files changed:** `.github/skills/impeccable/**` and `.opencode/skills/impeccable/**` (both project installs), `.github/agents/*`, `.github/hooks/impeccable.json`, `.opencode/commands/impeccable.md`; `foundations.md` reference removed by the updater.
+- **Details:** ran `npx impeccable update --project --yes` at the user's request (the first run stopped because the shell is non-TTY). Both project installs were updated from v4.13.0 to v4.13.14.
+- **Verification:** updater reported "Updated 2 skill(s) to v4.13.14" and "No drift found. Every artifact matches what this version reads." No `doctor` run was requested. FMC source/tests from Task 37 were untouched by the updater.
+- **Decisions/open items:** these skill/hook changes are tooling, not part of the Task 37 fix; commit them separately if desired. No commit or push was made.
+- **Commit message:**
+  ```
+  chore(impeccable): update project skills to v4.13.14
+
+  - refresh both .github and .opencode skill installs
+  - refresh agents, command and hook artifacts
+  ```

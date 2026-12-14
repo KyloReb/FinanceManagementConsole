@@ -372,11 +372,14 @@
                                 </RowTemplate>
                                 <FooterContent>
                                     <MudTd colspan="2" Style="padding:0;">
-                                        @if (BatchItemCount > 10)
+                                        @if (BatchItemCount > 20)
                                         {
                                             <div class="fmc-batch-hint">
-                                                <span>Showing the first 10 of @BatchItemCount.ToString("N0") items in this batch.</span>
-                                                <a href="/admin/audit" aria-label="Open the full batch in Audit Explorer">View the full batch in Audit Explorer →</a>
+                                                <span>Showing the first 20 of @BatchItemCount.ToString("N0") items in this batch.</span>
+                                                @if (BatchDetailsUrl != null)
+                                                {
+                                                    <a href="@BatchDetailsUrl" aria-label="Open the full batch">View full batch →</a>
+                                                }
                                             </div>
                                         }
                                         else
@@ -410,11 +413,14 @@
                                         @(batchData.IsCredit ? "+" : "-")₱@total.ToString("N2")
                                     </MudText>
                                 </div>
-                                @if (BatchItemCount > 10)
+                                @if (BatchItemCount > 20)
                                 {
                                     <div class="fmc-batch-hint">
-                                        <span>Showing the first 10 of @BatchItemCount.ToString("N0") items in this batch.</span>
-                                        <a href="/admin/audit" aria-label="Open the full batch in Audit Explorer">View the full batch in Audit Explorer →</a>
+                                        <span>Showing the first 20 of @BatchItemCount.ToString("N0") items in this batch.</span>
+                                        @if (BatchDetailsUrl != null)
+                                        {
+                                            <a href="@BatchDetailsUrl" aria-label="Open the full batch">View full batch →</a>
+                                        }
                                     </div>
                                 }
                                 else
@@ -579,13 +585,31 @@
 
     private bool IsBulkEvent => Log?.Action?.StartsWith("BULK_", StringComparison.OrdinalIgnoreCase) == true;
 
-    /// <summary>Only the first ten batch rows reach the DOM, even for huge uploads.</summary>
+    /// <summary>Only the first twenty sample rows persisted in the audit JSON reach the DOM.</summary>
     private List<BatchItem> VisibleBatchItems =>
-        TryGetBatchData(out var data) && data?.Items != null ? data.Items.Take(10).ToList() : new();
+        TryGetBatchData(out var data) && data?.Items != null ? data.Items.Take(20).ToList() : new();
 
     /// <summary>Full batch size, used only for the end-of-list hint.</summary>
     private int BatchItemCount =>
-        TryGetBatchData(out var data) && data?.Items != null ? data.Items.Count : 0;
+        TryGetBatchData(out var data) && data?.Items != null
+            ? data.ItemCount > 0 ? data.ItemCount : data.Items.Count
+            : 0;
+
+    /// <summary>
+    /// Deep link to the dedicated full-batch page. The batch id is read from the
+    /// audit details, falling back to the upload correlation id.
+    /// </summary>
+    private string? BatchDetailsUrl
+    {
+        get
+        {
+            if (!TryGetBatchData(out var data) || data == null || BatchItemCount <= 20) return null;
+            var idText = !string.IsNullOrWhiteSpace(data.BatchId) ? data.BatchId : data.UploadCorrelationId;
+            return Guid.TryParse(idText, out var batchId) && batchId != Guid.Empty
+                ? $"/admin/batch/{batchId:D}"
+                : null;
+        }
+    }
 
     /// <summary>Reads a metadata field from the structured Details JSON.</summary>
     private string? BulkField(string name) => BulkAuditGrouper.GetField(Log?.Details, name);
@@ -830,15 +854,21 @@
     }
 
     /// <summary>
-    /// Builds the forensic metadata memo by combining the audit Label and
-    /// optional Details text (excluding JSON payloads and email addresses).
+    /// Builds the forensic memo from the audit Label and the human-readable part
+    /// of Details. Financial events store "Recorded: … PHT | {json}": only the
+    /// recorded prefix is shown here — the embedded JSON is rendered as the
+    /// structured batch breakdown instead, never as raw text.
     /// </summary>
     private string GetMemo()
     {
         var memo = Log.Label ?? "No details recorded.";
-        if (!string.IsNullOrWhiteSpace(Log.Details) && !Log.Details.Trim().StartsWith("{") && !Log.Details.Contains("@"))
-            memo += $" | Additional: {Log.Details}";
-        return memo;
+        var details = Log.Details;
+        if (string.IsNullOrWhiteSpace(details) || details.Contains("@")) return memo;
+
+        var json = BulkAuditGrouper.ExtractJson(details);
+        var prefix = json == null ? details : details[..details.IndexOf(json, StringComparison.Ordinal)];
+        prefix = prefix.Trim().TrimEnd('|').Trim();
+        return string.IsNullOrEmpty(prefix) ? memo : $"{memo} | Additional: {prefix}";
     }
 
     /// <summary>
@@ -894,10 +924,11 @@
     private bool TryGetBatchData(out BatchDetail? data)
     {
         data = null;
-        if (string.IsNullOrWhiteSpace(Log.Details) || !Log.Details.Trim().StartsWith("{")) return false;
+        var json = BulkAuditGrouper.ExtractJson(Log?.Details);
+        if (json == null) return false;
 
         try {
-            data = System.Text.Json.JsonSerializer.Deserialize<BatchDetail>(Log.Details,
+            data = System.Text.Json.JsonSerializer.Deserialize<BatchDetail>(json,
                 new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             return data != null;
         } catch { return false; }
@@ -928,11 +959,12 @@
         if (TryGetBatchData(out var batchData) && batchData?.Items != null && batchData.Items.Any())
             return MaskAccount(batchData.Items.First().CardNumber);
 
-        // Priority 2: single-transaction JSON details
-        if (!string.IsNullOrWhiteSpace(Log.Details) && Log.Details.Trim().StartsWith("{"))
+        // Priority 2: single-transaction JSON details (prefix-tolerant)
+        var json = BulkAuditGrouper.ExtractJson(Log.Details);
+        if (json != null)
         {
             try {
-                using var doc = System.Text.Json.JsonDocument.Parse(Log.Details);
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
                 if (doc.RootElement.TryGetProperty("cardNumber", out var prop))
                     return MaskAccount(prop.GetString());
                 if (doc.RootElement.TryGetProperty("accountNumber", out var propAcc))
@@ -959,10 +991,11 @@
     /// </summary>
     private string GetOrgIdentity()
     {
-        if (!string.IsNullOrWhiteSpace(Log.Details) && Log.Details.Trim().StartsWith("{"))
+        var json = BulkAuditGrouper.ExtractJson(Log.Details);
+        if (json != null)
         {
             try {
-                using var doc = System.Text.Json.JsonDocument.Parse(Log.Details);
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
                 if (doc.RootElement.TryGetProperty("orgAccountNumber", out var prop))
                     return MaskAccount(prop.GetString());
                 if (doc.RootElement.TryGetProperty("sourceAccountNumber", out var propSrc))
@@ -998,10 +1031,19 @@
     /// </summary>
     public class BatchDetail
     {
+        /// <summary>Stable id of the persisted batch; drives the full-batch deep link.</summary>
+        public string? BatchId { get; set; }
+
+        /// <summary>Upload correlation id; fallback when no explicit batch id was recorded.</summary>
+        public string? UploadCorrelationId { get; set; }
+
+        /// <summary>Total rows submitted, which can exceed the sampled Items list.</summary>
+        public int ItemCount { get; set; }
+
         /// <summary>Whether the batch is a credit (true) or debit (false) operation.</summary>
         public bool IsCredit { get; set; }
 
-        /// <summary>Individual cardholder items within the batch.</summary>
+        /// <summary>First twenty persisted cardholder sample rows (never the whole batch).</summary>
         public List<BatchItem> Items { get; set; } = new();
     }
 

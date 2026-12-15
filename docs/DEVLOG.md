@@ -870,3 +870,14 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - refresh both .github and .opencode skill installs
   - refresh agents, command and hook artifacts
   ```
+
+## 2026-12-15 - UI collaboration branch
+
+- **Files changed:** `docs/DEVLOG.md`.
+- **Details:** created `ui-refinement` (renamed from `feature/ui-console-experience-refinement`) from `main` at `e9329ed` for coworker UI work. Applied GitHub branch protection to `main`: pull request required with 1 approving review, stale reviews dismissed, force pushes and branch deletions disabled. Admins can still bypass by design.
+- **Verification:** working tree clean on the new branch before this commit; `main` remains at `e9329ed`; branch protection verified through the GitHub API (reviews=1, force_pushes=false, deletions=false).
+- **Decisions/open items:** UI edits stay on this branch and reach `main` only through a reviewed PR. No source or UI changes in this commit.
+- **Commit message:**
+  ```
+  chore: create protected UI collaboration branch
+  ```

@@ -259,6 +259,8 @@
                                         <div class="fmc-activity-title-bar">
                                             <MudIcon Icon="@Icons.Material.Filled.History" Size="Size.Small" Class="mr-2" Style="color:var(--fmc-warning);"/>
                                             <MudText Typo="Typo.overline" Class="fmc-premium-overline">ACTIVITY SESSION</MudText>
+                                            <a href="@($"/admin/audit?view=sessions&userId={Uri.EscapeDataString(_user?.Id ?? "")}")"
+                                               class="fmc-date-btn" aria-label="View this account's login sessions in Audit Trail">VIEW SESSIONS →</a>
                                         </div>
                                     </div>
 

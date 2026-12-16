@@ -1,0 +1,176 @@
+@using MudBlazor
+@using FMC.Services
+@using FMC.Shared.DTOs.Admin
+@inject ThemeService ThemeService
+
+<MudDialog Class="@($"fmc-session-dialog {(ThemeService.IsDarkMode ? "fmc-dark-mode" : "fmc-light-mode")}")" Style="max-width: 600px;">
+    <TitleContent>
+        <div class="d-flex align-center gap-3" style="min-width:0;">
+            <MudIcon Icon="@Icons.Material.Filled.Schedule" Color="Color.Primary" Size="Size.Large" aria-hidden="true" />
+            <div class="d-flex flex-column" style="min-width:0;">
+                <MudText Typo="Typo.h6" Class="fmc-session-dialog__title">Session Details</MudText>
+                <span class="fmc-session-dialog__id">@(Session.SessionId?.ToString("D") ?? "legacy window")</span>
+            </div>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="fmc-session-dialog__container">
+            <div class="fmc-session-dialog__body">
+                <aside class="fmc-session-dialog__rail">
+                    <div class="fmc-session-dialog__identity">
+                        <div class="fmc-session-dialog__avatar" aria-hidden="true">@GetInitial(Session.UserName)</div>
+                        <div style="min-width:0;">
+                            <MudText Typo="Typo.subtitle1" Class="fmc-session-dialog__user">@Session.UserName</MudText>
+                            @if (!string.IsNullOrWhiteSpace(Session.UserId))
+                            {
+                                <span class="fmc-session-dialog__mono fmc-session-dialog__userid">@Session.UserId</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Session.Organization))
+                            {
+                                <span class="fmc-session-dialog__org">@Session.Organization</span>
+                            }
+                            <span class="fmc-status-chip @StatusClass">@Session.Status.ToUpperInvariant()</span>
+                        </div>
+                    </div>
+
+                    <div class="fmc-session-dialog__timeline">
+                        <div class="fmc-session-dialog__stop">
+                            <span class="fmc-session-dialog__dot" aria-hidden="true"></span>
+                            <div>
+                                <span class="fmc-session-dialog__label">LOGIN</span>
+                                <span class="fmc-session-dialog__mono">@Session.LoginAt.ToLocalTime().ToString("MMMM dd, yyyy HH:mm:ss")</span>
+                            </div>
+                        </div>
+                        <div class="fmc-session-dialog__duration">@Session.DurationMinutes min in session</div>
+                        <div class="fmc-session-dialog__stop">
+                            <span class="fmc-session-dialog__dot is-end" aria-hidden="true"></span>
+                            <div>
+                                <span class="fmc-session-dialog__label">LOGOUT</span>
+                                <span class="fmc-session-dialog__mono">@(Session.LogoutAt?.ToLocalTime().ToString("MMMM dd, yyyy HH:mm:ss") ?? "—")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fmc-session-dialog__meta">
+                        <div><span class="fmc-session-dialog__label">IP ADDRESS</span><span class="fmc-session-dialog__mono">@(Session.IpAddress ?? "—")</span></div>
+                        <div><span class="fmc-session-dialog__label">DEVICE</span><span>@(Session.Device ?? "—")</span></div>
+                    </div>
+                </aside>
+
+                <div class="fmc-session-dialog__main">
+                    @if (HasFinancialActivity)
+                    {
+                        <section class="fmc-session-dialog__finance @(NetAmount < 0 ? "debit" : "credit")">
+                            <div class="fmc-session-dialog__finance-head">
+                                <span class="fmc-session-dialog__section-label">FINANCIAL ACTIVITY</span>
+                                <span class="fmc-session-dialog__finance-amount">
+                                    @(NetAmount < 0 ? "-" : "+")₱@Math.Abs(NetAmount).ToString("N2")
+                                </span>
+                            </div>
+                            <div class="fmc-session-dialog__changes">
+                                @foreach (var row in MonetaryRows)
+                                {
+                                    <div class="fmc-session-dialog__row">
+                                        <span class="fmc-session-dialog__mono">@row.Change.CreatedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+                                        <span class="fmc-session-dialog__strong">@row.Change.Action</span>
+                                        <span class="mud-text-secondary">@(row.Change.Label ?? row.Change.EntityName ?? "—")</span>
+                                        <span class="fmc-session-dialog__mono @(row.Amount < 0 ? "debit" : "credit")">
+                                            @(row.Amount < 0 ? "-" : "+")₱@Math.Abs(row.Amount).ToString("N2")
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    <section class="fmc-session-dialog__section">
+                        <span class="fmc-session-dialog__section-label">AUDITED CHANGES (@OtherChanges.Count)</span>
+                        @if (OtherChanges.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">No other audited changes in this window.</MudText>
+                        }
+                        else
+                        {
+                            <div class="fmc-session-dialog__changes">
+                                @foreach (var change in OtherChanges)
+                                {
+                                    <div class="fmc-session-dialog__row">
+                                        <span class="fmc-session-dialog__mono">@change.CreatedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+                                        <span class="fmc-session-dialog__strong">@change.Action</span>
+                                        <span class="mud-text-secondary">@(change.Label ?? change.EntityName ?? "—")</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </section>
+                </div>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <div class="fmc-session-dialog__actions">
+            <MudButton OnClick="Close" Variant="Variant.Outlined" Color="Color.Default">Close</MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>The session whose details and in-window audit changes are shown.</summary>
+    [Parameter] public SessionLogDto Session { get; set; } = new();
+
+    private sealed record MonetaryEntry(AuditLogDto Change, decimal Amount);
+
+    private readonly List<MonetaryEntry> _monetary = new();
+    private readonly List<AuditLogDto> _other = new();
+    private decimal _netAmount;
+
+    /// <summary>Computed once per parameter set instead of on every render.</summary>
+    protected override void OnParametersSet()
+    {
+        _monetary.Clear();
+        _other.Clear();
+        foreach (var change in Session.Changes)
+        {
+            var amount = SignedAmount(change);
+            if (amount.HasValue) _monetary.Add(new MonetaryEntry(change, amount.Value));
+            else _other.Add(change);
+        }
+        _monetary.Sort((a, b) => b.Change.CreatedAt.CompareTo(a.Change.CreatedAt));
+        _netAmount = _monetary.Sum(entry => entry.Amount);
+    }
+
+    private IReadOnlyList<MonetaryEntry> MonetaryRows => _monetary;
+    private IReadOnlyList<AuditLogDto> OtherChanges => _other;
+    private bool HasFinancialActivity => _monetary.Count > 0;
+    private decimal NetAmount => _netAmount;
+
+    private string StatusClass => Session.Status?.ToLowerInvariant() switch
+    {
+        "completed" => "approved",
+        "expired" => "rejected",
+        _ => "pending"
+    };
+
+    private static char GetInitial(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? 'S' : char.ToUpperInvariant(name.Trim()[0]);
+
+    /// <summary>
+    /// Stored amounts are sometimes absolute (ADJUSTMENT_REQUESTED), so the
+    /// action supplies the direction: debits, rejections and blocks are negative.
+    /// </summary>
+    private static decimal? SignedAmount(AuditLogDto change)
+    {
+        if (!change.Amount.HasValue) return null;
+        var action = change.Action ?? "";
+        var negative = action.Contains("DEBIT", StringComparison.OrdinalIgnoreCase)
+                       || action.Contains("REJECT", StringComparison.OrdinalIgnoreCase)
+                       || action.Contains("BLOCKED", StringComparison.OrdinalIgnoreCase)
+                       || action.Contains("FAILED", StringComparison.OrdinalIgnoreCase);
+        var magnitude = Math.Abs(change.Amount.Value);
+        return negative ? -magnitude : magnitude;
+    }
+
+    private void Close() => MudDialog.Cancel();
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+}

@@ -21,7 +21,7 @@ public class JwtService : IJwtService
         _jwtSettings = jwtSettings.Value;
     }
 
-    public string GenerateToken(string userId, string email, string? firstName, string? lastName, IEnumerable<string> roles, string? organization, string? organizationId = null)
+    public string GenerateToken(string userId, string email, string? firstName, string? lastName, IEnumerable<string> roles, string? organization, string? organizationId = null, Guid? sessionId = null)
     {
         var claims = new List<Claim>
         {
@@ -34,6 +34,9 @@ public class JwtService : IJwtService
             new Claim("organization", organization ?? ""),
             new Claim("OrganizationId", organizationId ?? "")
         };
+
+        if (sessionId.HasValue && sessionId.Value != Guid.Empty)
+            claims.Add(new Claim("sessionId", sessionId.Value.ToString("D")));
 
         foreach (var role in roles)
         {

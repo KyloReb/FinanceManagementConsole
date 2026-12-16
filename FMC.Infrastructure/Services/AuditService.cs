@@ -1,3 +1,4 @@
+using FMC.Application.Audit;
 using FMC.Application.Interfaces;
 using FMC.Domain.Entities;
 using FMC.Shared.DTOs;
@@ -57,7 +58,7 @@ public class AuditService : IAuditService
         return $"{browser} on {os}";
     }
 
-    public async Task RecordAuthEventAsync(string action, string? userId, string ipAddress, string device, string details)
+    public async Task RecordAuthEventAsync(string action, string? userId, string ipAddress, string device, string details, Guid? sessionId = null)
     {
         // Intelligent Device Resolution: For loopback addresses (localhost/dev), resolve the actual machine name.
         // For remote traffic, fall back to the provided user-agent for forensic parsing.
@@ -121,6 +122,7 @@ public class AuditService : IAuditService
         var log = new AuditLog
         {
             UserId = userId,
+            SessionId = sessionId,
             TenantId = tenantId,
             Action = action,
             IpAddress = ipAddress,
@@ -199,6 +201,7 @@ public class AuditService : IAuditService
         {
             Id = log.Id,
             UserId = log.UserId,
+            SessionId = log.SessionId,
             UserName = log.PerformedBy ?? userId,
             Action = log.Action,
             IpAddress = log.IpAddress,
@@ -255,6 +258,7 @@ public class AuditService : IAuditService
             {
                 Id = log.Id,
                 UserId = log.UserId,
+                SessionId = log.SessionId,
                 UserName = user?.UserName ?? "Unknown",
                 Action = log.Action,
                 IpAddress = log.IpAddress,
@@ -368,6 +372,7 @@ public class AuditService : IAuditService
                 IpAddress = log.IpAddress,
                 Device = log.Device,
                 UserId = log.UserId,
+                SessionId = log.SessionId,
                 Organization = orgMap.TryGetValue(log.TenantId, out var orgName) ? orgName : "Corporate Liquidity"
             };
         }).ToList();
@@ -383,7 +388,10 @@ public class AuditService : IAuditService
 
         if (!string.IsNullOrEmpty(queryDto.TenantId))
             dbQuery = dbQuery.Where(a => a.TenantId == queryDto.TenantId);
-            
+
+        if (!string.IsNullOrEmpty(queryDto.UserId))
+            dbQuery = dbQuery.Where(a => a.UserId == queryDto.UserId);
+
         if (queryDto.Category == "financial")
             dbQuery = dbQuery.Where(a => a.Amount != null || a.TenantId == "FINANCIAL");
         else if (queryDto.Category == "auth")
@@ -470,11 +478,142 @@ public class AuditService : IAuditService
                     IpAddress = log.IpAddress,
                     Device = log.Device,
                     UserId = log.UserId,
+                    SessionId = log.SessionId,
                     Organization = orgMap.TryGetValue(log.TenantId, out var orgName) ? orgName : "Corporate Liquidity"
                 };
             }).ToList()
         };
 
         return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<SessionLogResultDto> GetSessionsAsync(AuditLogQueryDto query)
+    {
+        // Explicit tenant/user filters mirror SearchLogsAsync; callers are scoped
+        // server-side, so no session or change can leak across tenants.
+        var dbQuery = _context.AuditLogs.IgnoreQueryFilters().AsQueryable();
+        if (!string.IsNullOrEmpty(query.TenantId))
+            dbQuery = dbQuery.Where(a => a.TenantId == query.TenantId);
+        if (!string.IsNullOrEmpty(query.UserId))
+            dbQuery = dbQuery.Where(a => a.UserId == query.UserId);
+        if (query.FromDate.HasValue)
+            dbQuery = dbQuery.Where(a => a.CreatedAt >= query.FromDate.Value);
+        if (query.ToDate.HasValue)
+            dbQuery = dbQuery.Where(a => a.CreatedAt <= query.ToDate.Value);
+
+        var loginActions = new[] { "Login Success", "Login", "Step-Up Verification Success" };
+        var authLogs = await dbQuery
+            .Where(a => loginActions.Contains(a.Action) || a.Action == "Logout")
+            .OrderByDescending(a => a.CreatedAt)
+            .Take(1000)
+            .ToListAsync();
+
+        var authDtos = authLogs.Select(log => new AuditLogDto
+        {
+            UserId = log.UserId,
+            SessionId = log.SessionId,
+            UserName = log.PerformedBy ?? log.UserId ?? "Unknown",
+            PerformedBy = log.PerformedBy,
+            Action = log.Action,
+            IpAddress = log.IpAddress,
+            Device = log.Device,
+            CreatedAt = NormalizeCreatedAt(log.CreatedAt)
+        }).ToList();
+
+        var windows = AuditSessionGrouper.Group(authDtos, FmcDateTime.UtcNow, TimeSpan.FromHours(12));
+
+        // The pairing login event carries the organization snapshot: EntityName is
+        // the org name and TenantId is the org id. Resolve it per window as its own
+        // field so the org never has to be folded into SessionId or UserId.
+        var loginOrgs = authLogs
+            .Where(a => loginActions.Contains(a.Action))
+            .Select(a => new
+            {
+                a.SessionId,
+                UserId = a.UserId ?? "",
+                LoginAt = NormalizeCreatedAt(a.CreatedAt),
+                Organization = a.EntityName,
+                OrganizationId = a.TenantId
+            })
+            .ToList();
+
+        (string? Organization, string? OrganizationId) OrganizationFor(SessionWindow window)
+        {
+            var pairingLogin = window.SessionId.HasValue
+                ? loginOrgs.FirstOrDefault(o => o.SessionId == window.SessionId)
+                : loginOrgs.FirstOrDefault(o => string.Equals(o.UserId, window.UserId, StringComparison.OrdinalIgnoreCase)
+                                                && o.LoginAt == window.LoginAt);
+            return (pairingLogin?.Organization, pairingLogin?.OrganizationId);
+        }
+
+        var userIds = windows.Select(w => w.UserId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+        var changeLogs = userIds.Count == 0
+            ? new List<AuditLog>()
+            : await dbQuery
+                .Where(a => !loginActions.Contains(a.Action) && a.Action != "Logout"
+                            && ((a.UserId != null && userIds.Contains(a.UserId))
+                                || (a.PerformedBy != null && userIds.Contains(a.PerformedBy))))
+                .OrderByDescending(a => a.CreatedAt)
+                .Take(2000)
+                .ToListAsync();
+
+        var changeDtos = changeLogs.Select(log => new AuditLogDto
+        {
+            Id = log.Id,
+            UserId = log.UserId,
+            SessionId = log.SessionId,
+            UserName = log.PerformedBy ?? log.UserId ?? "Unknown",
+            Action = log.Action,
+            EntityName = log.EntityName,
+            Amount = log.Amount,
+            Label = log.Label,
+            PerformedBy = log.PerformedBy,
+            IpAddress = log.IpAddress,
+            Device = log.Device,
+            Details = log.Details,
+            CreatedAt = NormalizeCreatedAt(log.CreatedAt)
+        }).ToList();
+
+        var items = new List<SessionLogDto>(windows.Count);
+        foreach (var window in windows)
+        {
+            var end = window.LogoutAt
+                      ?? (window.Status == "Expired" ? window.LoginAt.AddHours(12) : FmcDateTime.UtcNow);
+            var (organization, organizationId) = OrganizationFor(window);
+            var changes = changeDtos
+                .Where(c => (string.Equals(c.UserId, window.UserId, StringComparison.OrdinalIgnoreCase)
+                             || string.Equals(c.PerformedBy, window.UserId, StringComparison.OrdinalIgnoreCase))
+                            && c.CreatedAt >= window.LoginAt && c.CreatedAt <= end)
+                .Take(50)
+                .ToList();
+
+            items.Add(new SessionLogDto
+            {
+                SessionId = window.SessionId,
+                UserId = window.UserId,
+                UserName = window.UserName,
+                Organization = organization,
+                OrganizationId = organizationId,
+                LoginAt = window.LoginAt,
+                LogoutAt = window.LogoutAt,
+                Status = window.Status,
+                DurationMinutes = window.DurationMinutes,
+                TotalAmount = changes.Sum(c => c.Amount ?? 0m),
+                IpAddress = window.IpAddress,
+                Device = window.Device,
+                Changes = changes
+            });
+        }
+
+        var page = Math.Max(1, query.Page);
+        var pageSize = Math.Max(1, query.PageSize);
+        return new SessionLogResultDto
+        {
+            Items = items.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+            TotalCount = items.Count,
+            Page = page,
+            PageSize = pageSize
+        };
     }
 }

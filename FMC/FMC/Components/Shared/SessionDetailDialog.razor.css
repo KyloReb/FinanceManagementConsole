@@ -1,0 +1,257 @@
+/* Session details — Glass Vault: flat surfaces, mono data, one authored entrance. */
+.fmc-session-dialog {
+    animation: fmc-session-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fmc-session-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fmc-session-dialog__title {
+    font-family: Outfit, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.fmc-session-dialog__id {
+    display: block;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--mud-palette-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.fmc-session-dialog__container {
+    container-type: inline-size;
+    container-name: fmc-session-dialog;
+}
+
+.fmc-session-dialog__body {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+}
+
+.fmc-session-dialog__rail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding-inline-end: 16px;
+    border-inline-end: 1px solid var(--mud-palette-divider);
+}
+
+.fmc-session-dialog__identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.fmc-session-dialog__avatar {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent);
+    background: color-mix(in srgb, var(--mud-palette-primary) 10%, var(--mud-palette-surface));
+    color: var(--mud-palette-primary);
+    font-family: Outfit, sans-serif;
+    font-weight: 800;
+}
+
+.fmc-session-dialog__user {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.fmc-session-dialog__org {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--mud-palette-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.fmc-session-dialog__timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fmc-session-dialog__stop {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+}
+
+.fmc-session-dialog__stop > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.fmc-session-dialog__dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    margin-inline-start: 2px;
+    border-radius: 50%;
+    border: 2px solid var(--mud-palette-primary);
+}
+
+.fmc-session-dialog__dot.is-end {
+    border-color: var(--mud-palette-text-secondary);
+}
+
+.fmc-session-dialog__duration {
+    margin-inline-start: 19px;
+    padding-block: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--mud-palette-text-secondary);
+    border-inline-start: 1px solid var(--mud-palette-divider);
+    padding-inline-start: 12px;
+}
+
+.fmc-session-dialog__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fmc-session-dialog__meta > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.fmc-session-dialog__main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.fmc-session-dialog__section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fmc-session-dialog__label,
+.fmc-session-dialog__section-label {
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--mud-palette-text-secondary);
+}
+
+.fmc-session-dialog__value,
+.fmc-session-dialog__mono {
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+.fmc-session-dialog__mono {
+    font-family: 'Roboto Mono', monospace;
+}
+
+.fmc-session-dialog__userid {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.fmc-session-dialog__finance {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border-inline-start: 3px solid var(--fmc-ink-info);
+    background: color-mix(in srgb, var(--mud-palette-primary) 4%, var(--mud-palette-surface));
+}
+
+.fmc-session-dialog__finance.credit { border-inline-start-color: var(--fmc-ink-success); }
+.fmc-session-dialog__finance.debit { border-inline-start-color: var(--fmc-ink-error); }
+
+.fmc-session-dialog__finance-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.fmc-session-dialog__finance-amount {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.fmc-session-dialog__finance-amount.credit,
+.fmc-session-dialog__mono.credit { color: var(--fmc-ink-success); }
+.fmc-session-dialog__finance-amount.debit,
+.fmc-session-dialog__mono.debit { color: var(--fmc-ink-error); }
+
+.fmc-session-dialog__changes {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+.fmc-session-dialog__row {
+    display: grid;
+    grid-template-columns: 72px minmax(96px, 0.8fr) minmax(0, 1.4fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding-block: 5px;
+    border-bottom: 1px solid var(--mud-palette-divider);
+    font-size: 0.75rem;
+}
+
+.fmc-session-dialog__row:last-child { border-bottom: 0; }
+
+.fmc-session-dialog__strong { font-weight: 700; }
+
+.fmc-session-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.fmc-session-dialog__actions .mud-button { min-height: 44px; }
+
+@media (max-width: 959px) {
+    .fmc-session-dialog__body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .fmc-session-dialog__rail { padding-inline-end: 0; border-inline-end: 0; border-bottom: 1px solid var(--mud-palette-divider); padding-bottom: 16px; }
+}
+
+/* Key off the dialog's own width, not the viewport: at the 600px cap the two
+   columns squeeze the rail, so stack them and keep the change feed compact. */
+@container fmc-session-dialog (max-width: 700px) {
+    .fmc-session-dialog__body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .fmc-session-dialog__rail { padding-inline-end: 0; border-inline-end: 0; border-bottom: 1px solid var(--mud-palette-divider); padding-bottom: 16px; }
+}
+
+@media (max-width: 599px) {
+    .fmc-session-dialog__row { grid-template-columns: 1fr auto; gap: 2px; }
+}
+
+@media (max-width: 359px) {
+    .fmc-session-dialog__row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fmc-session-dialog { animation: none; }
+}

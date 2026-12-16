@@ -4,6 +4,7 @@ public class AuditLogDto
 {
     public long Id { get; set; }
     public string? UserId { get; set; }
+    public Guid? SessionId { get; set; }
     public string? UserName { get; set; }
     public string Action { get; set; } = string.Empty;
     public string? EntityId { get; set; }

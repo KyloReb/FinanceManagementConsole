@@ -5,6 +5,7 @@ public class AuditLogQueryDto
     public string? Action { get; set; }
     public string? Category { get; set; } // "auth" | "financial" | null for all
     public string? PerformedBy { get; set; }
+    public string? UserId { get; set; }
     public string? EntityName { get; set; }
     public string? Search { get; set; }
     public string? TenantId { get; set; }

@@ -1,4 +1,5 @@
 @page "/admin/audit"
+@using Microsoft.AspNetCore.Components
 @using MudBlazor
 @using FMC.Shared.Auth
 @using FMC.Shared.DTOs.Admin
@@ -223,6 +224,10 @@
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">Authorized audit stream of financial adjustments</MudText>
                     </div>
                 </div>
+                <div class="fmc-date-group fmc-audit-views" role="group" aria-label="Audit view">
+                    <button class="fmc-date-btn @(_view == "events" ? "active" : "")" @onclick="@(() => SetView("events"))">EVENTS</button>
+                    <button class="fmc-date-btn @(_view == "sessions" ? "active" : "")" @onclick="@(() => SetView("sessions"))">SESSIONS</button>
+                </div>
                 <div class="fmc-date-group fmc-audit-categories" role="group" aria-label="Event category">
                     <button class="fmc-date-btn @(_query.Category == null && !IsUploadsFilter ? "active" : "")" @onclick='() => SetCategory(null)'>ALL CAT</button>
                     <button class="fmc-date-btn @(_query.Category == "financial" ? "active" : "")" @onclick='() => SetCategory("financial")'>FINANCIAL</button>
@@ -258,13 +263,20 @@
                 </div>
                 <div class="fmc-search-pill fmc-audit-search">
                     <MudIcon Icon="@Icons.Material.Filled.Search" Size="Size.Small" Class="fmc-search-pill-icon" />
-                    <input type="text" class="fmc-search-pill-input" placeholder="Filter by Action, Context, or Label..."
+                    <input type="text" class="fmc-search-pill-input"
+                           placeholder="@(_view == "sessions" ? "Filter by user id..." : "Filter by Action, Context, or Label...")"
                            value="@_searchString" @oninput="OnSearchChanged" />
                 </div>
             </div>
         </div>
 
-    @if (IsUploadsFilter)
+    @if (_view == "sessions")
+    {
+        <SessionLogPanel FromDate="@_dateRange.Start"
+                         ToDate="@SessionToDate"
+                         UserId="@(_view == "sessions" ? (_searchString.Length == 0 ? _sessionUserId : _searchString) : _sessionUserId)" />
+    }
+    else if (IsUploadsFilter)
     {
         <UploadHistoryPanel Logs="_searchResult.Items"
                             Search="@_searchString"
@@ -766,6 +778,12 @@
     private string _activeDateRange = "7d";
     private string _searchString = "";
 
+    [SupplyParameterFromQuery(Name = "view")] private string? ViewParam { get; set; }
+    [SupplyParameterFromQuery(Name = "userId")] private string? UserIdParam { get; set; }
+    private string _view = "events";
+    private string? _sessionUserId;
+    private DateTime? SessionToDate => _dateRange.End?.AddDays(1).AddTicks(-1);
+
     /* Row edits related to a submitted batch are expanded beneath that batch's own row. */
     private readonly HashSet<string> _expandedAuditGroups = new(StringComparer.Ordinal);
 
@@ -829,7 +847,21 @@
     protected override async Task OnInitializedAsync()
     {
         if (!RendererInfo.IsInteractive) return;
+        if (string.Equals(ViewParam, "sessions", StringComparison.OrdinalIgnoreCase))
+        {
+            _view = "sessions";
+            _sessionUserId = UserIdParam;
+            _loading = false;
+            return;
+        }
         await PerformSearch();
+    }
+
+    private async Task SetView(string view)
+    {
+        if (view == _view) return;
+        _view = view;
+        if (_view == "events") await PerformSearch();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -873,6 +905,14 @@
         _searchString = e.Value?.ToString() ?? "";
         _query.Search = _searchString;
         _query.Page = 1;
+        if (_view == "sessions")
+        {
+            // The panel receives UserId as a parameter and reloads itself.
+            // No duplicate event search is needed while Sessions is active.
+            _searchCts?.Cancel();
+            _sessionUserId = _searchString.Length == 0 ? null : _searchString;
+            return;
+        }
         _searchCts?.Cancel();
         var cts = new CancellationTokenSource();
         _searchCts = cts;

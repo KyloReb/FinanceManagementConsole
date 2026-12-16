@@ -23,40 +23,90 @@
 }
 
 /* ── Header Construction ──
-   Layout follows the real drawer state (`.mud-drawer--open`) rather than a
-   viewport guess. Filter groups size to their content; the search pill takes
-   all remaining space so it never looks cramped next to a stretched group. */
-.fmc-audit-toolbar-container { width: 100%; }
+   Reflow from the toolbar's OWN width, not a viewport guess or a drawer class.
+   Scoped CSS cannot reach `.mud-drawer--open` (it lives outside this component),
+   so an `html:has(...)` rule never matched when the drawer was open. A container
+   query measures the real space available and keeps every filter contained. */
+.fmc-audit-toolbar-container {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    container-type: inline-size;
+    container-name: fmc-audit-toolbar;
+}
 .fmc-header-icon { width: 42px; height: 42px; background: rgba(var(--mud-palette-primary-rgb), 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
 
 .fmc-audit-toolbar.fmc-toolbar {
     display: grid;
     align-items: center;
     gap: 12px;
-    grid-template-columns: minmax(220px, auto) auto auto minmax(0, 1fr) auto;
-    /* Drawer closed: everything except search and exports fits on row 1. */
+    min-width: 0;
+    grid-template-columns: minmax(220px, auto) auto auto auto minmax(0, 1fr) auto;
+    /* Wide: everything except search and exports fits on row 1. */
     grid-template-areas:
-        "brand categories quickdates customdates ."
-        "search search search search exports";
+        "brand views categories quickdates customdates ."
+        "search search search search search exports";
 }
-.fmc-audit-brand { grid-area: brand; justify-self: start; }
-.fmc-audit-categories { grid-area: categories; justify-self: start; }
-.fmc-audit-quickdates { grid-area: quickdates; justify-self: start; }
-.fmc-audit-customdates { grid-area: customdates; justify-self: start; }
+.fmc-audit-brand { grid-area: brand; justify-self: start; min-width: 0; }
+.fmc-audit-views { grid-area: views; justify-self: start; min-width: 0; }
+.fmc-audit-categories { grid-area: categories; justify-self: start; min-width: 0; }
+.fmc-audit-quickdates { grid-area: quickdates; justify-self: start; min-width: 0; }
+.fmc-audit-customdates { grid-area: customdates; justify-self: start; min-width: 0; width: 260px; max-width: 280px; }
 .fmc-audit-exports { grid-area: exports; justify-self: end; justify-content: flex-end; }
-.fmc-audit-search { grid-area: search; justify-self: stretch; width: 100%; }
+.fmc-audit-search { grid-area: search; justify-self: stretch; width: 100%; min-width: 0; }
 
-/* Drawer open: keep the heading row compact and put dates before search. */
-html:has(.mud-drawer--open) .fmc-audit-toolbar.fmc-toolbar {
-    gap: 8px;
-    grid-template-columns: minmax(190px, auto) auto auto auto;
-    grid-template-areas:
-        "brand categories quickdates exports"
-        "customdates search search search";
+/* Narrow (drawer open, split window, or small laptop): wrap rows. Row 1 keeps
+   the heading on the left and the view/category/quick-date groups right-aligned
+   with an auto margin; the remaining controls wrap to row 2. */
+@container fmc-audit-toolbar (max-width: 1500px) {
+    .fmc-audit-toolbar.fmc-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+    }
+    .fmc-audit-brand { flex: 0 1 auto; order: 0; }
+    .fmc-audit-brand .mud-text-secondary { display: none; }
+    .fmc-audit-views,
+    .fmc-audit-categories { flex: 0 1 auto; min-width: 0; }
+    /* Absorb row-1 slack before the filters so they shift right as a block
+       without stretching any group; falls back to zero when the row is full. */
+    .fmc-audit-views { margin-inline-start: auto; }
+    .fmc-audit-quickdates { flex: 0 1 auto; min-width: 0; order: 1; }
+    .fmc-audit-views .fmc-date-btn { padding: 4px 8px; }
+    /* Keep the date range in row 1 directly after the quick dates; exports and
+       the search pill take row 2. */
+    .fmc-audit-exports { flex: 0 0 auto; margin-left: 0; order: 3; }
+    .fmc-audit-customdates {
+        flex: 0 1 260px;
+        order: 2;
+        width: 260px;
+        max-width: 280px;
+        min-width: 240px;
+        min-height: 48px;
+    }
+    .fmc-audit-customdates .fmc-date-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+    .fmc-audit-customdates .fmc-date-input-box { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+    .fmc-audit-customdates .fmc-raw-date { width: 100%; min-width: 0; font-size: 0.68rem; }
+    .fmc-audit-customdates .fmc-date-sep { flex: 0 0 1px; }
+    .fmc-audit-search { flex: 1 1 240px; order: 4; width: auto; min-width: 220px; }
+    .fmc-audit-toolbar .fmc-date-group { flex-shrink: 1; min-width: 0; }
+    .fmc-audit-toolbar .fmc-date-btn { padding: 4px 8px; }
 }
 
 @media (max-width: 768px) {
-    .fmc-audit-toolbar.fmc-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+    .fmc-audit-toolbar.fmc-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+    .fmc-audit-views { margin-inline-start: 0; }
     .fmc-audit-toolbar .fmc-date-group { width: 100%; flex-wrap: wrap; justify-content: center; }
     .fmc-audit-toolbar .fmc-custom-date-wrap { width: 100%; }
     .fmc-audit-search { width: 100%; }
@@ -68,34 +118,58 @@ html:has(.mud-drawer--open) .fmc-audit-toolbar.fmc-toolbar {
     border-radius: var(--fmc-radius-sm);
     background: color-mix(in srgb, var(--mud-palette-surface) 60%, transparent);
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: transform 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.fmc-row-icon-btn.fmc-export-xls:hover,
+.fmc-row-icon-btn.fmc-export-pdf:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--mud-palette-primary) 40%, transparent);
+    background: color-mix(in srgb, var(--mud-palette-primary) 8%, var(--mud-palette-surface));
+}
+.fmc-row-icon-btn.fmc-export-xls:focus-visible,
+.fmc-row-icon-btn.fmc-export-pdf:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
 }
 .fmc-export-xls { color: var(--mud-palette-success); }
 .fmc-export-pdf { color: var(--mud-palette-error); }
+@media (prefers-reduced-motion: reduce) {
+    .fmc-row-icon-btn.fmc-export-xls,
+    .fmc-row-icon-btn.fmc-export-pdf { transition: none; }
+    .fmc-row-icon-btn.fmc-export-xls:hover,
+    .fmc-row-icon-btn.fmc-export-pdf:hover { transform: none; }
+}
 
 ::deep .mud-table { background: transparent !important; width: 100% !important; max-width: 100% !important; }
 ::deep .mud-table-container { background: transparent !important; overflow: visible !important; min-width: 0 !important; max-width: 100% !important; }
 /* The real <table> is .mud-table-root: fixed layout is what enforces the column widths */
 ::deep .mud-table-root { background: transparent !important; table-layout: fixed !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
 
-/* Light Mode Deep Fixes */
-.fmc-light-mode ::deep .mud-table-row { 
-    background-color: rgba(0, 0, 0, 0.01) !important;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.03) !important;
-}
-.fmc-light-mode ::deep .mud-table-root th { 
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.9)) !important;
-    color: #475569 !important;
-    font-weight: 900 !important;
-    border-bottom: 2px solid rgba(0, 0, 0, 0.05) !important;
-}
-.fmc-light-mode ::deep .mud-table-root td { 
-    color: #1e293b !important;
-}
-::deep .mud-table-row { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; background: transparent !important; }
-::deep .mud-table-row:hover { background: rgba(var(--mud-palette-primary-rgb), 0.05) !important; }
+/* Table surfaces follow the active Mud palette. No hardcoded light-only colors. */
+::deep .mud-table-row { transition: background-color 140ms ease-out; cursor: pointer; background: transparent !important; }
+::deep .mud-table-row:hover { background: color-mix(in srgb, var(--mud-palette-primary) 6%, transparent) !important; }
 ::deep .mud-table-cell { box-sizing: border-box !important; min-width: 0 !important; max-width: 100% !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
-::deep .mud-table-root th { font-weight: 950; font-size: 0.65rem; letter-spacing: 0.1em; color: var(--mud-palette-text-secondary); padding: 16px 24px; border-bottom: 2px solid var(--mud-palette-divider) !important; background: rgba(var(--mud-palette-surface-rgb), 0.5) !important; white-space: nowrap; }
-::deep .mud-table-root td { padding: 12px 24px !important; border-bottom: 1px solid var(--mud-palette-divider) !important; background: transparent !important; }
+::deep .mud-table-root th {
+    font-weight: 950;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--mud-palette-text-secondary) !important;
+    padding: 16px 24px;
+    border-bottom: 2px solid var(--mud-palette-divider) !important;
+    background: color-mix(in srgb, var(--mud-palette-surface) 85%, transparent) !important;
+    white-space: nowrap;
+}
+.fmc-light-mode ::deep .mud-table-root th,
+.fmc-dark-mode ::deep .mud-table-root th {
+    color: var(--mud-palette-text-secondary) !important;
+    background: color-mix(in srgb, var(--mud-palette-surface) 85%, transparent) !important;
+}
+::deep .mud-table-root td {
+    color: var(--mud-palette-text-primary) !important;
+    padding: 12px 24px !important;
+    border-bottom: 1px solid var(--mud-palette-divider) !important;
+    background: transparent !important;
+}
 
 /* Cell contents must shrink to the cell, never push other columns aside */
 ::deep .mud-table-root td > div,

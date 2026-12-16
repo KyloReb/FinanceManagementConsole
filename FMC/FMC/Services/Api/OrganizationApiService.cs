@@ -132,6 +132,18 @@ public class OrganizationApiService
         return await _httpClient.GetFromJsonAsync<List<FMC.Shared.DTOs.Admin.AuditLogDto>>(url) ?? new();
     }
 
+    /// <summary>Fetches one page of login sessions and their in-session changes.</summary>
+    public async Task<FMC.Shared.DTOs.Admin.SessionLogResultDto> GetAuditSessionsAsync(
+        string? userId = null, DateTime? fromDate = null, DateTime? toDate = null, int page = 1, int pageSize = 50)
+    {
+        var query = new List<string> { $"page={page}", $"pageSize={pageSize}" };
+        if (!string.IsNullOrWhiteSpace(userId)) query.Add($"userId={Uri.EscapeDataString(userId)}");
+        if (fromDate.HasValue) query.Add($"fromDate={fromDate.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}");
+        if (toDate.HasValue) query.Add($"toDate={toDate.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}");
+        return await _httpClient.GetFromJsonAsync<FMC.Shared.DTOs.Admin.SessionLogResultDto>(
+            $"api/audit/sessions?{string.Join("&", query)}") ?? new();
+    }
+
     public async Task<FMC.Shared.DTOs.Admin.AuditLogSearchResultDto> SearchAuditLogsAsync(FMC.Shared.DTOs.Admin.AuditLogQueryDto query)
     {
         var response = await _httpClient.PostAsJsonAsync("api/audit/search", query);

@@ -96,10 +96,12 @@ public class IdentityService : IIdentityService
         // Prioritize the standardized Organization name over the legacy string
         var orgName = user.OrganizationInfo?.Name ?? user.Organization;
         
-        var token = _jwtService.GenerateToken(user.Id, user.Email!, user.FirstName, user.LastName, roles, orgName, user.OrganizationId?.ToString());
+        var sessionId = Guid.NewGuid();
+        var token = _jwtService.GenerateToken(user.Id, user.Email!, user.FirstName, user.LastName, roles, orgName, user.OrganizationId?.ToString(), sessionId);
         var refreshToken = _jwtService.GenerateRefreshToken();
 
         user.RefreshToken = refreshToken;
+        user.RefreshSessionId = sessionId;
         user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7); // Standard 7-day expiry
         user.LastLoginAt = DateTime.UtcNow;
 
@@ -111,6 +113,7 @@ public class IdentityService : IIdentityService
             RefreshToken = refreshToken,
             Expiry = DateTime.UtcNow.AddMinutes(15),
             UserId = user.Id,
+            SessionId = sessionId,
             Email = user.Email!,
             FirstName = user.FirstName,
             LastName = user.LastName,
@@ -244,7 +247,9 @@ public class IdentityService : IIdentityService
         
         var orgName = user.OrganizationInfo?.Name ?? user.Organization;
 
-        var newToken = _jwtService.GenerateToken(user.Id, user.Email!, user.FirstName, user.LastName, roles, orgName, user.OrganizationId?.ToString());
+        var sessionId = user.RefreshSessionId ?? Guid.NewGuid();
+        user.RefreshSessionId = sessionId;
+        var newToken = _jwtService.GenerateToken(user.Id, user.Email!, user.FirstName, user.LastName, roles, orgName, user.OrganizationId?.ToString(), sessionId);
         var newRefreshToken = _jwtService.GenerateRefreshToken();
 
         user.RefreshToken = newRefreshToken;
@@ -256,6 +261,7 @@ public class IdentityService : IIdentityService
             RefreshToken = newRefreshToken,
             Expiry = DateTime.UtcNow.AddMinutes(15),
             UserId = user.Id,
+            SessionId = sessionId,
             Email = user.Email!,
             FirstName = user.FirstName,
             LastName = user.LastName,
@@ -270,6 +276,7 @@ public class IdentityService : IIdentityService
 
         user.RefreshToken = null;
         user.RefreshTokenExpiryTime = null;
+        user.RefreshSessionId = null;
         await _userManager.UpdateAsync(user);
         return true;
     }

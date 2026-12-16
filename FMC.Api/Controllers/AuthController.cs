@@ -96,7 +96,7 @@ public class AuthController : ControllerBase
 
         await _rateLimit.ClearAsync(clientId);
         string successEvent = request.IsStepUp ? "Step-Up Verification Success" : "Login Success";
-        await _auditService.RecordAuthEventAsync(successEvent, result.UserId, ip, userAgent, "Successful authentication session");
+        await _auditService.RecordAuthEventAsync(successEvent, result.UserId, ip, userAgent, "Successful authentication session", result.SessionId);
 
         SetRefreshTokenCookie(result.RefreshToken);
         return Ok(result);
@@ -194,7 +194,8 @@ public class AuthController : ControllerBase
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
         var userAgent = Request.Headers.UserAgent.ToString();
         
-        await _auditService.RecordAuthEventAsync("Logout", targetId, ip, userAgent, "User Logout Command triggered");
+        var sessionId = Guid.TryParse(User.FindFirst("sessionId")?.Value, out var parsed) ? parsed : (Guid?)null;
+        await _auditService.RecordAuthEventAsync("Logout", targetId, ip, userAgent, "User Logout Command triggered", sessionId);
 
         if (!string.IsNullOrEmpty(targetId))
         {

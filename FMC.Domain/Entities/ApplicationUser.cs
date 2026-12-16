@@ -42,6 +42,12 @@ public class ApplicationUser : IdentityUser
     /// </summary>
     public DateTime? RefreshTokenExpiryTime { get; set; }
 
+    /// <summary>
+    /// Session id carried by the refresh token so refreshed access tokens keep
+    /// the same audit session as the original login.
+    /// </summary>
+    public Guid? RefreshSessionId { get; set; }
+
     public string? Organization { get; set; }
 
     /// <summary>

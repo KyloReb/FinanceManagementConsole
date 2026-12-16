@@ -23,6 +23,12 @@ public class AuditLog : ITenantEntity
     public string? UserId { get; set; }
 
     /// <summary>
+    /// Correlates a login with its logout. Generated at login, carried in the
+    /// access token and refresh-token record, and null for legacy events.
+    /// </summary>
+    public Guid? SessionId { get; set; }
+
+    /// <summary>
     /// Categorical intent label describing the action (e.g., Login, OtpSent, OtpFailed).
     /// </summary>
     public string Action { get; set; } = string.Empty;

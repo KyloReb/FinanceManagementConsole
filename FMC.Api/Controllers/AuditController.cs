@@ -44,6 +44,35 @@ public class AuditController : ControllerBase
         return Ok(await _auditService.GetRecentLogsAsync(count, category, tenantId));
     }
 
+    /// <summary>
+    /// Optional sessions view: login/logout pairs with the audited changes made
+    /// inside each session. Tenant scoping matches the audit search endpoint.
+    /// </summary>
+    [HttpGet("sessions")]
+    public async Task<ActionResult<SessionLogResultDto>> GetSessions(
+        [FromQuery] string? userId = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50)
+    {
+        var query = new AuditLogQueryDto
+        {
+            UserId = userId,
+            FromDate = fromDate,
+            ToDate = toDate,
+            Page = page,
+            PageSize = pageSize
+        };
+        if (!User.IsInRole(Roles.SuperAdmin) && !User.IsInRole(Roles.SuperAdminApprover))
+        {
+            var userOrgClaim = User.FindFirst("OrganizationId")?.Value;
+            if (!string.IsNullOrEmpty(userOrgClaim)) query.TenantId = userOrgClaim;
+            else return Forbid();
+        }
+        return Ok(await _auditService.GetSessionsAsync(query));
+    }
+
     [HttpPost("search")]
     public async Task<ActionResult<AuditLogSearchResultDto>> SearchLogs([FromBody] AuditLogQueryDto query)
     {

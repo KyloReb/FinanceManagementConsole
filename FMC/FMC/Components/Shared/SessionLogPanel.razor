@@ -1,0 +1,199 @@
+@using MudBlazor
+@using FMC.Shared.DTOs.Admin
+@using FMC.Services.Api
+@inject OrganizationApiService OrgService
+@inject IDialogService DialogService
+
+<div class="fmc-sessions-root">
+    <div class="fmc-sessions-toolbar">
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" Color="Color.Primary" />
+            <MudText Typo="Typo.subtitle2" Class="fmc-sessions-title">LOGIN SESSIONS</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">One row per login. Select a row for its activity and any financial detail.</MudText>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="fmc-sessions-skeleton" role="status" aria-label="Loading sessions">
+            @for (var i = 0; i < 4; i++) { <div class="fmc-sessions-skel-row"></div> }
+        </div>
+    }
+    else if (_error != null)
+    {
+        <div class="fmc-sessions-empty" role="alert">
+            <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" />
+            <span>Sessions could not be loaded. @_error</span>
+            <button type="button" class="fmc-date-btn" @onclick="LoadAsync">Retry</button>
+        </div>
+    }
+    else if (_result.Items.Count == 0)
+    {
+        <div class="fmc-sessions-empty">
+            <MudIcon Icon="@Icons.Material.Filled.EventBusy" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">No sessions recorded</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Try a wider date range or a different user id in the search above.</MudText>
+        </div>
+    }
+    else
+    {
+        <div class="fmc-table-scroll d-none d-sm-block">
+            <MudTable T="SessionLogDto" Items="@_result.Items" Dense="true" Hover="true" Elevation="0"
+                      OnRowClick="OnRowClick" Class="fmc-premium-table fmc-sessions-table">
+                <HeaderContent>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">USER / SESSION</MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">LOGIN</MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">LOGOUT</MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">STATUS</MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6; text-align:right;">CHANGES</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="session">
+                    <MudTd>
+                        <div class="d-flex flex-column" @onclick:stopPropagation="true">
+                            <button type="button" class="fmc-sessions-user-link"
+                                    aria-label="@($"View session details for {session.UserName}")"
+                                    @onclick="@(() => OpenAsync(session))">@session.UserName</button>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary fmc-sessions-mono">@(session.SessionId?.ToString("D") ?? "legacy window")</MudText>
+                        </div>
+                    </MudTd>
+                    <MudTd><MudText Class="fmc-sessions-mono">@session.LoginAt.ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss")</MudText></MudTd>
+                    <MudTd><MudText Class="fmc-sessions-mono">@(session.LogoutAt?.ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss") ?? "—")</MudText></MudTd>
+                    <MudTd>
+                        <span class="fmc-status-chip @StatusClass(session.Status)">@session.Status.ToUpperInvariant()</span>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary fmc-sessions-mono">@session.DurationMinutes min</MudText>
+                    </MudTd>
+                    <MudTd Style="text-align:right;">
+                        <span class="fmc-sessions-open">@session.Changes.Count @(session.Changes.Count == 1 ? "change" : "changes") →</span>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </div>
+
+        <div class="d-sm-none fmc-sessions-cards">
+            @foreach (var session in _result.Items)
+            {
+                <div class="fmc-sessions-card" role="button" tabindex="0" aria-label="Open session details for @session.UserName"
+                     @onclick="@(() => OpenAsync(session))" @onkeydown="@(e => OnCardKeyDown(e, session))">
+                    <div class="d-flex justify-space-between gap-2">
+                        <span class="fmc-sessions-strong">@session.UserName</span>
+                        <span class="fmc-sessions-open">@session.Changes.Count @(session.Changes.Count == 1 ? "change" : "changes") →</span>
+                    </div>
+                    <div class="fmc-sessions-mono">@session.LoginAt.ToLocalTime().ToString("MMM dd HH:mm") → @(session.LogoutAt?.ToLocalTime().ToString("MMM dd HH:mm") ?? "—")</div>
+                    <div class="d-flex align-center justify-space-between">
+                        <span class="fmc-status-chip @StatusClass(session.Status)">@session.Status.ToUpperInvariant()</span>
+                        <span class="fmc-sessions-mono">@session.DurationMinutes min</span>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="fmc-page-hint" aria-live="polite">
+            @if (_page < PageCount) { <span>More sessions on the next page</span> }
+            else { <span>End of sessions — all @_result.TotalCount.ToString("N0") shown</span> }
+        </div>
+        <div class="fmc-pager-root d-none d-sm-flex">
+            <div class="fmc-pager-info"><span class="fmc-pager-label">Sessions per page:</span>
+                <div class="fmc-pager-options" role="group" aria-label="Sessions per page">
+                    @foreach (var size in PageSizes)
+                    {
+                        <button type="button" aria-label="@($"{size} sessions per page")" aria-pressed="@(_pageSize == size ? "true" : "false")"
+                                class="fmc-pager-opt @(_pageSize == size ? "active" : "")" @onclick="@(() => ChangePageSizeAsync(size))">@size</button>
+                    }
+                </div>
+            </div>
+            <div class="fmc-pager-nav" role="group" aria-label="Session pages">
+                <button type="button" class="fmc-pager-btn" aria-label="Previous page" @onclick="@(() => GoToPageAsync(_page - 1))" disabled="@(_page <= 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
+                <span class="fmc-pager-current" aria-live="polite">@_page of @PageCount</span>
+                <button type="button" class="fmc-pager-btn" aria-label="Next page" @onclick="@(() => GoToPageAsync(_page + 1))" disabled="@(_page >= PageCount)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
+            </div>
+        </div>
+        <div class="fmc-mobile-pager d-sm-none">
+            <div class="fmc-mobile-pager-nav" role="group" aria-label="Session pages">
+                <button type="button" aria-label="Previous page" @onclick="@(() => GoToPageAsync(_page - 1))" disabled="@(_page <= 1)"><MudIcon Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" /></button>
+                <span class="fmc-mobile-pager-count" aria-live="polite">@_page of @PageCount</span>
+                <button type="button" aria-label="Next page" @onclick="@(() => GoToPageAsync(_page + 1))" disabled="@(_page >= PageCount)"><MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" /></button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public DateTime? FromDate { get; set; }
+    [Parameter] public DateTime? ToDate { get; set; }
+    [Parameter] public string? UserId { get; set; }
+
+    private static readonly int[] PageSizes = { 10, 25, 50 };
+    private SessionLogResultDto _result = new();
+    private int _page = 1;
+    private int _pageSize = 25;
+    private bool _loading = true;
+    private string? _error;
+
+    private int PageCount => Math.Max(1, (int)Math.Ceiling(_result.TotalCount / (double)_pageSize));
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!_loading) await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _result = await OrgService.GetAuditSessionsAsync(UserId, FromDate, ToDate, _page, _pageSize);
+            _page = Math.Min(Math.Max(1, _page), PageCount);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            _result = new SessionLogResultDto();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnRowClick(TableRowClickEventArgs<SessionLogDto> args)
+    {
+        if (args.Item != null) await OpenAsync(args.Item);
+    }
+
+    private async Task OpenAsync(SessionLogDto session)
+    {
+        var parameters = new DialogParameters<SessionDetailDialog> { { x => x.Session, session } };
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        await DialogService.ShowAsync<SessionDetailDialog>("Session details", parameters, options);
+    }
+
+    private async Task OnCardKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e, SessionLogDto session)
+    {
+        if (e.Key == "Enter" || e.Key == " ") await OpenAsync(session);
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        if (page < 1 || page > PageCount || page == _page) return;
+        _page = page;
+        await LoadAsync();
+    }
+
+    private async Task ChangePageSizeAsync(int size)
+    {
+        if (size == _pageSize) return;
+        _pageSize = size;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private static string StatusClass(string? status) => (status ?? "").ToLowerInvariant() switch
+    {
+        "completed" => "approved",
+        "expired" => "rejected",
+        _ => "pending"
+    };
+}

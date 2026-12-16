@@ -128,6 +128,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
         builder.Entity<AuditLog>()
             .HasIndex(a => a.UserId);
         builder.Entity<AuditLog>()
+            .HasIndex(a => a.SessionId);
+        builder.Entity<AuditLog>()
             .HasIndex(a => a.CreatedAt);
 
         builder.Entity<Account>()

@@ -5,14 +5,6 @@
 @inject IDialogService DialogService
 
 <div class="fmc-sessions-root">
-    <div class="fmc-sessions-toolbar">
-        <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" Color="Color.Primary" />
-            <MudText Typo="Typo.subtitle2" Class="fmc-sessions-title">LOGIN SESSIONS</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">One row per login. Select a row for its activity and any financial detail.</MudText>
-        </div>
-    </div>
-
     @if (_loading)
     {
         <div class="fmc-sessions-skeleton" role="status" aria-label="Loading sessions">
@@ -39,21 +31,41 @@
     {
         <div class="fmc-table-scroll d-none d-sm-block">
             <MudTable T="SessionLogDto" Items="@_result.Items" Dense="true" Hover="true" Elevation="0"
-                      OnRowClick="OnRowClick" Class="fmc-premium-table fmc-sessions-table">
+                      AllowUnsorted="false" OnRowClick="OnRowClick" Class="fmc-premium-table fmc-sessions-table">
                 <HeaderContent>
-                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">USER / SESSION</MudTh>
-                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">LOGIN</MudTh>
-                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">LOGOUT</MudTh>
-                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">STATUS</MudTh>
-                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6; text-align:right;">CHANGES</MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">
+                        <MudTableSortLabel SortBy="new Func<SessionLogDto, object>(x => x.UserName)"
+                                           SortDirectionChanged="@(d => OnSortChangedAsync("user", d))">USER / SESSION</MudTableSortLabel>
+                    </MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">
+                        <MudTableSortLabel SortBy="new Func<SessionLogDto, object>(x => x.LoginAt)"
+                                           InitialDirection="SortDirection.Descending"
+                                           SortDirectionChanged="@(d => OnSortChangedAsync("login", d))">LOGIN</MudTableSortLabel>
+                    </MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">
+                        <MudTableSortLabel SortBy="new Func<SessionLogDto, object>(x => x.LogoutAt ?? DateTime.MinValue)"
+                                           SortDirectionChanged="@(d => OnSortChangedAsync("logout", d))">LOGOUT</MudTableSortLabel>
+                    </MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6;">
+                        <MudTableSortLabel SortBy="new Func<SessionLogDto, object>(x => x.Status)"
+                                           SortDirectionChanged="@(d => OnSortChangedAsync("status", d))">STATUS</MudTableSortLabel>
+                    </MudTh>
+                    <MudTh Style="font-size:0.65rem; font-weight:900; opacity:0.6; text-align:right;">
+                        <MudTableSortLabel SortBy="new Func<SessionLogDto, object>(x => x.Changes.Count)"
+                                           SortDirectionChanged="@(d => OnSortChangedAsync("changes", d))">CHANGES</MudTableSortLabel>
+                    </MudTh>
                 </HeaderContent>
                 <RowTemplate Context="session">
                     <MudTd>
-                        <div class="d-flex flex-column" @onclick:stopPropagation="true">
-                            <button type="button" class="fmc-sessions-user-link"
-                                    aria-label="@($"View session details for {session.UserName}")"
-                                    @onclick="@(() => OpenAsync(session))">@session.UserName</button>
-                            <MudText Typo="Typo.caption" Class="mud-text-secondary fmc-sessions-mono">@(session.SessionId?.ToString("D") ?? "legacy window")</MudText>
+                        <div class="fmc-sessions-identity" @onclick:stopPropagation="true">
+                            <div class="fmc-sessions-avatar" aria-hidden="true">@GetInitial(session.UserName)</div>
+                            <div class="d-flex flex-column" style="min-width:0;">
+                                <button type="button" class="fmc-sessions-user-link"
+                                        aria-label="@($"View session details for {session.UserName}")"
+                                        @onclick="@(() => OpenAsync(session))">@session.UserName</button>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@(session.Organization ?? session.UserId)</MudText>
+                                <MudText Typo="Typo.caption" Class="mud-text-secondary fmc-sessions-mono">@(session.SessionId?.ToString("D") ?? "legacy window")</MudText>
+                            </div>
                         </div>
                     </MudTd>
                     <MudTd><MudText Class="fmc-sessions-mono">@session.LoginAt.ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss")</MudText></MudTd>
@@ -78,6 +90,7 @@
                         <span class="fmc-sessions-strong">@session.UserName</span>
                         <span class="fmc-sessions-open">@session.Changes.Count @(session.Changes.Count == 1 ? "change" : "changes") →</span>
                     </div>
+                    <span class="mud-text-secondary fmc-sessions-org">@(session.Organization ?? session.UserId)</span>
                     <div class="fmc-sessions-mono">@session.LoginAt.ToLocalTime().ToString("MMM dd HH:mm") → @(session.LogoutAt?.ToLocalTime().ToString("MMM dd HH:mm") ?? "—")</div>
                     <div class="d-flex align-center justify-space-between">
                         <span class="fmc-status-chip @StatusClass(session.Status)">@session.Status.ToUpperInvariant()</span>
@@ -128,6 +141,8 @@
     private int _pageSize = 25;
     private bool _loading = true;
     private string? _error;
+    private string _sortBy = "login";
+    private bool _sortDescending = true;
 
     private int PageCount => Math.Max(1, (int)Math.Ceiling(_result.TotalCount / (double)_pageSize));
 
@@ -144,7 +159,7 @@
         _error = null;
         try
         {
-            _result = await OrgService.GetAuditSessionsAsync(UserId, FromDate, ToDate, _page, _pageSize);
+            _result = await OrgService.GetAuditSessionsAsync(UserId, FromDate, ToDate, _page, _pageSize, _sortBy, _sortDescending);
             _page = Math.Min(Math.Max(1, _page), PageCount);
         }
         catch (Exception ex)
@@ -161,6 +176,17 @@
     private async Task OnRowClick(TableRowClickEventArgs<SessionLogDto> args)
     {
         if (args.Item != null) await OpenAsync(args.Item);
+    }
+
+    /// <summary>Server-side sort: re-query from page 1 with the new key/direction.</summary>
+    private async Task OnSortChangedAsync(string field, SortDirection direction)
+    {
+        var descending = direction == SortDirection.Descending;
+        if (string.Equals(_sortBy, field, StringComparison.Ordinal) && _sortDescending == descending) return;
+        _sortBy = field;
+        _sortDescending = descending;
+        _page = 1;
+        await LoadAsync();
     }
 
     private async Task OpenAsync(SessionLogDto session)
@@ -189,6 +215,9 @@
         _page = 1;
         await LoadAsync();
     }
+
+    private static char GetInitial(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? 'S' : char.ToUpperInvariant(name.Trim()[0]);
 
     private static string StatusClass(string? status) => (status ?? "").ToLowerInvariant() switch
     {

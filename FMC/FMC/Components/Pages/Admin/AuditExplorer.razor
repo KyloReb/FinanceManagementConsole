@@ -194,6 +194,28 @@
         border-top-color: rgba(0, 0, 0, 0.06) !important;
         color: rgba(0, 0, 0, 0.4) !important;
     }
+
+    /* Frosted-glass recent-activity surface, identical to Transactions. */
+    html:not(.dark) .fmc-main-surface {
+        background: rgba(241, 245, 249, 0.6) !important;
+        backdrop-filter: blur(20px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06) !important;
+    }
+    html.dark .fmc-main-surface {
+        background: rgba(18, 18, 22, 0.75) !important;
+        backdrop-filter: blur(25px) saturate(200%) !important;
+        -webkit-backdrop-filter: blur(25px) saturate(200%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+    }
+    html:not(.dark) .fmc-audit-toolbar-container {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0%, rgba(241, 245, 249, 0.35) 100%);
+    }
+    html.dark .fmc-audit-toolbar-container {
+        background: linear-gradient(135deg, rgba(var(--mud-palette-primary-rgb), 0.1) 0%, rgba(0, 0, 0, 0.2) 100%);
+    }
 </style>
 
 <div class="fmc-ledger-root @(ThemeService.IsDarkMode ? "fmc-dark-mode" : "fmc-light-mode")">

@@ -6,21 +6,8 @@
 /* ── Main Surface Container ── */
 .fmc-main-surface { border-radius: 20px; border: 1px solid var(--mud-palette-divider); overflow: visible !important; transition: all 0.3s ease; }
 
-.fmc-light-mode .fmc-main-surface { 
-    background: rgba(241, 245, 249, 0.6) !important;
-    backdrop-filter: blur(24px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.7) !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(255, 255, 255, 0.4) !important;
-}
-
-.fmc-dark-mode .fmc-main-surface { 
-    background: rgba(18, 18, 22, 0.75) !important;
-    backdrop-filter: blur(25px) saturate(200%) !important;
-    -webkit-backdrop-filter: blur(25px) saturate(200%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
-}
+/* Theme-specific glass lives in the page's non-scoped <style> block so the
+   `html.dark` state, not a component class, drives the surface. */
 
 /* ── Header Construction ──
    Reflow from the toolbar's OWN width, not a viewport guess or a drawer class.

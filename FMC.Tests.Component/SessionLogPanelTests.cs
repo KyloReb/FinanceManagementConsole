@@ -41,7 +41,8 @@ public sealed class SessionLogPanelTests
             builder.AddAttribute(2, nameof(SessionLogPanel.UserId), "user-1");
             builder.CloseComponent();
         });
-        cut.WaitForAssertion(() => Assert.Contains("LOGIN SESSIONS", cut.Markup, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Contains("USER / SESSION", cut.Markup, StringComparison.Ordinal));
+        Assert.Equal(5, cut.FindAll(".mud-table-sort-label").Count);
 
         Assert.Contains(requestUris, uri => uri.Contains("api/audit/sessions", StringComparison.Ordinal)
                                            && uri.Contains("userId=user-1", StringComparison.Ordinal));
@@ -77,7 +78,7 @@ public sealed class SessionLogPanelTests
         var cut = ComponentTestContext.RenderWithMudProviders<AuditExplorer>(ctx);
         var toggle = cut.FindAll("button.fmc-date-btn").First(b => b.TextContent.Trim() == "SESSIONS");
         await toggle.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        cut.WaitForAssertion(() => Assert.Contains("LOGIN SESSIONS", cut.Markup, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Contains("USER / SESSION", cut.Markup, StringComparison.Ordinal));
 
         var search = cut.Find("input.fmc-search-pill-input");
         await search.TriggerEventAsync("oninput", new ChangeEventArgs { Value = "user-9" });

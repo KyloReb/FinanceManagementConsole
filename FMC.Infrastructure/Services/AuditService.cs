@@ -606,12 +606,35 @@ public class AuditService : IAuditService
             });
         }
 
+        // Sort the full set before paging so headers order across every session,
+        // not just the rows on the current page. LoginAt is the stable tie-break.
+        var ordered = (query.SortBy?.ToLowerInvariant()) switch
+        {
+            "user" => query.SortDescending
+                ? items.OrderByDescending(s => s.UserName)
+                : items.OrderBy(s => s.UserName),
+            "login" => query.SortDescending
+                ? items.OrderByDescending(s => s.LoginAt)
+                : items.OrderBy(s => s.LoginAt),
+            "logout" => query.SortDescending
+                ? items.OrderByDescending(s => s.LogoutAt ?? DateTime.MinValue)
+                : items.OrderBy(s => s.LogoutAt ?? DateTime.MinValue),
+            "status" => query.SortDescending
+                ? items.OrderByDescending(s => s.Status)
+                : items.OrderBy(s => s.Status),
+            "changes" => query.SortDescending
+                ? items.OrderByDescending(s => s.Changes.Count)
+                : items.OrderBy(s => s.Changes.Count),
+            _ => items.OrderByDescending(s => s.LoginAt)
+        };
+        var orderedItems = ordered.ThenByDescending(s => s.LoginAt).ToList();
+
         var page = Math.Max(1, query.Page);
         var pageSize = Math.Max(1, query.PageSize);
         return new SessionLogResultDto
         {
-            Items = items.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
-            TotalCount = items.Count,
+            Items = orderedItems.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+            TotalCount = orderedItems.Count,
             Page = page,
             PageSize = pageSize
         };

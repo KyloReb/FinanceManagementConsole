@@ -1036,3 +1036,19 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - shift view/category/date filters right with an auto margin
   - keep the phone toolbar stacked as before
   ```
+
+## 2026-12-16 - Task 48: glass audit surface, sortable sessions, richer rows
+
+- **Files changed:** `FMC.Shared/DTOs/Admin/AuditLogQueryDto.cs`, `FMC.Api/Controllers/AuditController.cs`, `FMC/FMC/Services/Api/OrganizationApiService.cs`, `FMC.Infrastructure/Services/AuditService.cs`, `FMC/FMC/Components/Pages/Admin/AuditExplorer.razor` + `.razor.css`, `FMC/FMC/Components/Shared/SessionLogPanel.razor` + `.razor.css`, `FMC.Tests.Api/SessionEndpointTests.cs`, `FMC.Tests.Component/SessionLogPanelTests.cs`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** the Audit Trail's `.fmc-main-surface` now uses the same frosted-glass treatment as Transactions, driven by non-scoped `html.dark` / `html:not(.dark)` overrides in the page's `<style>` block (with a tinted toolbar gradient); the old scoped `.fmc-light-mode` / `.fmc-dark-mode` duplicates were removed. All five sessions headers are now `MudTableSortLabel`s that re-query from page 1 with `sortBy`/`sortDescending`; `AuditLogQueryDto` carries the key and direction, the controller binds them, `OrganizationApiService` sends them, and `AuditService.GetSessionsAsync` orders the whole set (`user`, `login`, `logout`, `status`, `changes`, default login descending with a `LoginAt` tie-break) before paging, so sorting is correct across pages. Session rows gained an initial avatar plus an organization (or user id) caption beside the username, with the same caption on phone cards. The `LOGIN SESSIONS` banner and its caption were removed; component tests now assert `USER / SESSION` and five sort labels, and the endpoint test asserts sort binding.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing `AuditExplorer.razor.css` advisories, none new. Final pixel confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** `MudTableSortLabel` still sorts the current page client-side, but the server order is authoritative because every sort change triggers a fresh page-1 query; `AllowUnsorted=false` keeps headers toggling only ascending/descending. Glass was moved to `html.*` selectors so it follows the real theme state instead of a component wrapper class. The pinned ID page / ID-pattern work, the production test-data cleanup + secrets externalization and the rest of the tomorrow list were deliberately **not** implemented. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(audit): glass surface and server-side session sorting
+
+  - mirror the Transactions frosted-glass surface in Audit Trail
+  - sort sessions across all pages via query sortBy/sortDescending
+  - enrich session rows with an avatar and organization caption
+  - drop the login-sessions banner and update its tests
+  ```

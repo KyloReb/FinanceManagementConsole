@@ -3,19 +3,30 @@
     min-width: 0;
 }
 
-.fmc-sessions-toolbar {
+.fmc-sessions-identity {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--mud-palette-divider);
+    gap: 12px;
+    min-width: 0;
 }
 
-.fmc-sessions-title {
-    font-weight: 900;
-    letter-spacing: 0.08em;
+.fmc-sessions-avatar {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--fmc-radius-sm);
+    border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 35%, transparent);
+    background: color-mix(in srgb, var(--mud-palette-primary) 10%, var(--mud-palette-surface));
+    color: var(--mud-palette-primary);
+    font-family: Outfit, sans-serif;
+    font-weight: 800;
+}
+
+.fmc-sessions-org {
+    font-size: 0.7rem;
 }
 
 .fmc-sessions-strong {

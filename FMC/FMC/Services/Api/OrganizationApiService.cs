@@ -134,12 +134,18 @@ public class OrganizationApiService
 
     /// <summary>Fetches one page of login sessions and their in-session changes.</summary>
     public async Task<FMC.Shared.DTOs.Admin.SessionLogResultDto> GetAuditSessionsAsync(
-        string? userId = null, DateTime? fromDate = null, DateTime? toDate = null, int page = 1, int pageSize = 50)
+        string? userId = null, DateTime? fromDate = null, DateTime? toDate = null, int page = 1, int pageSize = 50,
+        string? sortBy = null, bool sortDescending = false)
     {
         var query = new List<string> { $"page={page}", $"pageSize={pageSize}" };
         if (!string.IsNullOrWhiteSpace(userId)) query.Add($"userId={Uri.EscapeDataString(userId)}");
         if (fromDate.HasValue) query.Add($"fromDate={fromDate.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}");
         if (toDate.HasValue) query.Add($"toDate={toDate.Value.ToUniversalTime():yyyy-MM-ddTHH:mm:ssZ}");
+        if (!string.IsNullOrWhiteSpace(sortBy))
+        {
+            query.Add($"sortBy={Uri.EscapeDataString(sortBy)}");
+            query.Add($"sortDescending={sortDescending.ToString().ToLowerInvariant()}");
+        }
         return await _httpClient.GetFromJsonAsync<FMC.Shared.DTOs.Admin.SessionLogResultDto>(
             $"api/audit/sessions?{string.Join("&", query)}") ?? new();
     }

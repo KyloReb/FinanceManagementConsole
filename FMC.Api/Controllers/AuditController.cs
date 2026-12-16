@@ -54,13 +54,17 @@ public class AuditController : ControllerBase
         [FromQuery] DateTime? fromDate = null,
         [FromQuery] DateTime? toDate = null,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 50)
+        [FromQuery] int pageSize = 50,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] bool sortDescending = false)
     {
         var query = new AuditLogQueryDto
         {
             UserId = userId,
             FromDate = fromDate,
             ToDate = toDate,
+            SortBy = sortBy,
+            SortDescending = sortDescending,
             Page = page,
             PageSize = pageSize
         };

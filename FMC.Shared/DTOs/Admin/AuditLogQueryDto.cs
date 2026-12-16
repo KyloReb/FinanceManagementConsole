@@ -11,6 +11,9 @@ public class AuditLogQueryDto
     public string? TenantId { get; set; }
     public DateTime? FromDate { get; set; }
     public DateTime? ToDate { get; set; }
+    /// <summary>Sessions sort key: user, login, logout, status or changes.</summary>
+    public string? SortBy { get; set; }
+    public bool SortDescending { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 50;
 }

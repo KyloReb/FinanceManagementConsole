@@ -52,7 +52,7 @@ public sealed class SessionEndpointTests
                 }
             }
         };
-        var response = await controller.GetSessions("user-1", from, null, 2, 10);
+        var response = await controller.GetSessions("user-1", from, null, 2, 10, "user", true);
 
         var value = response.Value ?? (response.Result as OkObjectResult)?.Value as SessionLogResultDto;
         Assert.Same(expected, value);
@@ -61,6 +61,8 @@ public sealed class SessionEndpointTests
         Assert.Equal(from, captured.FromDate);
         Assert.Equal(2, captured.Page);
         Assert.Equal(10, captured.PageSize);
+        Assert.Equal("user", captured.SortBy);
+        Assert.True(captured.SortDescending);
         Assert.Equal(100m, value!.Items[0].TotalAmount); // signed net
     }
 }

@@ -273,9 +273,16 @@ public class AuditService : IAuditService
         return dtos;
     }
 
-    public async Task RecordFinancialEventAsync(string action, Guid entityId, string entityName, decimal amount, string label, string performedBy, string? details = null, string? tenantId = null)
+    public async Task RecordFinancialEventAsync(string action, Guid entityId, string entityName, decimal amount, string label, string performedBy, string? details = null, string? tenantId = null, string? userId = null)
     {
         var (rawIp, resolvedDevice) = ResolveTelemetry();
+
+        // Controllers pass the authenticated user's id separately: `performedBy`
+        // is a friendly display name (often "First Last"), which cannot be used
+        // to tie the event to the user's login session.
+        var actorId = !string.IsNullOrWhiteSpace(userId) && Guid.TryParse(userId, out _)
+            ? userId
+            : Guid.TryParse(performedBy, out _) ? performedBy : null;
 
         var recordedAt = FmcDateTime.UtcNow;
         var enrichedDetails = string.IsNullOrWhiteSpace(details)
@@ -293,7 +300,7 @@ public class AuditService : IAuditService
             Amount = amount,
             Label = label,
             PerformedBy = performedBy,
-            UserId = Guid.TryParse(performedBy, out _) ? performedBy : null,
+            UserId = actorId,
             Details = enrichedDetails,
             CreatedAt = recordedAt,
             TenantId = tenantId ?? "FINANCIAL",
@@ -548,12 +555,15 @@ public class AuditService : IAuditService
         }
 
         var userIds = windows.Select(w => w.UserId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
-        var changeLogs = userIds.Count == 0
+        // Some financial events were written with a friendly name instead of an
+        // id, so also collect the login names to avoid filtering them out early.
+        var userNames = windows.Select(w => w.UserName).Where(n => !string.IsNullOrEmpty(n)).Distinct().ToList();
+        var changeLogs = userIds.Count == 0 && userNames.Count == 0
             ? new List<AuditLog>()
             : await dbQuery
                 .Where(a => !loginActions.Contains(a.Action) && a.Action != "Logout"
                             && ((a.UserId != null && userIds.Contains(a.UserId))
-                                || (a.PerformedBy != null && userIds.Contains(a.PerformedBy))))
+                                || (a.PerformedBy != null && (userIds.Contains(a.PerformedBy) || userNames.Contains(a.PerformedBy)))))
                 .OrderByDescending(a => a.CreatedAt)
                 .Take(2000)
                 .ToListAsync();
@@ -583,7 +593,9 @@ public class AuditService : IAuditService
             var (organization, organizationId) = OrganizationFor(window);
             var changes = changeDtos
                 .Where(c => (string.Equals(c.UserId, window.UserId, StringComparison.OrdinalIgnoreCase)
-                             || string.Equals(c.PerformedBy, window.UserId, StringComparison.OrdinalIgnoreCase))
+                             || string.Equals(c.PerformedBy, window.UserId, StringComparison.OrdinalIgnoreCase)
+                             || (!string.IsNullOrEmpty(window.UserName)
+                                 && string.Equals(c.PerformedBy, window.UserName, StringComparison.OrdinalIgnoreCase)))
                             && c.CreatedAt >= window.LoginAt && c.CreatedAt <= end)
                 .Take(50)
                 .ToList();

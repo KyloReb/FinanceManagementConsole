@@ -1,6 +1,16 @@
-/* Session details — Glass Vault: flat surfaces, mono data, one authored entrance. */
+/* Session details — Glass Vault: frosted surface, mono data, one authored entrance. */
 .fmc-session-dialog {
+    border-radius: var(--fmc-vault-radius) !important;
+    background: color-mix(in srgb, var(--mud-palette-surface) 88%, transparent) !important;
+    border: 1px solid var(--mud-palette-divider) !important;
+    box-shadow: var(--fmc-vault-shadow) !important;
+    -webkit-backdrop-filter: blur(var(--fmc-vault-blur));
+    backdrop-filter: blur(var(--fmc-vault-blur));
     animation: fmc-session-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fmc-session-dialog.fmc-dark-mode {
+    box-shadow: var(--fmc-vault-shadow-dark) !important;
 }
 
 @keyframes fmc-session-enter {

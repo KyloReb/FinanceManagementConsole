@@ -52,7 +52,8 @@ public class OrganizationsController : ControllerBase
         _logger.LogInformation("[OrganizationsController] Requesting balance adjustment for Tenant {Id} of {Amount} by {User}", id, request.Amount, User.Identity?.Name);
         
         var performedBy = User.Identity?.Name ?? "System";
-        var success = await _organizationService.AdjustBalanceAsync(id, request.Amount, request.Label, performedBy, HttpContext.RequestAborted);
+        var actorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var success = await _organizationService.AdjustBalanceAsync(id, request.Amount, request.Label, performedBy, HttpContext.RequestAborted, userId: actorId);
         return success ? Ok() : NotFound();
     }
 
@@ -69,7 +70,8 @@ public class OrganizationsController : ControllerBase
         _logger.LogInformation("[OrganizationsController] Pending adjustment request for Tenant {Id} of {Amount} by {User}", id, request.Amount, User.Identity?.Name);
 
         var performedBy = User.Identity?.Name ?? "System";
-        var success = await _organizationService.AdjustBalanceAsync(id, request.Amount, request.Label, performedBy, createPending: true, HttpContext.RequestAborted);
+        var actorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var success = await _organizationService.AdjustBalanceAsync(id, request.Amount, request.Label, performedBy, createPending: true, HttpContext.RequestAborted, userId: actorId);
         return success ? Ok() : NotFound();
     }
 

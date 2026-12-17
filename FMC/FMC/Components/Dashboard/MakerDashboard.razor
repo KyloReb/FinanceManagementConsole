@@ -263,11 +263,11 @@
                                         @if (group.IsBatch)
                                         {
                                             var batchLabel = $"Open batch detail: Bulk Credit Allotment, {group.Transactions.Count} items, total {group.TotalAmount:C}";
-                                            <div class="fmc-op-card mb-4 status-batch" role="group" tabindex="0"
+                                            <div class="fmc-op-card status-batch @(_showSoloFlow ? "fmc-op-card--solo" : "")" role="group" tabindex="0"
                                                  aria-label="@batchLabel"
                                                  @onclick="@(() => OpenBatchDetail(group))"
                                                  @onkeydown="@(e => OnBatchCardKeyDown(e, group))"
-                                                 style="background: rgba(var(--mud-palette-info-rgb), 0.03); cursor: pointer;">
+                                                 style="cursor: pointer;">
                                                 <div class="d-flex justify-space-between align-start mb-1 gap-2">
                                                     <div class="flex-grow-1" style="min-width: 0;">
                                                         <div class="d-flex align-center gap-2 mb-1">
@@ -280,11 +280,134 @@
                                                         <MudText Typo="Typo.h6" Color="Color.Success" Style="font-weight: 900; font-family: 'Roboto Mono', monospace;">
                                                             @group.TotalAmount.ToString("C")
                                                         </MudText>
+                                                        <div class="fmc-op-status">
+                                                            <span class="fmc-status-pill awaiting">AWAITING</span>
+                                                        </div>
                                                     </div>
                                                 </div>
 
+                                                @if (_showExpandedDetails)
+                                                {
+                                                    <div class="fmc-op-details">
+                                                        <div><span class="fmc-op-detail-label">BATCH REFERENCE</span><span class="fmc-op-detail-value fmc-op-mono">@ShortId(group.BatchId!.Value)</span></div>
+                                                        <div><span class="fmc-op-detail-label">ITEMS</span><span class="fmc-op-detail-value">@group.Transactions.Count transactions</span></div>
+                                                        <div><span class="fmc-op-detail-label">ORGANIZATION</span><span class="fmc-op-detail-value">@Organization.Name</span></div>
+                                                        <div><span class="fmc-op-detail-label">REQUESTED BY</span><span class="fmc-op-detail-value">@MakerEmail(group.Transactions.First().MakerId, group.Transactions.First().MakerName)</span></div>
+                                                    </div>
+                                                    <div class="fmc-op-items">
+                                                        @foreach (var item in group.Transactions.Take(3))
+                                                        {
+                                                            <div><span>@item.Subscriber</span><span class="fmc-op-mono">@item.Amount.ToString("C")</span></div>
+                                                        }
+                                                        @if (group.Transactions.Count > 3)
+                                                        {
+                                                            <button type="button" class="fmc-op-more" @onclick:stopPropagation="true" @onclick="@(() => OpenBatchDetail(group))">View all @group.Transactions.Count items →</button>
+                                                        }
+                                                    </div>
+                                                }
+
+                                                @* Solo batch card: the same explanation + flow, addressed to its cardholders. *@
+                                                @if (_showSoloFlow)
+                                                {
+                                                    var isCredit = group.TotalAmount > 0;
+                                                    var flowAmount = Math.Abs(group.TotalAmount).ToString("N2");
+                                                    var orgName = Organization.Name;
+                                                    var orgAcct = MaskAccount(Organization.AccountNumber);
+                                                    var recipientLabel = $"{group.Transactions.Count} Cardholders";
+                                                    var sourceName = isCredit ? orgName : recipientLabel;
+                                                    var destName = isCredit ? recipientLabel : orgName;
+                                                    var sourceAcct = isCredit ? orgAcct : "MULTIPLE";
+                                                    var destAcct = isCredit ? "MULTIPLE" : orgAcct;
+                                                    var sourceIcon = isCredit ? Icons.Material.Filled.AccountBalance : Icons.Material.Filled.Wallet;
+                                                    var destIcon = isCredit ? Icons.Material.Filled.Wallet : Icons.Material.Filled.AccountBalance;
+                                                    <div class="fmc-op-flow">
+                                                        <p class="fmc-op-flow-desc">
+                                                            @if (isCredit)
+                                                            {
+                                                                <text>This credit request moves ₱@flowAmount from the organization mother account to @group.Transactions.Count cardholder wallets. A second approver must authorize it before the ledger is updated.</text>
+                                                            }
+                                                            else
+                                                            {
+                                                                <text>This debit request moves ₱@flowAmount from @group.Transactions.Count cardholder wallets to the organization mother account. A second approver must authorize it before the ledger is updated.</text>
+                                                            }
+                                                        </p>
+
+                                                        @* Desktop: horizontal flow *@
+                                                        <div class="d-none d-sm-flex fmc-flow-surface @(isCredit ? "" : "is-reverse")">
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node source">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@sourceIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@sourceName">@sourceName</span>
+                                                                    <span class="fmc-flow-acct">@sourceAcct</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="fmc-flow-connector">
+                                                                <div class="fmc-flow-particles">
+                                                                    <div class="fmc-flow-particle p1"></div>
+                                                                    <div class="fmc-flow-particle p2"></div>
+                                                                    <div class="fmc-flow-particle p3"></div>
+                                                                </div>
+                                                                <div class="fmc-flow-badge">
+                                                                    <span class="fmc-flow-amount">₱@flowAmount</span>
+                                                                </div>
+                                                                <svg class="fmc-flow-arrow" viewBox="0 0 24 24" fill="none">
+                                                                    <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                                                </svg>
+                                                            </div>
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node dest">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@destIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@destName">@destName</span>
+                                                                    <span class="fmc-flow-acct">@destAcct</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        @* Mobile: vertical flow *@
+                                                        <div class="d-sm-none fmc-flow-surface-mobile @(isCredit ? "" : "is-reverse")">
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node source">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@sourceIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@sourceName">@sourceName</span>
+                                                                    <span class="fmc-flow-acct">@sourceAcct</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="fmc-flow-connector-v">
+                                                                <div class="fmc-flow-particles-v">
+                                                                    <div class="fmc-flow-particle-v p1"></div>
+                                                                    <div class="fmc-flow-particle-v p2"></div>
+                                                                    <div class="fmc-flow-particle-v p3"></div>
+                                                                </div>
+                                                                <div class="fmc-flow-badge-v">
+                                                                    <span class="fmc-flow-amount">₱@flowAmount</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node dest">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@destIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@destName">@destName</span>
+                                                                    <span class="fmc-flow-acct">@destAcct</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+
                                                 <div class="fmc-op-footer mt-3 pt-2" style="border-top: 1px dashed var(--mud-palette-divider);">
                                                     <div class="d-flex align-center mb-2" style="opacity: 0.6; gap: 6px;">
+                                                        <span class="fmc-op-status-dot" aria-hidden="true"></span>
                                                         <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Style="font-size: 0.75rem;" />
                                                         <span style="font-size: 0.62rem; font-weight: 700;">@group.Transactions.First().MakerName</span>
                                                         <span style="font-size: 0.60rem; margin-left: auto;">@group.Transactions.First().Date.ToLocalTime().ToString("MMM dd, yyyy · HH:mm")</span>
@@ -301,10 +424,6 @@
                                                                 Reject
                                                             </button>
                                                         }
-                                                        else
-                                                        {
-                                                            <span class="fmc-status-pill awaiting">AWAITING</span>
-                                                        }
                                                     </div>
                                                 </div>
                                             </div>
@@ -313,7 +432,7 @@
                                         {
                                             var tx = group.Transactions.First();
                                             var txLabel = $"Open pending transaction detail for {tx.Subscriber}, {tx.Amount:C}";
-                                            <div class="fmc-op-card mb-4 status-pending" role="group" tabindex="0"
+                                            <div class="fmc-op-card status-pending @(_showSoloFlow ? "fmc-op-card--solo" : "")" role="group" tabindex="0"
                                                  aria-label="@txLabel"
                                                  @onclick="@(() => OpenTransactionDetail(tx))"
                                                  @onkeydown="@(e => OnTxCardKeyDown(e, tx))"
@@ -330,13 +449,126 @@
                                                         <MudText Color="@(tx.Amount < 0 ? Color.Error : Color.Success)" Style="font-weight: 900; font-family: 'Roboto Mono', monospace;">
                                                             @tx.Amount.ToString("C")
                                                         </MudText>
+                                                        <div class="fmc-op-status">
+                                                            <span class="fmc-status-pill pending">PENDING</span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                                 
                                                 <MudText Typo="Typo.caption" Class="d-block mb-3 mud-text-secondary" Style="font-style: italic; line-height: 1.1; font-size: 0.75rem;">@tx.Label</MudText>
 
+                                                @if (_showExpandedDetails)
+                                                {
+                                                    <div class="fmc-op-details">
+                                                        <div><span class="fmc-op-detail-label">REFERENCE</span><span class="fmc-op-detail-value fmc-op-mono">@ShortId(tx.Id)</span></div>
+                                                        <div><span class="fmc-op-detail-label">CATEGORY</span><span class="fmc-op-detail-value">@tx.Category</span></div>
+                                                        <div><span class="fmc-op-detail-label">ORGANIZATION</span><span class="fmc-op-detail-value">@Organization.Name</span></div>
+                                                        <div><span class="fmc-op-detail-label">REQUESTED BY</span><span class="fmc-op-detail-value">@MakerEmail(tx.MakerId, tx.MakerName)</span></div>
+                                                    </div>
+                                                }
+
+                                                @* Solo request: a short factual note plus the shared liquidity-flow diagram. *@
+                                                @if (_showSoloFlow)
+                                                {
+                                                    var isCredit = tx.Amount > 0;
+                                                    var flowAmount = Math.Abs(tx.Amount).ToString("N2");
+                                                    var orgName = Organization.Name;
+                                                    var orgAcct = MaskAccount(Organization.AccountNumber);
+                                                    var subscriberAcct = MaskAccount(tx.AccountNumber);
+                                                    var sourceName = isCredit ? orgName : tx.Subscriber;
+                                                    var destName = isCredit ? tx.Subscriber : orgName;
+                                                    var sourceAcct = isCredit ? orgAcct : subscriberAcct;
+                                                    var destAcct = isCredit ? subscriberAcct : orgAcct;
+                                                    var sourceIcon = isCredit ? Icons.Material.Filled.AccountBalance : Icons.Material.Filled.Wallet;
+                                                    var destIcon = isCredit ? Icons.Material.Filled.Wallet : Icons.Material.Filled.AccountBalance;
+                                                    <div class="fmc-op-flow">
+                                                        <p class="fmc-op-flow-desc">
+                                                            @if (isCredit)
+                                                            {
+                                                                <text>This credit request moves ₱@flowAmount from the organization mother account to @(tx.Subscriber)'s wallet. A second approver must authorize it before the ledger is updated.</text>
+                                                            }
+                                                            else
+                                                            {
+                                                                <text>This debit request moves ₱@flowAmount from @(tx.Subscriber)'s wallet to the organization mother account. A second approver must authorize it before the ledger is updated.</text>
+                                                            }
+                                                        </p>
+
+                                                        @* Desktop: horizontal flow *@
+                                                        <div class="d-none d-sm-flex fmc-flow-surface @(isCredit ? "" : "is-reverse")">
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node source">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@sourceIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@sourceName">@sourceName</span>
+                                                                    <span class="fmc-flow-acct">@sourceAcct</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="fmc-flow-connector">
+                                                                <div class="fmc-flow-particles">
+                                                                    <div class="fmc-flow-particle p1"></div>
+                                                                    <div class="fmc-flow-particle p2"></div>
+                                                                    <div class="fmc-flow-particle p3"></div>
+                                                                </div>
+                                                                <div class="fmc-flow-badge">
+                                                                    <span class="fmc-flow-amount">₱@flowAmount</span>
+                                                                </div>
+                                                                <svg class="fmc-flow-arrow" viewBox="0 0 24 24" fill="none">
+                                                                    <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                                                </svg>
+                                                            </div>
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node dest">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@destIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@destName">@destName</span>
+                                                                    <span class="fmc-flow-acct">@destAcct</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        @* Mobile: vertical flow *@
+                                                        <div class="d-sm-none fmc-flow-surface-mobile @(isCredit ? "" : "is-reverse")">
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node source">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@sourceIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@sourceName">@sourceName</span>
+                                                                    <span class="fmc-flow-acct">@sourceAcct</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="fmc-flow-connector-v">
+                                                                <div class="fmc-flow-particles-v">
+                                                                    <div class="fmc-flow-particle-v p1"></div>
+                                                                    <div class="fmc-flow-particle-v p2"></div>
+                                                                    <div class="fmc-flow-particle-v p3"></div>
+                                                                </div>
+                                                                <div class="fmc-flow-badge-v">
+                                                                    <span class="fmc-flow-amount">₱@flowAmount</span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="fmc-flow-node-wrapper">
+                                                                <div class="fmc-flow-glass-node dest">
+                                                                    <div class="fmc-flow-node-ring"></div>
+                                                                    <MudIcon Icon="@destIcon" Class="fmc-flow-node-icon" />
+                                                                </div>
+                                                                <div class="fmc-flow-label">
+                                                                    <span class="fmc-flow-name" title="@destName">@destName</span>
+                                                                    <span class="fmc-flow-acct">@destAcct</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+
                                                 <div class="fmc-op-footer mt-2 pt-2 px-1" style="border-top: 1px dashed var(--mud-palette-divider);" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
                                                     <div class="d-flex align-center mb-2" style="opacity: 0.6; gap: 6px;">
+                                                        <span class="fmc-op-status-dot" aria-hidden="true"></span>
                                                         <MudIcon Icon="@Icons.Material.Filled.HistoryEdu" Size="Size.Small" Style="font-size: 0.75rem;" />
                                                         <span style="font-size: 0.62rem; font-weight: 700;">@tx.MakerName</span>
                                                         <span style="font-size: 0.60rem; margin-left: auto;">@tx.Date.ToLocalTime().ToString("MMM dd, yyyy · HH:mm")</span>
@@ -344,18 +576,16 @@
                                                     <div class="d-flex align-center">
                                                         @if (_isApprover)
                                                         {
-                                                            <div class="d-flex gap-1 ml-auto">
-                                                                <button type="button" class="fmc-icon-action approve" title="Approve" aria-label="Approve transaction from @tx.MakerName" @onclick="@(() => HandleApproval(tx, true))">
+                                                            <div class="d-flex gap-2 w-100">
+                                                                <button type="button" class="fmc-action-btn approve fmc-btn-full" title="Approve" aria-label="Approve transaction from @tx.MakerName" @onclick="@(() => HandleApproval(tx, true))">
                                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                                                    Approve
                                                                 </button>
-                                                                <button type="button" class="fmc-icon-action reject" title="Reject" aria-label="Reject transaction from @tx.MakerName" @onclick="@(() => HandleApproval(tx, false))">
+                                                                <button type="button" class="fmc-action-btn reject fmc-btn-full" title="Reject" aria-label="Reject transaction from @tx.MakerName" @onclick="@(() => HandleApproval(tx, false))">
                                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                                    Reject
                                                                 </button>
                                                             </div>
-                                                        }
-                                                        else
-                                                        {
-                                                            <span class="fmc-status-pill pending ml-auto">PENDING</span>
                                                         }
                                                     </div>
                                                 </div>
@@ -410,7 +640,7 @@
                                     @foreach (var tx in _todayTransactions)
                                     {
                                         var todayLabel = $"View {tx.Status} transaction detail for {tx.Subscriber}, {tx.Amount:C}";
-                                        <div class="fmc-op-card mb-4 status-@tx.Status.ToLower()" role="group" tabindex="0"
+                                        <div class="fmc-op-card status-@tx.Status.ToLower()" role="group" tabindex="0"
                                              aria-label="@todayLabel"
                                              @onclick="@(() => OpenTransactionDetail(tx))"
                                              @onkeydown="@(e => OnTxCardKeyDown(e, tx))"
@@ -594,8 +824,6 @@
         </div>
     }
 
-    <RejectBatchConfirmationDialog Visible="_showRejectConfirm" Count="_rejectBatchCount"
-                                    OnConfirm="ConfirmRejectBatch" OnCancel="CancelRejectBatch" />
 
     @if (_showErrorOverlay)
     {
@@ -615,6 +843,10 @@
             </div>
         </div>
     }
+
+    <RejectBatchConfirmationDialog Visible="_showRejectConfirm" Count="_rejectBatchCount"
+                                    Title="@_rejectConfirmTitle" Message="@_rejectConfirmMessage"
+                                    OnConfirm="ConfirmRejectBatch" OnCancel="CancelRejectBatch" />
 </MudGrid>
 </div>
 
@@ -627,6 +859,9 @@
     [Parameter] public EventCallback OnActionCompleted { get; set; }
 
     private List<TransactionDto> _pendingTransactions = new();
+    private bool _showExpandedDetails;
+    // A single queued card (individual or batch) stretches tall enough for the explanation + flow.
+    private bool _showSoloFlow;
     private List<TransactionDto> _todayTransactions = new();
     private List<AuditLogDto> _allAuditLogs = new();
     private static readonly HashSet<string> PendingInitiationActions = new()
@@ -652,6 +887,9 @@
     private bool _showRejectConfirm;
     private TaskCompletionSource<bool>? _rejectConfirmTcs;
     private int _rejectBatchCount;
+    private string _rejectConfirmTitle = "REJECT BATCH";
+    private string _rejectConfirmMessage = "";
+    private string? _individualRejectionReason;
 
     // Overlay accessibility: focus is moved into the alertdialog on open and returned
     // to the dashboard root when it closes.
@@ -715,6 +953,9 @@
             _pendingTransactions = _pendingTransactions
                 .Where(t => t.Category != "Org Adjustment Pending")
                 .ToList();
+            var queueGroups = GroupTransactions(_pendingTransactions).ToList();
+            _showExpandedDetails = queueGroups.Take(4).Count() <= 3;
+            _showSoloFlow = queueGroups.Count == 1;
         }
         catch (Exception ex)
         {
@@ -757,18 +998,20 @@
         }
         else
         {
-            string rejectMarkup = @"
-                <div class='d-flex flex-column align-center text-center pt-6 pb-2 px-2'>
-                    <div class='mb-4' style='background: rgba(239,68,68,0.1); border-radius: 50%; width:72px; height:72px; display:flex; align-items:center; justify-content:center; box-shadow: 0 0 20px rgba(239,68,68,0.2);'>
-                        <svg style='width:36px;height:36px;color:#ef4444;' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle><line x1='15' y1='9' x2='9' y2='15'></line><line x1='9' y1='9' x2='15' y2='15'></line></svg>
-                    </div>
-                    <h3 style='font-weight:900;letter-spacing:0.05em;font-size:1.1rem;color:var(--mud-palette-text-primary);margin-bottom:8px;'>REJECT TRANSACTION</h3>
-                    <p style='color:var(--mud-palette-text-secondary);font-size:0.85rem;line-height:1.6;max-width:280px;'>This will permanently reject the pending request. The Maker will be notified and the transaction cannot be recovered.</p>
-                </div>
-            ";
-            var rejectOptions = new DialogOptions { CloseButton = false, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, NoHeader = true };
-            bool? result = await DialogService.ShowMessageBoxAsync(title: default, markupMessage: new MarkupString(rejectMarkup), yesText: "Confirm Reject", cancelText: "Go Back", options: rejectOptions);
-            if (result != true) return;
+            // Same full-page confirmation as a batch, with individual copy.
+            _rejectConfirmTitle = "REJECT REQUEST";
+            _rejectConfirmMessage = "This will permanently reject the pending request. The Maker will be notified and the transaction cannot be recovered.";
+            _rejectConfirmTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _showRejectConfirm = true;
+            StateHasChanged();
+            if (!await _rejectConfirmTcs.Task) return;
+
+            var parameters = new DialogParameters { ["ContentText"] = "Please provide a reason for rejecting this transaction." };
+            var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small };
+            var reasonDialog = await DialogService.ShowAsync<RejectionDialog>("Reject Transaction", parameters, options);
+            var reasonResult = await reasonDialog.Result;
+            if (reasonResult is null || reasonResult.Canceled) return;
+            _individualRejectionReason = (reasonResult.Data as string)?.Trim() ?? "Rejected by Approver";
         }
 
         try
@@ -780,7 +1023,7 @@
             }
             else
             {
-                success = await OrgService.RejectTransactionAsync(tx.Id, "Rejected by Approver");
+                success = await OrgService.RejectTransactionAsync(tx.Id, _individualRejectionReason ?? "Rejected by Approver");
             }
 
             if (success)
@@ -902,6 +1145,14 @@
         return $"{account[..6]}{new string('*', account.Length - 10)}{account[^4..]}";
     }
 
+    private static string ShortId(Guid id) => id.ToString("N")[..8].ToUpperInvariant();
+
+    private string MakerEmail(string? makerId, string? fallback)
+    {
+        if (string.IsNullOrWhiteSpace(makerId)) return fallback ?? "—";
+        return Users.FirstOrDefault(u => u.Id == makerId)?.Email ?? fallback ?? "—";
+    }
+
     private IEnumerable<TransactionGroup> GroupTransactions(IEnumerable<TransactionDto> txs)
     {
         var result = new List<TransactionGroup>();
@@ -950,6 +1201,8 @@
             // Full-page confirmation instead of a small message box.
             _rejectBatchCount = GroupTransactions(_pendingTransactions)
                 .FirstOrDefault(g => g.BatchId == batchId)?.Transactions.Count ?? 0;
+            _rejectConfirmTitle = "REJECT BATCH";
+            _rejectConfirmMessage = "";
             _rejectConfirmTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             _showRejectConfirm = true;
             StateHasChanged();
@@ -1024,15 +1277,6 @@
         StateHasChanged();
     }
 
-    private void ShowSuccessOverlay(string title, string subtext)
-    {
-        _successTitle = title;
-        _successSubtext = subtext;
-        _showSuccessOverlay = true;
-        _focusOverlayAction = true;
-        StateHasChanged();
-    }
-
     private void ConfirmRejectBatch()
     {
         _showRejectConfirm = false;
@@ -1046,6 +1290,15 @@
         _showRejectConfirm = false;
         _rejectConfirmTcs?.TrySetResult(false);
         _rejectConfirmTcs = null;
+        StateHasChanged();
+    }
+
+    private void ShowSuccessOverlay(string title, string subtext)
+    {
+        _successTitle = title;
+        _successSubtext = subtext;
+        _showSuccessOverlay = true;
+        _focusOverlayAction = true;
         StateHasChanged();
     }
 

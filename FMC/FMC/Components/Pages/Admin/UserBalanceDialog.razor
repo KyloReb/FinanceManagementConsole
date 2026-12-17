@@ -2,6 +2,7 @@
 @using MudBlazor
 @using FMC.Services.Api
 @using Microsoft.AspNetCore.Components.Authorization
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 <MudDialog Class="fmc-balance-dialog">
     <DialogContent>
@@ -79,9 +80,10 @@
 
             @if (_showSuccessOverlay)
             {
-                <div class="fmc-success-overlay">
-                    <div class="fmc-success-inner">
+                <div class="fmc-success-overlay" @ref="_outcomeOverlayRef" @onclick="Cancel">
+                    <div class="fmc-success-inner" @onclick:stopPropagation="true">
                         <div class="fmc-success-icon-container">
+                            <span class="fmc-glow-pulse"></span>
                             <MudIcon Icon="@Icons.Material.Filled.Verified" Class="fmc-success-icon" />
                         </div>
                         <MudText Typo="Typo.h5" Class="fmc-success-text">@_successMessage</MudText>
@@ -99,9 +101,10 @@
 
             @if (_showErrorOverlay)
             {
-                <div class="fmc-success-overlay fmc-error-overlay">
-                    <div class="fmc-success-inner">
+                <div class="fmc-success-overlay fmc-error-overlay" @ref="_outcomeOverlayRef" @onclick="Cancel">
+                    <div class="fmc-success-inner" @onclick:stopPropagation="true">
                         <div class="fmc-success-icon-container fmc-error-icon">
+                            <span class="fmc-glow-pulse"></span>
                             <MudIcon Icon="@Icons.Material.Filled.Error" Class="fmc-success-icon" Style="color: inherit;" />
                         </div>
                         <MudText Typo="Typo.h5" Class="fmc-success-text" Style="color: var(--mud-palette-error);">@_errorMessage</MudText>
@@ -210,41 +213,53 @@
         background: color-mix(in srgb, var(--mud-palette-warning) 12%, var(--mud-palette-surface));
     }
 
-    /* Outcome overlays: flat tint, thin border, one ambient shadow. */
+    /* Outcome overlays: the same full-page frosted treatment as Reject Batch. */
     .fmc-success-overlay {
         position: fixed; inset: 0; z-index: 9999;
-        background: color-mix(in srgb, var(--mud-palette-background) 72%, transparent);
-        backdrop-filter: blur(12px);
+        background: rgba(var(--mud-palette-surface-rgb), 0.7);
+        backdrop-filter: blur(12px) saturate(180%);
+        -webkit-backdrop-filter: blur(12px) saturate(180%);
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         padding: 24px; text-align: center;
-        animation: fmc-fade-in 180ms ease-out;
+        animation: fmc-overlay-in 400ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .fmc-success-inner {
         display: flex; flex-direction: column; align-items: center;
-        padding: 32px; background: var(--mud-palette-surface);
+        padding: 48px; background: var(--mud-palette-surface);
         border: 1px solid var(--mud-palette-divider);
-        border-radius: var(--fmc-radius-lg);
-        box-shadow: var(--fmc-vault-shadow);
-        max-width: 420px; width: 90%;
+        border-radius: 32px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        max-width: 480px; width: 90%;
+        animation: fmc-modal-pop 500ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .fmc-success-icon-container {
-        width: 64px; height: 64px; border-radius: var(--fmc-radius-md);
+        width: 96px; height: 96px; border-radius: 24px;
         background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface));
+        box-shadow: 0 0 30px color-mix(in srgb, var(--mud-palette-success) 20%, transparent);
         display: flex; align-items: center; justify-content: center;
-        margin-bottom: 16px; color: var(--mud-palette-success);
+        position: relative;
+        margin-bottom: 8px; color: var(--mud-palette-success);
+        animation: fmc-icon-entrance 600ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
     }
     .fmc-error-icon {
         background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface));
+        box-shadow: 0 0 30px color-mix(in srgb, var(--mud-palette-error) 20%, transparent);
         color: var(--mud-palette-error);
     }
-    .fmc-success-icon { font-size: 2.25rem !important; color: inherit; }
+    .fmc-success-icon { font-size: 2.5rem !important; color: inherit; }
     .fmc-success-text {
         font-family: var(--fmc-font-premium) !important;
         font-weight: 800 !important; letter-spacing: -0.01em !important;
         margin-bottom: 4px !important; color: var(--mud-palette-text-primary);
     }
     .fmc-success-subtext { opacity: 0.8; max-width: 280px; line-height: 1.6; }
-    .fmc-glow-pulse { display: none; }
+    .fmc-glow-pulse {
+        position: absolute; inset: -4px;
+        border-radius: 28px; opacity: 0;
+        border: 2px solid var(--mud-palette-success);
+        animation: fmc-pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    .fmc-error-icon .fmc-glow-pulse { border-color: var(--mud-palette-error); }
 
     /* 44px dialog actions with tinted secondary treatments. */
     .fmc-dialog-action {
@@ -264,9 +279,27 @@
         outline: 2px solid var(--fmc-accent, #3f51b5) !important;
         outline-offset: 2px !important;
     }
-    @@keyframes fmc-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @@keyframes fmc-overlay-in {
+        from { opacity: 0; backdrop-filter: blur(0px) saturate(100%); -webkit-backdrop-filter: blur(0px) saturate(100%); }
+        to { opacity: 1; backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%); }
+    }
+    @@keyframes fmc-modal-pop {
+        from { opacity: 0; transform: scale(0.8) translateY(20px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @@keyframes fmc-icon-entrance {
+        from { transform: scale(0) rotate(-45deg); opacity: 0; }
+        to { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @@keyframes fmc-pulse-ring {
+        0% { transform: scale(0.95); opacity: 0.8; }
+        50% { transform: scale(1.1); opacity: 0; }
+        100% { transform: scale(0.95); opacity: 0; }
+    }
     @@media (prefers-reduced-motion: reduce) {
         .fmc-balance-dialog *, .fmc-success-overlay * { animation: none !important; transition: none !important; }
+        .fmc-success-overlay { animation: none !important; }
+        .fmc-glow-pulse { display: none !important; }
     }
 </style>
 
@@ -291,6 +324,20 @@
     private bool _showErrorOverlay;
     private string _errorMessage = "";
     private string _errorSubtext = "";
+    private ElementReference _outcomeOverlayRef;
+    private bool _overlayPortaled;
+
+    /// <summary>Move the outcome overlay out of the dialog's stacking context so
+    /// its backdrop blurs the whole page, like the batch confirmation overlay.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if ((_showSuccessOverlay || _showErrorOverlay) && !_overlayPortaled && _outcomeOverlayRef.Id != null)
+        {
+            await JS.InvokeVoidAsync("fmcMoveToBody", _outcomeOverlayRef);
+            _overlayPortaled = true;
+        }
+        if (!_showSuccessOverlay && !_showErrorOverlay) _overlayPortaled = false;
+    }
 
     protected override void OnInitialized()
     {

@@ -346,12 +346,12 @@ public class OrganizationService : IOrganizationService
     }
 
     /// <inheritdoc />
-    public async Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, CancellationToken cancellationToken = default)
+    public async Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, CancellationToken cancellationToken = default, string? userId = null)
     {
-        return await AdjustBalanceAsync(organizationId, amount, label, performedBy, createPending: false, cancellationToken);
+        return await AdjustBalanceAsync(organizationId, amount, label, performedBy, createPending: false, cancellationToken, userId);
     }
 
-    public async Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, bool createPending, CancellationToken cancellationToken = default)
+    public async Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, bool createPending, CancellationToken cancellationToken = default, string? userId = null)
     {
         // 1. Ensure the organization exists
         var org = await _repository.GetByIdAsync(organizationId, cancellationToken);
@@ -403,7 +403,7 @@ public class OrganizationService : IOrganizationService
                     label ?? (amount >= 0 ? "Org Credit Request" : "Org Debit Request"),
                     performedBy,
                     $"Request ID: {pendingTx.Id} — Awaiting SuperAdminApprover authorization",
-                    tenantId);
+                    tenantId, userId);
 
                 _logger.LogInformation(
                     "[OrganizationService] Pending org adjustment created for {OrgName} by {User}: {Amount}",
@@ -496,7 +496,7 @@ public class OrganizationService : IOrganizationService
     }
 
     /// <inheritdoc />
-    public async Task<bool> AdjustUserBalanceAsync(Guid userId, decimal amount, string label, string performedBy, string? idempotencyKey = null, Guid? parentTransactionId = null, bool isSettlement = false, CancellationToken cancellationToken = default)
+    public async Task<bool> AdjustUserBalanceAsync(Guid userId, decimal amount, string label, string performedBy, string? idempotencyKey = null, Guid? parentTransactionId = null, bool isSettlement = false, CancellationToken cancellationToken = default, string? actorUserId = null)
     {
         // 1. Security Check: Only Maker or SuperAdmin can initiate cardholder transactions.
         //    SuperAdmin creates a PENDING request for SuperAdminApprover to approve (4-eyes).
@@ -589,7 +589,8 @@ public class OrganizationService : IOrganizationService
                 auditDetail,
                 performedBy,
                 $"Request ID: {transaction.Id} — {(amount >= 0 ? "Pending Allotment Initiation" : "Debit Adjustment Request")}",
-                orgId?.ToString()
+                orgId?.ToString(),
+                actorUserId
             );
 
             await _repository.SaveChangesAsync(cancellationToken);

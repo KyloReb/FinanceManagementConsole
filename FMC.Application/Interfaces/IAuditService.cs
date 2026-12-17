@@ -7,7 +7,7 @@ public interface IAuditService
 {
     Task RecordAuthEventAsync(string action, string? userId, string ipAddress, string device, string details, Guid? sessionId = null);
     
-    Task RecordFinancialEventAsync(string action, Guid entityId, string entityName, decimal amount, string label, string performedBy, string? details = null, string? tenantId = null);
+    Task RecordFinancialEventAsync(string action, Guid entityId, string entityName, decimal amount, string label, string performedBy, string? details = null, string? tenantId = null, string? userId = null);
 
     /// <summary>Appends a bulk-upload forensic event with server-derived actor and telemetry.</summary>
     Task RecordBulkUploadEventAsync(FMC.Shared.DTOs.BulkUploadAuditEventDto bulkEvent);

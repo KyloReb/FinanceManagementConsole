@@ -62,17 +62,17 @@ public interface IOrganizationService
     /// <summary>
     /// Performs a balance adjustment (Debit/Credit) for a specific organization and logs the action.
     /// </summary>
-    Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, CancellationToken cancellationToken = default);
+    Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, CancellationToken cancellationToken = default, string? userId = null);
 
     /// <summary>
     /// Performs a balance adjustment with option to create a pending request (4-eyes).
     /// </summary>
-    Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, bool createPending, CancellationToken cancellationToken = default);
+    Task<bool> AdjustBalanceAsync(Guid organizationId, decimal amount, string label, string performedBy, bool createPending, CancellationToken cancellationToken = default, string? userId = null);
 
     /// <summary>
     /// CEO/Admin Endpoint: Initiates a balance adjustment for an individual user's personal wallet (Maker Step).
     /// </summary>
-    Task<bool> AdjustUserBalanceAsync(Guid userId, decimal amount, string label, string performedBy, string? idempotencyKey = null, Guid? parentTransactionId = null, bool isSettlement = false, CancellationToken cancellationToken = default);
+    Task<bool> AdjustUserBalanceAsync(Guid userId, decimal amount, string label, string performedBy, string? idempotencyKey = null, Guid? parentTransactionId = null, bool isSettlement = false, CancellationToken cancellationToken = default, string? actorUserId = null);
 
     /// <summary>
     /// Approver Endpoint: Commits a pending transaction to the ledger and updates balances.

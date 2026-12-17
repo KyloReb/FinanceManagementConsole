@@ -1052,3 +1052,139 @@ One section per task/day. The `Commit message:` block is ready to paste into `gi
   - enrich session rows with an avatar and organization caption
   - drop the login-sessions banner and update its tests
   ```
+
+## 2026-12-17 - Task 49: tie credit requests to sessions and glass dialog
+
+- **Files changed:** `FMC.Application/Interfaces/IAuditService.cs`, `FMC.Application/Interfaces/IOrganizationService.cs`, `FMC.Infrastructure/Services/AuditService.cs`, `FMC.Infrastructure/Services/OrganizationService.cs`, `FMC.Api/Controllers/OrganizationsController.cs`, `FMC.Api/Controllers/UsersController.cs`, `FMC/FMC/Components/Shared/SessionDetailDialog.razor.css`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** root cause of the missing SuperAdmin credit request: the request endpoints passed `User.Identity?.Name` (a full name from the `ClaimTypes.Name` claim) as `performedBy`, so `RecordFinancialEventAsync` set `AuditLog.UserId = null`; session changes are matched by the login's user id, so the row was excluded. Approvals/rejections worked because those endpoints pass `ClaimTypes.NameIdentifier` (a real GUID). `RecordFinancialEventAsync` now accepts a separate `userId`, threaded from the controllers through `AdjustBalanceAsync` / `AdjustUserBalanceAsync` while keeping the friendly display name in `PerformedBy`; `GetSessionsAsync` also falls back to matching `PerformedBy` against the login's user name so fewer legacy rows are missed. The session dialog now uses the Glass Vault frosted surface (vault radius, translucent surface, `blur(var(--fmc-vault-blur))`, light/dark vault shadow).
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only the intentional 3px credit/debit side-tab warning that DESIGN.md mandates, no new findings. Live confirmation of the new credit-request row and the glass render remains with the user because the app is not currently serving here.
+- **Decisions/open items:** no data migration was written — audit rows already stored with a null `UserId` and a full-name `PerformedBy` remain invisible in Sessions (test-only data; a fresh credit request after this fix will show); the optional tenant-scoped backfill is deferred to the pinned task. The pinned task now explicitly includes the user's **local/client test database data**: a one-command idempotent seed/reset producing a demo dataset with real user ids, a runbook for pointing `ConnectionStrings__DefaultConnection` at a client test DB (migrations → seed → `/health/ready`), an optional name-to-id backfill for old test rows, and secrets cleanup of the hardcoded SQL credentials in the tracked `tmp/CheckAuditLogs.cs`. The pinned ID page / ID-pattern work remains separate. None of that pinned work was implemented here. No commit or push was made.
+- **Commit message:**
+  ```
+  fix(sessions): tie credit requests to sessions and frost the dialog
+
+  - store the authenticated user id on financial audit events
+  - fall back to login-name matching for older session changes
+  - give the session dialog the Glass Vault frosted surface
+  - expand the pinned test-data task and update CODE_MAP
+  ```
+
+## 2026-12-17 - Task 50: Reject Batch styling for balance outcome overlays
+
+- **Files changed:** `FMC/FMC/Components/Pages/Admin/UserBalanceDialog.razor`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** the SUBMISSION SUCCESSFUL / error overlays now match the Reject Batch confirmation. They are portaled to `document.body` via the existing `fmcMoveToBody` helper (mirroring `PendingDetailDialog`) so their `backdrop-filter` frosts the whole page instead of only the dialog's stacking context. The overlay uses `blur(12px) saturate(180%)` with an `rgba(var(--mud-palette-surface-rgb), 0.7)` tint and a blur-in animation; the card uses 48px padding, 32px radius, the heavier ambient shadow and a pop animation; the icon is 96px with a tinted glow, entrance and pulse-ring animations. All animations respect `prefers-reduced-motion`. Clicking the blurred backdrop calls `Cancel` and closes the parent dialog, while clicks on the card stop propagation so its Done/Dismiss actions still behave as before.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only the intentional 3px credit/debit side-tab warning DESIGN.md mandates, no new findings. Live pixel confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** both the success and error overlays are portaled and both close the dialog on backdrop click; the error overlay's Dismiss button still returns to the form rather than closing it, so the user can retry. No shared overlay component was extracted — the change stays in `UserBalanceDialog`. The pinned ID-pattern and test-data/secrets tasks remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  style(balance): match batch confirmation outcome overlays
+
+  - portal success/error overlays out of the dialog stacking context
+  - use the Reject Batch blur, tint, card and icon treatments
+  - close the dialog when the blurred backdrop is clicked
+  ```
+
+## 2026-12-17 - Task 51: unify batch and individual approval UI
+
+- **Files changed:** `FMC/FMC/Components/Pages/PendingRequests.razor`, `FMC/FMC/Components/Dashboard/MakerDashboard.razor`, `FMC/FMC/Components/Dashboard/MakerDashboard.razor.css`, `FMC/FMC/wwwroot/css/pending-requests.css`, `FMC/FMC/Components/Shared/Dialogs/RejectBatchConfirmationDialog.razor` (deleted), `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** batch actions now use the same UI as individual requests. Batch rejection uses the same `ShowMessageBoxAsync("Confirm Rejection", …, "Yes, Reject" / "No, Cancel")` plus `RejectionDialog` reason prompt as an individual rejection (batch-specific copy), and Maker Dashboard now captures a real rejection reason instead of the hardcoded "Rejected via Dashboard". Maker Dashboard batch cards use the same icon-only `.fmc-icon-action` approve/reject buttons as individual cards, with batch-count aria labels; Pending Requests phone cards use the same `.fmc-row-action` icon buttons as the desktop table. The now-unused full-page `RejectBatchConfirmationDialog`, its TCS state in both pages, and the dead `.fmc-action-btn` / `.fmc-btn-full` / `.fmc-mobile-*-btn` CSS were removed.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing MakerDashboard advisories plus the intentional 3px credit/debit side-tab warning DESIGN.md mandates, no new findings. Live confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** the richer Pending Requests individual pattern (confirmation + reason dialog) was chosen over the Maker Dashboard inline-markup pattern so batch rejections retain an auditable reason. Approval still requires the same `SecurityVerificationDialog` step on both surfaces. The pinned ID-pattern and test-data/secrets tasks remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  refactor(pending): unify batch and individual approval UI
+
+  - use the individual confirm + reason dialogs for batch rejection
+  - share icon-only approve/reject buttons across cards and pages
+  - remove the unused full-page batch confirmation dialog and CSS
+  ```
+
+## 2026-12-17 - Task 52: apply the batch UI to individual dashboard requests
+
+- **Files changed:** `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `FMC/FMC/Components/Pages/PendingRequests.razor`, `FMC/FMC/wwwroot/css/pending-requests.css`, `FMC/FMC/Components/Shared/Dialogs/RejectBatchConfirmationDialog.razor`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** corrected the direction of Task 51 — that task made batch look like individual, but the request was to make **individual look like batch**. Restored the batch UI: the shared full-page `RejectBatchConfirmationDialog` (Go Back / Confirm Reject) in both surfaces, the text+icon `.fmc-action-btn` batch card buttons in Maker Dashboard, and the text `.fmc-mobile-*-btn` phone buttons in Pending Requests. Then applied the batch UI to individual requests on the Maker/Approver/SuperAdmin/SuperAdminApprover dashboard card: the same text+icon approve/reject buttons, and the same full-page rejection overlay. The shared overlay gained `Title`/`Message` parameters so individual copy reads REJECT REQUEST while batch keeps its default REJECT BATCH copy. Individual rejection keeps the `RejectionDialog` reason prompt afterward and uses that reason; batch keeps its original flow.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing MakerDashboard advisories plus the intentional 3px credit/debit side-tab warning DESIGN.md mandates, no new findings. Live confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** Task 51 was intentionally superseded, not kept — batch keeps its original full-page overlay and hardcoded reason, while individual adopts that overlay plus an auditable reason. The Pending Requests desktop table was left unchanged because batch and individual rows already share the same icon buttons. The pinned ID-pattern and test-data/secrets tasks remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  style(dashboard): give individual requests the batch UI
+
+  - restore the shared full-page batch rejection overlay
+  - use batch text+icon approve/reject buttons on individual cards
+  - pass individual copy into the shared rejection overlay
+  ```
+
+## 2026-12-17 - Task 53: glass, stretch and matching buttons on dashboard cards
+
+- **Files changed:** `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** individual Approve/Reject buttons now carry `fmc-btn-full` inside the same `d-flex gap-2 w-100` row as batch buttons, so both split the card width equally. `.fmc-scroll-list` became a flex column with 12px gaps and `.fmc-op-card` uses `flex: 1 0 auto` with zero margin, so a few requests stretch to fill the 820px panel instead of leaving empty space above the hint, while many requests still scroll normally. The queue hint lost its warning-cream background and now uses the same frosted glass treatment. Request cards use `--fmc-vault-radius`, `--fmc-vault-blur`, `saturate(180%)` and the light/dark vault shadows; the 4px status side bars were replaced with tinted full borders, 5% status washes and a small status dot in the footer dot/maker row. The batch card's inline info background was removed so its status tint resolves from CSS.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing MakerDashboard advisories plus the intentional 3px credit/debit side-tab warning DESIGN.md mandates — the four 4px status side-tab findings on the dashboard are now cleared, no new findings. Live pixel confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** status is still conveyed by color, via a full tinted border and dot rather than a one-sided bar, which follows DESIGN.md and clears the detector's side-tab warnings. The TODAY tab cards share the same glass/stretch treatment. The pinned ID-pattern and test-data/secrets tasks remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  style(dashboard): glass pending cards and equal action buttons
+
+  - match individual approve/reject buttons to the batch layout
+  - stretch request cards to fill the pending panel
+  - frost the cards and hint and replace status side bars with dots
+  ```
+
+## 2026-12-17 - Task 54: fill short dashboard queues with request details
+
+- **Files changed:** `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** when the pending queue has 1–3 groups, request cards now show extra metadata instead of empty space. Individual cards add REFERENCE (short transaction id, mono), CATEGORY, ORGANIZATION and REQUESTED BY (maker email resolved from the `Users` parameter, falling back to the maker name). Batch cards add the same grid plus a preview of up to three child requests (subscriber + mono amount) and a View-all action that opens the existing batch detail dialog. The flag is computed once after the queue refresh; larger queues stay compact. Cards became flex columns so the footer with status and approve/reject buttons sits at the bottom while the details occupy the middle; new label/value and item-preview styles use DESIGN tokens and mono data.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing MakerDashboard advisories plus the intentional 3px credit/debit side-tab warning DESIGN.md mandates, no new findings. Live pixel confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** no API or DTO change was needed — every displayed value already exists on `TransactionDto`, `TransactionGroup` or the dashboard's `Organization`/`Users` parameters. The detail block is gated at ≤3 groups so longer queues remain scannable. The pinned ID-pattern and test-data/secrets tasks remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(dashboard): show request details in short queues
+
+  - add reference, category, organization and requester metadata
+  - preview batch items with a view-all action
+  - pin card footers to the bottom while details fill the space
+  ```
+
+## 2026-12-17 - Task 55: status pill under the card amount
+
+- **Files changed:** `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** the status pill moved out of the card footer to directly under the amount in the top-right block of both card types — AWAITING for batch/bulk and PENDING for individual — using a small right-aligned `.fmc-op-status` wrapper with a 4px top margin. The footer's old role-gated `else` branches were removed, so the chip is now visible to all roles, including approvers who also see the action buttons. Pill colors and typography are unchanged.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing MakerDashboard advisories plus the intentional 3px credit/debit side-tab warning DESIGN.md mandates, no new findings. Live pixel confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** the chip is shown for every role so status stays visible while approvers act; the footer now holds only the maker/date row and action buttons. The pinned ID-pattern and test-data/secrets tasks remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  style(dashboard): move status pill under the card amount
+
+  - show AWAITING/PENDING beside the amount on both card types
+  - show the chip to approvers as well as makers
+  - drop the old role-gated footer chips
+  ```
+
+## 2026-12-17 — Task 56: explain the lone pending request with a liquidity flow
+
+- **Files changed:** `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** when exactly one individual request is queued (`_showSoloFlow` = one grouped card, non-batch), its stretched card now shows a short factual description and the existing liquidity-flow diagram under the unchanged 1-3 metadata grid. Credit copy reads "This credit request moves ₱X from the organization mother account to NAME's wallet. A second approver must authorize it before the ledger is updated."; debit reverses source/destination and wording. Source = `Organization.Name` / masked `Organization.AccountNumber`, destination = `tx.Subscriber` / masked `tx.AccountNumber`, amount = `Math.Abs(tx.Amount)`, with `.is-reverse` on debits. The diagram reuses the global `.fmc-flow-*` classes from `app.css` (desktop horizontal + mobile vertical variants, particles, connector, badge; global reduced-motion already covers them) inside a compact `.fmc-op-flow` wrapper styled with DESIGN tokens only. A height guard keeps short cards clean: on desktop the solo card is a named size container and the block appears only at `min-height: 460px`; compressed panels below 961px skip it entirely. The footer stays pinned to the bottom via its existing `margin-top:auto`.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing MakerDashboard/SessionDetailDialog advisories plus the intentional 3px credit/debit side-tab warning DESIGN.md mandates, no new findings. Live pixel confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** no API or DTO change — every displayed value already exists on `TransactionDto`/`OrganizationDto` and accounts are masked with the component's existing `MaskAccount`. Batches and queues of 2+ groups are untouched; the flow diagram styles stay in global `app.css` so the dialog and dashboard cannot drift. The pinned ID-pattern and test-data/secrets tasks, local/client test-DB portability, Redis/runtime upgrade and E2E restoration remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(dashboard): explain the lone pending request with a liquidity flow
+
+  - add factual credit/debit description under the metadata grid
+  - reuse the shared desktop/mobile flow diagram with is-reverse debits
+  - reveal the block only when the stretched card is tall enough
+  ```
+
+## 2026-12-17 — Task 57: show the flow on any single stretched card
+
+- **Files changed:** `FMC/FMC/Components/Dashboard/MakerDashboard.razor` + `.razor.css`, `CODE_MAP.md` section 6, `docs/DEVLOG.md`.
+- **Details:** Task 56's gate was too narrow — a user screenshot showed a single stretched batch card (Bulk Credit Allotment, 3 items) with no description or diagram. After a decision probe, the gate was relaxed to "one queued card, any type, any width": `_showSoloFlow` is now just `queueGroups.Count == 1`. Batch cards get the same `.fmc-op-flow` block, using `group.TotalAmount` for the description and flow amount, plural copy ("to 3 cardholder wallets" / "from 3 cardholder wallets"), and an "N Cardholders" / "MULTIPLE" destination node. The desktop-only reveal was removed: `.fmc-op-card--solo` now uses size containment and `min-height: 480px` at every width, and the named container query shows the block whenever that height is available; compressed panels scroll instead of hiding it. The 1-3 metadata grid and all card actions are unchanged.
+- **Verification:** `dotnet build FMC.slnx -c Release -v minimal -m:1 -p:OutputPath=<temp>` -> 0 errors (12 pre-existing NU1903 advisories); `dotnet test FMC.slnx --no-build -c Release -p:OutputPath=<temp> --verbosity minimal` -> 48 unit / 30 component / 14 API / 2 integration passed, 7 integration tests skipped, 94 passed / 0 failed; `git diff --check` -> only pre-existing LF-to-CRLF warnings, no errors; `impeccable detect --json --changed` once -> only pre-existing MakerDashboard/SessionDetailDialog advisories plus the intentional 3px side-tab warning DESIGN.md mandates, no new findings. Live pixel confirmation remains with the user because the app is not currently serving here.
+- **Decisions/open items:** the batch copy deliberately departs from Task 56's singular NAME wording because a batch has multiple recipients; the flow diagram still reuses global `app.css` styles so dialog and dashboard cannot drift. The pinned ID-pattern and test-data/secrets tasks, local/client test-DB portability, Redis/runtime upgrade and E2E restoration remain untouched. No commit or push was made.
+- **Commit message:**
+  ```
+  feat(dashboard): show the flow on any single stretched card
+
+  - include a lone batch card with total-amount, plural copy
+  - label its destination "N Cardholders" / "MULTIPLE"
+  - reveal the block at any width via min-height containment
+  ```

@@ -1,20 +1,17 @@
 @using MudBlazor
 
-@* One full-page Glass Vault confirmation for batch rejection, shared by the
-   Pending Requests page and the Maker Dashboard pending card. *@
+@* Shared full-page Glass Vault confirmation for batch and individual rejection,
+   used by the Maker Dashboard (all approver roles) and Pending Requests. *@
 @if (Visible)
 {
     <div class="fmc-page-error-overlay fmc-reject-batch-overlay" role="alertdialog" aria-modal="true"
-         aria-label="Reject batch" aria-describedby="fmc-reject-batch-subtext">
+         aria-label="@Title" aria-describedby="fmc-reject-batch-subtext">
         <div class="fmc-page-error-inner">
             <div class="fmc-page-error-icon">
                 <MudIcon Icon="@Icons.Material.Filled.Cancel" Style="font-size: 2.5rem; color: inherit;" />
             </div>
-            <MudText Typo="Typo.h5" Class="fmc-overlay-title error">REJECT BATCH</MudText>
-            <div id="fmc-reject-batch-subtext" class="fmc-overlay-subtext">
-                This will reject the <b>entire batch</b> of @Count.ToString("N0") requests and all its transactions.
-                This action is permanent and cannot be undone.
-            </div>
+            <MudText Typo="Typo.h5" Class="fmc-overlay-title error">@Title</MudText>
+            <div id="fmc-reject-batch-subtext" class="fmc-overlay-subtext">@DisplayMessage</div>
             <div class="fmc-overlay-actions">
                 <MudButton Variant="Variant.Outlined" Class="fmc-overlay-cancel" OnClick="OnCancel">Go Back</MudButton>
                 <MudButton Variant="Variant.Filled" Class="fmc-overlay-action error" OnClick="OnConfirm">Confirm Reject</MudButton>
@@ -26,6 +23,12 @@
 @code {
     [Parameter] public bool Visible { get; set; }
     [Parameter] public int Count { get; set; }
+    [Parameter] public string Title { get; set; } = "REJECT BATCH";
+    [Parameter] public string Message { get; set; } = "";
     [Parameter] public EventCallback OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string DisplayMessage => string.IsNullOrWhiteSpace(Message)
+        ? $"This will reject the entire batch of {Count.ToString("N0")} requests and all its transactions. This action is permanent and cannot be undone."
+        : Message;
 }

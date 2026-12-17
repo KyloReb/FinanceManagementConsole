@@ -170,6 +170,7 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> AdjustBalance(Guid id, [FromBody] UserBalanceAdjustmentRequest request)
     {
         var performedBy = User.Identity?.Name ?? "System";
+        var actorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
         // Security check for Org isolation (Maker must belong to same org as target)
         var targetUser = await _organizationService.GetUserByIdAsync(id.ToString());
@@ -181,7 +182,7 @@ public class UsersController : ControllerBase
             return Forbid();
         }
 
-        var success = await _organizationService.AdjustUserBalanceAsync(id, request.Amount, request.Label, performedBy, null, null, false, HttpContext.RequestAborted);
+        var success = await _organizationService.AdjustUserBalanceAsync(id, request.Amount, request.Label, performedBy, null, null, false, HttpContext.RequestAborted, actorUserId: actorId);
         return success ? Ok() : BadRequest("Failed to initiate adjustment request. Ensure you have the Maker role.");
     }
 
